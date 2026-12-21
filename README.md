@@ -19,6 +19,7 @@ Run it from the repo root: `npm run dev
 - `sim.js`: pure, tested physics and rules (flight with drag and wind, slope rolling, trees, scoring, predicted shots, the caddie).
 - `view.js`: 3D terrain mesh, painted ground texture, trees, water, sky.
 - `main.js`, `index.html`: input, HUD, minimap, menu. `shareplay.js`: seeds, daily round, share links (they carry the course).
+- `test/figuresize.test.js` prints how tall a golfer appears (px at 1080p, 16:9 and portrait) for each camera framing against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
 
 The sim is deterministic: the same seed and the same shots give the same round.
 
