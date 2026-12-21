@@ -1,0 +1,194 @@
+// Drawing a hole with three.js. The ground is a real mesh built from the hole's height function, painted from its shapes
+// onto one canvas texture (mown stripes, fringe, bunkers, water edges); the water, trees, pin and sky are added on top.
+// Nothing here is a file: it is all drawn in code. Canvas north (up) is +z, so the texture and the world agree.
+import * as THREE from 'three';
+import { forkRng } from '@prime-time/engine/core/rng.js';
+import { TREE_KINDS } from './themes.js';
+
+const PX = 3; // texture pixels per metre
+
+const hex = (s) => parseInt(s.slice(1), 16);
+const mix = (a, b, t) => { const A = hex(a), B = hex(b), c = (s) => Math.round(((A >> s) & 255) * (1 - t) + ((B >> s) & 255) * t); return `rgb(${c(16)},${c(8)},${c(0)})`; };
+
+/** The hole's ground painted from above, north (+z) up. Returns a canvas of PX pixels per metre. */
+export function paintHole(hole) {
+  const b = hole.bounds, P = hole.theme.palette, w = Math.ceil((b.maxX - b.minX) * PX), h = Math.ceil((b.maxZ - b.minZ) * PX);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  const X = (x) => (x - b.minX) * PX, Y = (z) => (b.maxZ - z) * PX;
+  const path = (poly) => { g.beginPath(); poly.pts.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.closePath(); };
+  const fill = (poly, color) => { path(poly); g.fillStyle = color; g.fill(); };
+  const rnd = forkRng(Math.round(hole.pin[0] * 7 + hole.pin[1] * 13 + hole.length), 'paint');
+
+  // rough: a smooth blotchy base (a small noise image scaled up) plus fine flecks
+  const nw = Math.ceil(w / 24), nh = Math.ceil(h / 24), noise = document.createElement('canvas'); noise.width = nw; noise.height = nh;
+  const ng = noise.getContext('2d'), img = ng.createImageData(nw, nh), A = hex(P.deep), B = hex(P.deepAlt);
+  const vals = new Float32Array(nw * nh); for (let i = 0; i < vals.length; i++) vals[i] = rnd();
+  for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) {
+    const t = (vals[j * nw + i] + vals[((j + 1) % nh) * nw + i] + vals[j * nw + ((i + 1) % nw)]) / 3, o = (j * nw + i) * 4;
+    for (let k = 0; k < 3; k++) { const s = 16 - 8 * k; img.data[o + k] = ((A >> s) & 255) * (1 - t) + ((B >> s) & 255) * t; } img.data[o + 3] = 255;
+  }
+  ng.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(noise, 0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(20,50,20,0.10)' : 'rgba(210,230,150,0.07)'; const s = 2 + rnd() * 5; g.fillRect(rnd() * w, rnd() * h, s, s * 2); }
+
+  for (const c of hole.shapes.cuts) fill(c, P.cut);
+  // fairway with mowing stripes across it
+  for (const f of hole.shapes.fairways) {
+    fill(f.poly, P.fairway);
+    g.save(); path(f.poly); g.clip(); g.fillStyle = P.fairwayAlt;
+    for (let i = 0; i + 1 < f.strips.length; i++) {
+      if (Math.floor(f.strips[i].s / 7) % 2) continue;
+      const a = f.strips[i], c = f.strips[i + 1];
+      g.beginPath(); g.moveTo(X(a.l[0]), Y(a.l[1])); g.lineTo(X(c.l[0]), Y(c.l[1])); g.lineTo(X(c.r[0]), Y(c.r[1])); g.lineTo(X(a.r[0]), Y(a.r[1])); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+  // water sits under green, fringe, tee and sand (the same order the sim uses), so an island green stays dry
+  for (const wt of hole.shapes.water) {
+    path(wt.poly); g.strokeStyle = mix(P.deep, '#203a28', 0.4); g.lineWidth = 2 * PX; g.stroke(); fill(wt.poly, P.water);
+    g.save(); path(wt.poly); g.clip(); g.strokeStyle = P.waterShallow; g.globalAlpha = 0.55; g.lineWidth = 5 * PX; path(wt.poly); g.stroke(); g.restore();
+  }
+  fill(hole.shapes.tee, mix(P.tee, '#000000', 0.12)); g.save(); path(hole.shapes.tee); g.clip(); g.fillStyle = P.tee; g.scale(0.9, 0.9); g.translate(X(hole.tee[0]) * 0.11, Y(hole.tee[1]) * 0.11); path(hole.shapes.tee); g.fill(); g.restore();
+  fill(hole.shapes.fringe, P.fringe);
+  fill(hole.shapes.green, P.green);
+  // a few light rings on the green so its tilt reads from above
+  g.save(); path(hole.shapes.green); g.clip(); g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 2 * PX;
+  const gE = hole.shapes.greenE; for (let k = 1; k < 5; k++) { g.beginPath(); g.ellipse(X(gE.c[0]), Y(gE.c[1]), gE.rx * PX * (k / 5), gE.rz * PX * (k / 5), -gE.rot, 0, 7); g.stroke(); } g.restore();
+  for (const s of hole.shapes.sand) {
+    path(s.poly); g.strokeStyle = P.sandEdge; g.lineWidth = 1.2 * PX; g.stroke(); fill(s.poly, P.sand);
+    g.save(); path(s.poly); g.clip(); for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(150,120,70,0.12)'; g.fillRect(X(s.poly.minX) + rnd() * (s.poly.maxX - s.poly.minX) * PX, Y(s.poly.maxZ) + rnd() * (s.poly.maxZ - s.poly.minZ) * PX, 2, 2); } g.restore();
+  }
+  return cv;
+}
+
+/** The terrain mesh: a grid of the height function, with the painted texture. Coarser on the low quality tier. */
+export function buildGround(hole, canvas, step = 1.5) {
+  const b = hole.bounds, nx = Math.ceil((b.maxX - b.minX) / step), nz = Math.ceil((b.maxZ - b.minZ) / step);
+  const pos = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2), idx = new Uint32Array(nx * nz * 6);
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    const x = b.minX + (i / nx) * (b.maxX - b.minX), z = b.minZ + (j / nz) * (b.maxZ - b.minZ), k = j * (nx + 1) + i;
+    pos[k * 3] = x; pos[k * 3 + 1] = hole.height(x, z); pos[k * 3 + 2] = z; uv[k * 2] = i / nx; uv[k * 2 + 1] = j / nz;
+  }
+  let o = 0;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const a = j * (nx + 1) + i, c = a + nx + 1;
+    idx[o++] = a; idx[o++] = c; idx[o++] = a + 1; idx[o++] = a + 1; idx[o++] = c; idx[o++] = c + 1;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeVertexNormals();
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+}
+
+function waterMesh(hole, i, color) {
+  const poly = hole.shapes.water[i].poly, shape = new THREE.Shape(poly.pts.map((p) => new THREE.Vector2(p[0], -p[1])));
+  const geo = new THREE.ShapeGeometry(shape); geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color, transparent: true, opacity: 0.86, shininess: 90, specular: 0x88aacc }));
+  m.position.y = hole.waterLevel(i) + 0.03; m.renderOrder = 1;
+  return m;
+}
+
+// trees: one InstancedMesh per part. `local` is where the part sits on the tree (and how big), `colors` varies the green.
+function parts(kind) {
+  const brown = new THREE.MeshLambertMaterial({ color: 0x5a3b22 }), green = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const T = { // [geometry, material, localY (share of height), scale [x,y,z] in units of r and h]
+    pine: [[new THREE.CylinderGeometry(0.4, 0.55, 1, 6), brown, 0.15, (r, h) => [1, h * 0.3, 1]], [new THREE.ConeGeometry(1, 1, 8), green(0x1d5a2c), 0.38, (r, h) => [r, h * 0.38, r]], [new THREE.ConeGeometry(1, 1, 8), green(0x226633), 0.6, (r, h) => [r * 0.8, h * 0.34, r * 0.8]], [new THREE.ConeGeometry(1, 1, 8), green(0x2a7a3a), 0.82, (r, h) => [r * 0.55, h * 0.3, r * 0.55]]],
+    oak: [[new THREE.CylinderGeometry(0.6, 0.9, 1, 7), brown, 0.2, (r, h) => [1, h * 0.4, 1]], [new THREE.IcosahedronGeometry(1, 1), green(0x3b7d34), 0.68, (r, h) => [r, h * 0.3, r]], [new THREE.IcosahedronGeometry(1, 1), green(0x468a3a), 0.58, (r, h) => [r * 0.8, h * 0.22, r * 0.8], [0.35, 0, 0.2]]],
+    palm: [[new THREE.CylinderGeometry(0.25, 0.4, 1, 6), brown, 0.4, (r, h) => [1, h * 0.85, 1]], [new THREE.SphereGeometry(1, 8, 6), green(0x4f8f3a), 0.88, (r, h) => [r, h * 0.12, r]]],
+    cactus: [[new THREE.CylinderGeometry(0.45, 0.5, 1, 8), green(0x4f8a44), 0.5, (r, h) => [1, h, 1]], [new THREE.CylinderGeometry(0.28, 0.28, 1, 6), green(0x4f8a44), 0.62, (r, h) => [1, h * 0.35, 1], [0.7, 0, 0]], [new THREE.CylinderGeometry(0.28, 0.28, 1, 6), green(0x558f48), 0.5, (r, h) => [1, h * 0.3, 1], [-0.7, 0, 0]]],
+    rock: [[new THREE.DodecahedronGeometry(1, 0), green(0x8a8478), 0.4, (r, h) => [r, h * 0.7, r * 0.8]]],
+    shrub: [[new THREE.SphereGeometry(1, 8, 6), green(0x7a8a4a), 0.4, (r, h) => [r, h * 0.6, r * 0.9]]],
+  };
+  return T[kind];
+}
+
+function buildTrees(hole) {
+  const group = new THREE.Group(), by = {};
+  for (const t of hole.trees) (by[t.kind] = by[t.kind] || []).push(t);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
+  for (const [kind, list] of Object.entries(by)) {
+    for (const part of parts(kind)) {
+      const [geo, mat, ly, sc, off] = part, mesh = new THREE.InstancedMesh(geo, mat.clone(), list.length);
+      list.forEach((t, i) => {
+        const k = TREE_KINDS[kind], s = sc(t.r, t.h), spin = (i * 2.399) % 6.28, tilt = kind === 'palm' ? 0.12 * Math.sin(i * 1.7) : 0;
+        e.set(tilt, spin, tilt * 0.5); q.setFromEuler(e);
+        const ox = off ? off[0] * t.r : 0, oz = off ? off[2] * t.r : 0;
+        m.compose(new THREE.Vector3(t.x + ox, t.y + ly * t.h, t.z + oz), q, new THREE.Vector3(s[0], s[1], s[2]));
+        mesh.setMatrixAt(i, m);
+        if (kind !== 'rock' && kind !== 'palm' && mat.color.getHex() !== 0x5a3b22) mesh.setColorAt(i, col.setHex(mat.color.getHex()).offsetHSL((((i * 37) % 11) - 5) * 0.004, 0, (((i * 53) % 9) - 4) * 0.012));
+        void k;
+      });
+      mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      group.add(mesh);
+    }
+  }
+  // soft dark circles under the trees stand in for shadows
+  const shadows = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }), Math.max(1, hole.trees.length));
+  hole.trees.forEach((t, i) => { e.set(-Math.PI / 2, 0, 0); q.setFromEuler(e); const r = Math.max(0.8, t.r * 0.95); m.compose(new THREE.Vector3(t.x + 1.5, t.y + 0.06, t.z - 1), q, new THREE.Vector3(r, r, 1)); shadows.setMatrixAt(i, m); });
+  shadows.count = hole.trees.length; shadows.instanceMatrix.needsUpdate = true; group.add(shadows);
+  return group;
+}
+
+/** A hole as a group: ground, water, cup and pin, tee markers, trees. dispose() frees it. */
+export function buildHole(hole, { step = 1.5 } = {}) {
+  const group = new THREE.Group(), canvas = paintHole(hole);
+  group.add(buildGround(hole, canvas, step));
+  hole.shapes.water.forEach((_, i) => group.add(waterMesh(hole, i, hex(hole.theme.palette.water))));
+  const py = hole.height(hole.pin[0], hole.pin[1]);
+  const cup = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+  cup.rotation.x = -Math.PI / 2; cup.position.set(hole.pin[0], py + 0.04, hole.pin[1]); group.add(cup);
+  const pin = new THREE.Group(); pin.position.set(hole.pin[0], py, hole.pin[1]);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3, 8), new THREE.MeshLambertMaterial({ color: 0xf2f2f2 })); pole.position.y = 1.5;
+  const flagGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 2.95, 0, 0, 2.35, 0, 1.2, 2.65, 0], 3)); flagGeo.computeVertexNormals();
+  const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xe8453c, side: THREE.DoubleSide }));
+  pin.add(pole, flag); group.add(pin);
+  for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.18, z); group.add(mk); }
+  group.add(buildTrees(hole));
+  return {
+    group, flag, canvas,
+    dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose(); m.dispose(); } }); },
+  };
+}
+
+/** Sky dome with a gradient, a sun, and soft clouds. Returns { group, update(t) }. */
+export function buildSky(theme) {
+  const group = new THREE.Group(), sk = theme.sky;
+  const geo = new THREE.SphereGeometry(1400, 24, 14), pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), top = new THREE.Color(sk.top), hor = new THREE.Color(sk.horizon), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) { const t = Math.pow(Math.max(0, pos.getY(i) / 1400), 0.6); c.copy(hor).lerp(top, t); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
+  const sd = new THREE.Vector3(...theme.sun.dir).normalize();
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(34, 16, 12), new THREE.MeshBasicMaterial({ color: theme.sun.color, fog: false })); sun.position.copy(sd).multiplyScalar(1250); group.add(sun);
+  const cc = document.createElement('canvas'); cc.width = cc.height = 64; const cg = cc.getContext('2d'), gr = cg.createRadialGradient(32, 32, 2, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = gr; cg.fillRect(0, 0, 64, 64);
+  const ctex = new THREE.CanvasTexture(cc), rnd = forkRng(theme.clouds * 17 + 3, 'clouds'), clouds = [];
+  for (let i = 0; i < theme.clouds; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex, transparent: true, opacity: 0.55 + rnd() * 0.3, fog: false, depthWrite: false }));
+    const a = rnd() * 6.28, d = 500 + rnd() * 700; s.position.set(Math.cos(a) * d, 150 + rnd() * 240, Math.sin(a) * d); s.scale.set(260 + rnd() * 360, 70 + rnd() * 70, 1); group.add(s); clouds.push(s);
+  }
+  return { group, update(t) { clouds.forEach((s, i) => { s.position.x += 0.02 * (1 + (i % 3)); if (s.position.x > 1300) s.position.x = -1300; }); void t; } };
+}
+
+/** The ball, its shadow, and the aim guide: the predicted flight as a line, a ring where it lands, a dot where it ends up. */
+export const PATH_POINTS = 160;
+export function buildBallRig() {
+  const group = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333 }));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+  shadow.rotation.x = -Math.PI / 2;
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PATH_POINTS * 3), 3)); lg.setDrawRange(0, 0);
+  const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+  line.frustumCulled = false;
+  const carry = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.3, 24), new THREE.MeshBasicMaterial({ color: 0xf6d84e, side: THREE.DoubleSide }));
+  const total = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+  for (const m of [carry, total]) m.rotation.x = -Math.PI / 2;
+  group.add(ball, shadow, line, carry, total);
+  return { group, ball, shadow, line, carry, total };
+}
+/** Put a predicted path into the aim line (at most PATH_POINTS points), lifted a little so it stays above the grass. */
+export function setPathLine(line, path) {
+  const a = line.geometry.attributes.position, n = Math.min(PATH_POINTS, path.length);
+  for (let i = 0; i < n; i++) { const p = path[Math.floor((i / Math.max(1, n - 1)) * (path.length - 1))]; a.setXYZ(i, p[0], p[1] + 0.25, p[2]); }
+  a.needsUpdate = true; line.geometry.setDrawRange(0, n);
+}

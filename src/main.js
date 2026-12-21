@@ -1,0 +1,255 @@
+// Prime Time Golf: the browser side. The rules and the physics are in sim.js (pure and tested); this file reads the keys,
+// shows the hole and the HUD, and calls the engine for the things any game needs (seeds, share links, screens, sound,
+// quality, camera lens, the WebGL guard).
+import * as THREE from 'three';
+import { seedRandom } from '@prime-time/engine/core/rng.js';
+import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
+import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
+import { fovForAspect } from '@prime-time/engine/camera/lens.js';
+import { esc } from '@prime-time/engine/core/esc.js';
+import { COURSES, courseById, parOf } from './courses.js';
+import * as S from './sim.js';
+import { canChange } from './states.js';
+import { SoundFX } from './audio.js';
+import { buildHole, buildBallRig, buildSky, setPathLine } from './view.js';
+import { dailyRound, randomRound, roundFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
+
+const BUILD = '0.4.0';
+const $ = (id) => document.getElementById(id);
+const canvas = $('c');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
+const params = new URLSearchParams(location.search);
+const tier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));
+renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
+const guard = createGlGuard(canvas, { onRestored() { if (round) loadHole(round.hole); } });
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2500);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); scene.add(sun);
+const rig = buildBallRig(); scene.add(rig.group);
+const sound = new SoundFX();
+let sky = null, skyTheme = null;
+
+// ------------------------------------------------------------ state
+let state = 'menu', round = null, session = null, holeView = null, course = COURSES[0], menuCourse = COURSES[0].id;
+let aim = 0, club = 'driver', charge = 0, charging = false, camPos = new THREE.Vector3(0, 8, -14), camLook = new THREE.Vector3(), acc = 0, last = performance.now();
+let toastTimer = 0, dirty = true, tip = null;
+const keys = new Set();
+const bestKey = (id) => `golf-best-${id}`;
+const best = (id) => { try { return Number(localStorage.getItem(bestKey(id))) || null; } catch { return null; } };
+const setBest = (id, n) => { try { localStorage.setItem(bestKey(id), String(n)); } catch { /* storage may be off */ } };
+
+function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; return true; }
+
+function applyTheme(theme) {
+  const T = theme, fog = new THREE.Color(T.sky.fog);
+  scene.background = fog; scene.fog = new THREE.Fog(fog, T.sky.fogNear, T.sky.fogFar);
+  hemi.color.set(T.hemi.sky); hemi.groundColor.set(T.hemi.ground); hemi.intensity = T.hemi.intensity;
+  sun.color.set(T.sun.color); sun.intensity = T.sun.intensity; sun.position.set(...T.sun.dir);
+  if (skyTheme !== T) { if (sky) { scene.remove(sky.group); } sky = buildSky(T); scene.add(sky.group); skyTheme = T; }
+}
+const SKY_FOLLOW = () => { if (sky) sky.group.position.set(camera.position.x, 0, camera.position.z); };
+
+function loadHole(i) {
+  if (holeView) { scene.remove(holeView.group); holeView.dispose(); }
+  const h = course.hole(i), r = round;
+  applyTheme(course.theme);
+  holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5 }); scene.add(holeView.group);
+  aim = S.aimToPin(h, h.tee[0], h.tee[1]); club = S.recommendClub(r); charge = 0; charging = false; tip = null; dirty = true;
+  camPos.set(h.tee[0] - Math.sin(aim) * 16, h.height(h.tee[0], h.tee[1]) + 9, h.tee[1] - Math.cos(aim) * 16); camLook.set(h.pin[0], h.height(h.pin[0], h.pin[1]), h.pin[1]);
+  updateHud();
+}
+
+function startRound(kind) {
+  session = kind; course = courseById(kind.course || menuCourse); session.course = course.id;
+  round = S.newRound(course, kind.seed);
+  seedRandom(kind.seed);
+  $('menu').style.display = 'none'; $('card').style.display = 'none';
+  go('aim'); loadHole(0);
+  toast(course.name, kind.kind === 'daily' ? `Daily round ${kind.date}` : kind.kind === 'shared' ? 'Shared round' : `Seed ${kind.seed}`);
+}
+
+// ------------------------------------------------------------ HUD
+const SURFACE_LABEL = { tee: 'tee', fairway: 'fairway', fringe: 'fringe', rough: 'first cut', deep: 'deep rough', sand: 'bunker', green: 'green' };
+function slopeText(l) {
+  const up = Math.round(Math.abs(l.along) * 100), side = Math.round(Math.abs(l.across) * 100);
+  return (up >= 2 ? (l.along > 0 ? 'uphill ' : 'downhill ') + up + '%' : 'flat') + (side >= 3 ? ' · ' + (l.across > 0 ? 'ball above feet' : 'ball below feet') : '');
+}
+function updateHud() {
+  if (!round) return;
+  const h = S.holeOf(round), t = S.totals(round), b = round.ball;
+  $('info').innerHTML = `<b>Hole ${round.hole + 1} · ${esc(h.name)}</b>${esc(course.name)} · Par ${h.par} · ${Math.round(h.length)} m · Stroke ${S.strokesOn(round) + (state === 'aim' ? 1 : 0)}<br>${t.played ? `Round ${S.toParText(t.toPar)} through ${t.played}` : ''}`;
+  const w = round.wind, sp = Math.hypot(w.x, w.z), arrow = Math.atan2(w.x, w.z) - aim;
+  $('wind').innerHTML = `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${sp.toFixed(1)} m/s`;
+  $('clubs').innerHTML = S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" class="${c.id === club ? 'on' : ''}">${c.label}</button>`).join('');
+  if (state === 'aim') {
+    const rise = S.pinRise(round), l = S.lieInfo(h, b, aim), p = charge || 0.7;
+    const est = tip || null;
+    $('dist').innerHTML = `To pin ${Math.round(S.distToPin(round))} m · pin ${Math.abs(rise) < 0.5 ? 'level' : Math.abs(Math.round(rise)) + ' m ' + (rise > 0 ? 'above' : 'below')} · ${esc(SURFACE_LABEL[b.surface] || b.surface)}<br><small>${esc(slopeText(l))}${est ? ` · ${club === 'putter' ? '' : 'carry ' + Math.round(est.carry) + ' · '}ends ~${Math.round(est.dist)} m at ${Math.round(p * 100)}%${est.treeHits ? ' · TREES in the way' : ''}${est.end.state === 'water' ? ' · WATER' : ''}` : ''}</small>`;
+  } else $('dist').textContent = '';
+  $('fill').style.width = `${Math.round(charge * 100)}%`;
+  $('mark').style.left = tipPower === null ? '-10px' : `${Math.round(tipPower * 100)}%`;
+}
+let tipPower = null;
+function toast(text, sub = '', ms = 2200) {
+  const el = $('toast'); el.innerHTML = `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`; el.style.opacity = 1;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.opacity = 0; }, ms);
+}
+function recompute() {
+  if (!round || state !== 'aim') return;
+  const h = S.holeOf(round), p = Math.max(0.05, charge || 0.7);
+  tip = S.predictShot(h, round.ball, { club, power: p, aim }, { wind: round.wind, every: 3 });
+  setPathLine(rig.line, tip.path);
+  const e = tip.end; rig.total.position.set(e.x, e.y + 0.1, e.z);
+  if (tip.carry) { rig.carry.position.set(tip.carry[0], h.height(tip.carry[0], tip.carry[1]) + 0.1, tip.carry[1]); rig.carry.visible = club !== 'putter'; } else rig.carry.visible = false;
+  dirty = false; updateHud();
+}
+function drawMini() {
+  const c = $('mini'), g = c.getContext('2d'); if (!holeView || !round) return;
+  const h = S.holeOf(round), b = h.bounds, W = b.maxX - b.minX, H = b.maxZ - b.minZ, k = Math.min(c.width / W, c.height / H);
+  const ox = (c.width - W * k) / 2, oy = (c.height - H * k) / 2, X = (x) => ox + (x - b.minX) * k, Y = (z) => oy + (b.maxZ - z) * k;
+  g.clearRect(0, 0, c.width, c.height); g.drawImage(holeView.canvas, ox, oy, W * k, H * k);
+  g.fillStyle = '#e8453c'; g.beginPath(); g.arc(X(h.pin[0]), Y(h.pin[1]), 3.5, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(round.ball.x), Y(round.ball.z), 3.5, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(X(round.ball.x), Y(round.ball.z)); g.lineTo(X(round.ball.x + Math.sin(aim) * 40), Y(round.ball.z + Math.cos(aim) * 40)); g.stroke();
+}
+function showCard() {
+  go('card');
+  const t = S.totals(round), prev = best(course.id);
+  if (!prev || t.strokes < prev) setBest(course.id, t.strokes);
+  const rows = course.holes.map((hs, i) => `<tr><td>${i + 1}</td><td>${esc(hs.name)}</td><td>${hs.par}</td><td>${S.cardScore(round, i)}</td><td>${esc(S.scoreName(S.cardScore(round, i), hs.par))}</td></tr>`).join('');
+  const link = location.origin + location.pathname + linkFor({ seed: session.seed, build: BUILD, course: course.id });
+  $('card').style.display = 'flex';
+  $('card').innerHTML = `<h1>${S.toParText(t.toPar)} · ${t.strokes} strokes</h1><div class="hint">${esc(course.name)}</div><table><tr><th>#</th><th>Hole</th><th>Par</th><th>Score</th><th></th></tr>${rows}</table>
+    <div class="hint">Par ${parOf(course)} · best ${Math.min(prev || 999, t.strokes)}</div>
+    <div class="row"><button id="again" type="button">New round</button><button id="same" type="button">Same round again</button><button id="copy" type="button">Copy round link</button><button id="tomenu" type="button">Menu</button></div>
+    <div class="hint" id="cardNote"></div>`;
+  $('again').onclick = () => startRound({ ...randomRound(), course: course.id });
+  $('same').onclick = () => startRound({ ...session });
+  $('tomenu').onclick = () => { go('menu'); $('card').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); };
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('cardNote').textContent = 'Link copied. It opens this round (same course and seed).'; } catch { $('cardNote').textContent = link; } };
+}
+function renderMenu() {
+  $('courses').innerHTML = COURSES.map((c) => `<button type="button" data-course="${c.id}" class="course ${c.id === menuCourse ? 'on' : ''}"><b>${esc(c.name)}</b><small>${esc(c.theme.label)} · par ${parOf(c)}</small><small>${esc(c.theme.blurb)}</small>${best(c.id) ? `<small>Best ${best(c.id)}</small>` : ''}</button>`).join('');
+}
+
+// ------------------------------------------------------------ input
+function swingStart() { if (state !== 'aim' || charging) return; sound.init(); charging = true; charge = 0; }
+function swingRelease() {
+  if (!charging) return; charging = false;
+  const power = Math.max(0.04, charge);
+  if (state === 'aim' && S.takeShot(round, { club, power, aim })) { sound.strike(power, club); go('flight'); }
+  charge = 0; tipPower = null; updateHud();
+}
+function nextAfterHole() {
+  if (state !== 'holed') return;
+  S.nextHole(round);
+  if (round.phase === 'done') { showCard(); return; }
+  go('aim'); loadHole(round.hole);
+}
+const clubStep = (d) => { const i = S.CLUBS.findIndex((c) => c.id === club); club = S.CLUBS[(i + d + S.CLUBS.length) % S.CLUBS.length].id; sound.ui(); tipPower = null; dirty = true; updateHud(); };
+function askCaddie() {
+  if (state !== 'aim' || !round) return;
+  const c = S.caddie(round); if (!c) return;
+  club = c.club; aim = c.aim; tipPower = c.power; dirty = true;
+  toast(`Caddie: ${S.CLUBS.find((x) => x.id === c.club).label}`, `Aim marked, power about ${Math.round(c.power * 100)}% (the gold mark on the bar)`, 2200);
+  updateHud();
+}
+addEventListener('keydown', (e) => {
+  if (e.repeat && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  keys.add(e.key);
+  if (guard.blocked) return;
+  if (e.key === ' ') { e.preventDefault(); if (state === 'aim') swingStart(); else if (state === 'holed') nextAfterHole(); }
+  else if (e.key === 'Enter' && state === 'holed') nextAfterHole();
+  else if (e.key === 'ArrowUp' || e.key === 'e' || e.key === 'E') clubStep(1);
+  else if (e.key === 'ArrowDown' || e.key === 'q' || e.key === 'Q') clubStep(-1);
+  else if (e.key === 'c' || e.key === 'C') askCaddie();
+  else if (e.key === 'Escape' && charging) { charging = false; charge = 0; updateHud(); }
+});
+addEventListener('keyup', (e) => { keys.delete(e.key); if (e.key === ' ' && state === 'aim') swingRelease(); });
+const swing = $('swing');
+swing.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state === 'holed') nextAfterHole(); else swingStart(); });
+addEventListener('pointerup', () => { if (charging) swingRelease(); });
+$('caddieBtn').addEventListener('click', askCaddie);
+$('clubs').addEventListener('click', (e) => { const c = e.target.closest('[data-club]'); if (c && state === 'aim') { club = c.dataset.club; tipPower = null; dirty = true; updateHud(); } });
+$('courses').addEventListener('click', (e) => { const c = e.target.closest('[data-course]'); if (c) { menuCourse = c.dataset.course; renderMenu(); } });
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, aim }; });
+addEventListener('pointermove', (e) => { if (drag && state === 'aim') { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
+addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('wheel', (e) => { if (state === 'aim') clubStep(e.deltaY > 0 ? -1 : 1); }, { passive: true });
+$('play').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse }); };
+$('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % COURSES.length].id }); };
+
+// ------------------------------------------------------------ frame
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = fovForAspect(camera.aspect, 85, 40, 70); camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+function simStep() {
+  if (state === 'aim' && charging) { charge = Math.min(1, charge + S.STEP / 1.25); dirty = true; }
+  if (state === 'aim') {
+    const fine = keys.has('Shift') ? 0.25 : 1;
+    if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) { aim -= 0.012 * fine; dirty = true; }
+    if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) { aim += 0.012 * fine; dirty = true; }
+  }
+  if (state === 'flight') {
+    const b = round.ball, wasBounces = b.bounces, wasTrees = b.treeHits;
+    const ev = S.stepRound(round);
+    if (b.treeHits > wasTrees) { sound.thud(1); toast('Tree!', '', 900); }
+    else if (b.bounces > wasBounces) sound.thud(Math.min(1, 0.3 + (b.bounces < 2 ? 0.7 : 0.2)));
+    if (ev === 'holed' || round.phase === 'holed') { sound.cup(); finishHole(); }
+    else if (ev === 'water' || ev === 'oob') { sound.splash(); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
+    else if (ev === 'rest') { go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud(); }
+  }
+}
+function finishHole() {
+  go('holed');
+  const i = round.hole, h = S.holeOf(round), n = S.cardScore(round, i), name = S.scoreName(n, h.par), d = n - h.par;
+  toast(name, `${n} stroke${n === 1 ? '' : 's'} · Space for the next hole`, 6000);
+  if (d <= -1) { sound.cheer(Math.min(1, 0.5 - d * 0.25)); sound.clap(10, 1.4); } else if (d >= 2) sound.groan(); else sound.clap(5, 0.8);
+  updateHud();
+}
+
+let miniT = 0;
+function render(now) {
+  acc += Math.min(0.1, (now - last) / 1000); last = now;
+  if (!guard.blocked) while (acc >= S.STEP) { if (round) simStep(); acc -= S.STEP; }
+  if (round) {
+    const b = round.ball, h = S.holeOf(round), gy = (x, z) => h.height(x, z);
+    rig.ball.position.set(b.x, 0.28 + b.y, b.z); rig.shadow.position.set(b.x, gy(b.x, b.z) + 0.04, b.z); rig.shadow.scale.setScalar(Math.max(0.4, 1.2 - (b.y - gy(b.x, b.z)) * 0.04));
+    const aiming = state === 'aim';
+    for (const m of [rig.line, rig.carry, rig.total]) m.visible = aiming && !!tip;
+    if (aiming) {
+      if (dirty) recompute();
+      const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
+      const wx = b.x - dx * 15, wz = b.z - dz * 15;
+      const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + 7, wz), look = new THREE.Vector3(b.x + dx * 30, gy(b.x + dx * 30, b.z + dz * 30), b.z + dz * 30);
+      camPos.lerp(want, 0.08); camLook.lerp(look, 0.08);
+    } else if (state === 'flight') {
+      const wx = b.x - Math.sin(aim) * 20, wz = b.z - Math.cos(aim) * 20;
+      camPos.lerp(new THREE.Vector3(wx, Math.max(b.y * 0.6, gy(wx, wz)) + 6, wz), 0.06); camLook.lerp(new THREE.Vector3(b.x, b.y * 0.6 + gy(b.x, b.z) * 0.4, b.z), 0.1);
+    } else if (state === 'holed') {
+      const py = gy(h.pin[0], h.pin[1]);
+      camPos.lerp(new THREE.Vector3(h.pin[0] + 6, py + 3.5, h.pin[1] - 9), 0.04); camLook.lerp(new THREE.Vector3(h.pin[0], py + 1, h.pin[1]), 0.1);
+    }
+    const floor = gy(camPos.x, camPos.z) + 1.2; if (camPos.y < floor) camPos.y = floor;
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    if (holeView) holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3;
+    if (now - miniT > 100) { miniT = now; drawMini(); }
+  } else { camera.position.set(0, 14, -30); camera.lookAt(0, 2, 60); }
+  if (sky) { sky.update(now); SKY_FOLLOW(); }
+  renderer.render(scene, camera);
+  requestAnimationFrame(render);
+}
+const linked = roundFromLink(location.hash);
+const note = $('menuNote');
+$('menu').style.display = 'flex'; renderMenu(); applyTheme(COURSES[0].theme);
+if (linked) {
+  const c = courseById(linked.course);
+  note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
+  $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
+}
+window.__golf = { get round() { return round; }, get state() { return state; }, S, COURSES };
+requestAnimationFrame(render);
