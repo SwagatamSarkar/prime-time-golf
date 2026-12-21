@@ -3,8 +3,8 @@
 ## Unreleased: figure-size report (camera standard, phase 1)
 - New `test/figuresize.test.js`: prints how tall a golfer would appear (px at 1080p, 16:9 and portrait) for each camera framing, against cricket's Broadcast figure (110 to 130 px). Report only; `CAP` is `Infinity` until set by eye. **No game change, `main.js` untouched.**
 - Golf has no named shots and no golfer figure, so the framings (aim, first frame, flight, holed, menu) are copied by hand from the camera code in `src/main.js` and the subject is a 1.8 m golfer standing at the ball or the pin. If the camera code changes, the test's `FRAMINGS` must be updated by hand.
-- Uses engine 0.9.0 (`camera/figuresize.js`); skipped on the v0.8.0 pin until it is bumped.
-- **Not verified:** run against the local engine 0.9.0 checkout (since reverted); the framings are flat-ground approximations (the camera also eases and is lifted above the terrain), and the lens uses the 85 degree horizontal setting with its 40 to 70 degree vertical limits, which is why portrait shows larger than 16:9 (the limit caps the lens).
+- Pinned to engine v0.9.0 (`camera/figuresize.js`); the test now runs.
+- **Not verified:** run against the tagged engine v0.9.0; the framings are flat-ground approximations (the camera also eases and is lifted above the terrain), and the lens uses the 85 degree horizontal setting with its 40 to 70 degree vertical limits, which is why portrait shows larger than 16:9 (the limit caps the lens).
 
 ## 0.8.0: own repo
 - Golf moved out of the monorepo into this repo. It depends on `@prime-time/engine` v0.8.0 (git tag) and publishes alone to GitHub Pages. **No game change.**
