@@ -74,7 +74,7 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 **Golf freezes after this step (decision Dec 22, 2026): once the CI checks below are done, no more golf features until tennis has been upgraded.** Bug fixes and the hand play test stay allowed.
 
 - [x] Smoke run through the splash, a hole, a swing, both cameras and a lost and restored WebGL context (`tools/smoke.cjs`; software GL, runs clean)
-- [ ] Determinism check: a logged round replays to the same strokes (`tools/determinism.cjs`)
+- [x] Determinism check: every course and difficulty over many seeds repeats exactly, replays from a bug-report log to the same card and shots, and does not depend on order (`tools/determinism.mjs`, about 40 s, no browser)
 - [ ] Sim fingerprints: hashes of fixed rounds so a physics change cannot slip in unseen (`tools/fingerprints.cjs`)
 - [ ] Balance run: the caddie and a scripted player on every course and difficulty, drift against a saved baseline (rivals, difficulty and club gaps)
 - [ ] Emulated-iPhone pass in CI (layout, a touch round)
