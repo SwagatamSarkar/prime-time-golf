@@ -9,6 +9,7 @@ import { fovForAspect } from '@prime-time/engine/camera/lens.js';
 import { esc } from '@prime-time/engine/core/esc.js';
 import { COURSES, courseById, parOf } from './courses.js';
 import * as S from './sim.js';
+import { chargeStep, puttBarCap, puttPower, slidOff } from './swing.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
 import { buildHole, buildBallRig, buildSky, setPathLine, paintHole, buildTracer, buildFxView, buildRain, buildSunGlow } from './view.js';
@@ -89,6 +90,14 @@ let camMode = (() => { try { return localStorage.getItem(CAM_KEY) === 'classic' 
 let landCam = null, baseFov = 60, wantFov = 60, landSide = 1;
 let intro = null; const INTRO_S = 4.2; // the hole flyover before aiming; null when not playing it
 let showGrid = true; // G toggles the putting grid
+// the swing's input (src/swing.js): the bar runs back down after 100%, a putting bar reaches only as far as the putt needs, a thumb slid off the button cancels
+let chargeDir = 1, puttCap = 1, cancelArmed = false, swingPtr = null, lastRecompute = 0;
+const hudStats = { calls: 0, ms: 0, max: 0 }; // time spent in recompute() (the prediction and the HUD), for the phone stutter check
+const guideFull = () => !round || round.rules.id !== 'pro'; // Pro shows club distances and slope arrows only: no line, no dots
+const powerOf = (f) => (club === 'putter' ? puttPower(f, puttCap) : Math.max(0.04, f)); // bar fraction to the sim's power
+const barOf = (power) => (club === 'putter' ? Math.min(1, power / puttCap) : power); // and back (the caddie's mark)
+const htmlCache = new Map();
+const setHtml = (id, html) => { if (htmlCache.get(id) === html) return false; htmlCache.set(id, html); $(id).innerHTML = html; return true; }; // rebuild only what changed
 let tap = null; const TIMED_KEY = 'golf-timed';
 let timed = (() => { try { return localStorage.getItem(TIMED_KEY) !== '0'; } catch { return true; } })();
 const setTimed = (on) => { timed = on; try { localStorage.setItem(TIMED_KEY, on ? '1' : '0'); } catch { /* storage may be off */ } };
@@ -191,17 +200,28 @@ function updateHud() {
   if (!round) return;
   const h = S.holeOf(round), t = S.totals(round), b = round.ball;
   const strokes = S.strokesOn(round) + (state === 'aim' ? 1 : 0);
-  $('info').innerHTML = `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small>${esc(course.name)} · Par ${h.par} · ${dist(h.length)}${round.diff !== 'standard' ? ' · ' + round.rules.label : ''}</small></span><span class="st"><i>${challenge ? 'ATTEMPT' : 'STROKE'}</i>${challenge ? `${challenge.k + 1}/${challenge.plan.length}` : strokes}</span><span class="st"><i>${challenge ? 'SCORE' : 'ROUND'}</i>${challenge ? (challenge.scores.length ? C.format(challenge.id, C.total(challenge.id, challenge.scores)) : '–') : t.played ? S.toParText(t.toPar) : '–'}</span></div>`;
+  setHtml('info', `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small><span class="cn">${esc(course.name)} · </span>Par ${h.par} · ${dist(h.length)}${round.diff !== 'standard' ? ' · ' + round.rules.label : ''}</small></span><span class="st"><i>${challenge ? 'ATTEMPT' : 'STROKE'}</i>${challenge ? `${challenge.k + 1}/${challenge.plan.length}` : strokes}</span><span class="st"><i>${challenge ? 'SCORE' : 'ROUND'}</i>${challenge ? (challenge.scores.length ? C.format(challenge.id, C.total(challenge.id, challenge.scores)) : '–') : t.played ? S.toParText(t.toPar) : '–'}</span></div>`);
   const w = round.wind, sp = Math.hypot(w.x, w.z), arrow = Math.atan2(w.x, w.z) - aim;
-  $('wind').innerHTML = `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${speed(sp)}${round.rules.gust ? '<br>gusts' : ''}`;
-  $('clubs').innerHTML = S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" title="${c.label}" class="${c.id === club ? 'on' : ''}"><span class="full">${c.label}</span><span class="short">${c.short}</span></button>`).join('');
+  setHtml('wind', `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${speed(sp)}${round.rules.gust ? '<br>gusts' : ''}`);
+  const clubsNew = setHtml('clubs', S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" title="${c.label}" class="${c.id === club ? 'on' : ''}"><span class="full">${c.label}</span><span class="short">${c.short}</span></button>`).join(''));
+  if (clubsNew) btnKey = ''; // the buttons were rebuilt: let syncButtons set them again
   if (state === 'aim') {
-    const rise = S.pinRise(round), l = S.lieInfo(h, b, aim), p = charge || 0.7;
-    const est = tip || null;
-    $('dist').innerHTML = `To pin ${dist(S.distToPin(round))} · pin ${Math.abs(rise) < 0.5 ? 'level' : dist(Math.abs(rise)) + ' ' + (rise > 0 ? 'above' : 'below')} · ${esc(SURFACE_LABEL[b.surface] || b.surface)}<br><small>${esc(slopeText(l))}${est ? ` · ${club !== 'putter' && est.carry ? 'carry ' + dist(Math.hypot(est.carry[0] - b.x, est.carry[1] - b.z)) + ' · ' : ''}ends ~${dist(est.dist)} at ${Math.round(p * 100)}%${est.treeHits ? ' · TREES in the way' : ''}${est.end.state === 'water' ? ' · WATER' : ''}` : ''}</small>`;
-  } else $('dist').textContent = '';
-  btnKey = ''; $('fill').style.width = `${Math.round(charge * 100)}%`;
-  $('mark').style.left = tipPower === null ? '-10px' : `${Math.round(tipPower * 100)}%`;
+    const rise = S.pinRise(round), l = S.lieInfo(h, b, aim), putt = club === 'putter', pro = !guideFull();
+    // what the player is told: Easy and Standard get the predicted landing once they charge (or ask the caddie); Pro gets the club's distance, and on the green the slope arrows only
+    const bits = [], est = tip;
+    if (!(pro && putt)) bits.push(slopeText(l));
+    if (pro) { if (!putt) { const f = S.flatShot(club, 1); bits.push(`${S.clubById(club).label} at full power: carries ${dist(f.carry)}, runs to ${dist(f.total)}`); } }
+    else if (est) {
+      const viaCaddie = tipPower !== null && !(charge > 0);
+      if (charge > 0 || tipPower !== null) { if (!putt && est.carry) bits.push('carry ' + dist(Math.hypot(est.carry[0] - b.x, est.carry[1] - b.z))); bits.push(`ends ~${dist(est.dist)} at ${Math.round((viaCaddie ? barOf(tipPower) : charge) * 100)}%${viaCaddie ? ' (caddie)' : ''}`); }
+      if (est.treeHits) bits.push('TREES in the way');
+      if (est.end.state === 'water') bits.push('WATER');
+    }
+    const level = pro && putt ? '' : ` · pin ${Math.abs(rise) < 0.5 ? 'level' : dist(Math.abs(rise)) + ' ' + (rise > 0 ? 'above' : 'below')}`;
+    setHtml('dist', `To pin ${dist(S.distToPin(round))}${level} · ${esc(SURFACE_LABEL[b.surface] || b.surface)}<br><small>${bits.map(esc).join(' · ')}</small>`);
+  } else setHtml('dist', '');
+  const fillW = `${Math.round(charge * 100)}%`; if (htmlCache.get('fillW') !== fillW) { htmlCache.set('fillW', fillW); $('fill').style.width = fillW; }
+  const markL = tipPower === null ? '-10px' : `${Math.round(barOf(tipPower) * 100)}%`; if (htmlCache.get('markL') !== markL) { htmlCache.set('markL', markL); $('mark').style.left = markL; }
 }
 let tipPower = null;
 function toast(text, sub = '', ms = 2200) {
@@ -210,12 +230,18 @@ function toast(text, sub = '', ms = 2200) {
 }
 function recompute() {
   if (!round || state !== 'aim') return;
-  const h = S.holeOf(round), p = Math.max(0.05, charge || 0.7);
-  tip = S.predictShot(h, round.ball, { club, power: p, aim }, { wind: round.wind, every: 3, rules: round.rules });
-  setPathLine(rig.line, tip.path);
-  const e = tip.end; rig.total.position.set(e.x, e.y + 0.1, e.z);
-  if (tip.carry) { rig.carry.position.set(tip.carry[0], h.height(tip.carry[0], tip.carry[1]) + 0.1, tip.carry[1]); rig.carry.visible = club !== 'putter'; } else rig.carry.visible = false;
-  dirty = false; updateHud();
+  const t0 = performance.now(), h = S.holeOf(round);
+  puttCap = club === 'putter' ? puttBarCap(S.distToPin(round), round.rules) : 1;
+  if (guideFull()) {
+    // before the player touches anything the line shows the caddie's power if it was asked, else a plain default
+    const bar = charge > 0 ? charge : tipPower !== null ? barOf(tipPower) : 0.7, p = club === 'putter' ? puttPower(bar, puttCap) : Math.max(0.05, bar);
+    tip = S.predictShot(h, round.ball, { club, power: p, aim }, { wind: round.wind, every: 3, rules: round.rules });
+    setPathLine(rig.line, tip.path);
+    const e = tip.end; rig.total.position.set(e.x, e.y + 0.1, e.z);
+    if (tip.carry) { rig.carry.position.set(tip.carry[0], h.height(tip.carry[0], tip.carry[1]) + 0.1, tip.carry[1]); rig.carry.visible = club !== 'putter'; } else rig.carry.visible = false;
+  } else tip = null; // Pro: no line, no dots (render hides them while tip is null)
+  dirty = false; lastRecompute = t0; updateHud();
+  const ms = performance.now() - t0; hudStats.calls++; hudStats.ms += ms; hudStats.max = Math.max(hudStats.max, ms);
 }
 function drawMini() {
   const c = $('mini'), g = c.getContext('2d'); if (!holeView || !round) return;
@@ -456,7 +482,7 @@ async function buildReport() {
     device: { ...d, tier: liveTier, tierStart: tier, tierChanges, pixelRatio: renderer.getPixelRatio(), dpr: window.devicePixelRatio, screen: `${screen.width}x${screen.height}`, window: `${innerWidth}x${innerHeight}`, touch: navigator.maxTouchPoints > 0, gamepad: (navigator.getGamepads ? [...navigator.getGamepads()].some(Boolean) : false) },
   }, log);
 }
-const KEYS = [['Space', 'Hold to charge, release to set the power, tap again to time the swing'], ['← →, or drag', 'Aim'], ['↑ ↓, Q E, mouse wheel', 'Choose a club'], ['C', 'Ask the caddie'], ['V', 'Camera: broadcast or classic'], ['G', 'Putting slope grid'], ['Space or Enter', 'Next hole, after holing out'], ['Esc', 'Cancel a swing in progress'], ['H', 'This panel (the game pauses)']];
+const KEYS = [['Space', 'Hold to charge, release to set the power, tap again to time the swing'], ['← →, or drag', 'Aim'], ['↑ ↓, Q E, mouse wheel', 'Choose a club'], ['C', 'Ask the caddie'], ['V', 'Camera: broadcast or classic'], ['G', 'Putting slope grid'], ['Space or Enter', 'Next hole, after holing out'], ['Esc, or slide off the button', 'Cancel a swing in progress'], ['H', 'This panel (the game pauses)']];
 function openHelp() {
   if (paused || state === 'menu' || state === 'card') return;
   paused = true; $('help').style.display = 'flex';
@@ -469,9 +495,9 @@ function openHelp() {
 function closeHelp() { $('help').style.display = 'none'; paused = false; last = performance.now(); }
 $('helpBtn').addEventListener('click', openHelp);
 const TUT = [
-  ['Aim', 'Drag across the screen, or use ← →, to point the shot. The white line is where the shot will go.'],
+  ['Aim', 'Drag across the screen, or use ← →, to point the shot. The white line is where the shot will go (Pro shows club distances instead).'],
   ['Pick a club', 'Tap a club below, or use ↑ ↓. The gold mark on the power bar is what the caddie suggests (press C).'],
-  ['Set the power', 'Hold the swing button (or Space) to charge the bar, then let go. More bar goes further.'],
+  ['Set the power', 'Hold the swing button (or Space) to charge the bar, then let go. The bar runs back down after 100%, so let go in time. Slide your thumb off the button to cancel. On the green the bar is scaled to the putt.'],
   ['Time the tap', 'A marker sweeps across a bar. Tap again as it crosses the zone between the two white marks (the green or blue middle) for a straight shot. Early hooks, late slices.'],
   ['On the green', 'Choose the putter. Putts are not timed; the arrows point downhill, and a longer arrow means a steeper slope. Watch for the break.'],
 ];
@@ -571,7 +597,7 @@ function skipIntro() { if (!intro) return false; intro = null; $('intro').classL
 function swingStart() {
   if (skipIntro()) return;
   if (state === 'aim' && tap) { resolveTap(); return; }
-  if (state !== 'aim' || charging || (swung && !swung.struck)) return; sound.init(); charging = true; charge = 0;
+  if (state !== 'aim' || charging || (swung && !swung.struck)) return; sound.init(); charging = true; charge = 0; chargeDir = 1; cancelArmed = false;
 }
 /** The second tap (or the marker reaching the end): fix the timing and start the downswing. */
 function resolveTap() {
@@ -582,13 +608,15 @@ function resolveTap() {
 const timingWords = (t) => (t === 0 ? 'Pure strike' : `${Math.abs(t) < 0.35 ? 'Slight ' : Math.abs(t) < 0.7 ? '' : 'Big '}${t < 0 ? 'hook' : 'slice'}`);
 function swingRelease() {
   if (!charging) return; charging = false;
-  const power = Math.max(0.04, charge);
+  const power = powerOf(charge);
   if (state === 'aim') {
     if (timed && club !== 'putter') tap = { t: 0, power }; // putts are not timed
     else swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
   }
-  charge = 0; tipPower = null; updateHud();
+  charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tipPower = null; updateHud();
 }
+/** Back out of a swing before the power is set (Esc, or the thumb slid off the button): nothing is struck. */
+function cancelCharge() { charging = false; charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tap = null; dirty = true; updateHud(); }
 function nextAfterHole() {
   if (state !== 'holed') return;
   S.nextHole(round);
@@ -619,12 +647,15 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'c' || e.key === 'C') askCaddie();
   else if (e.key === 'v' || e.key === 'V') { setCam(camMode === 'broadcast' ? 'classic' : 'broadcast'); toast(`Camera: ${camMode}`, '', 900); }
   else if (e.key === 'g' || e.key === 'G') { showGrid = !showGrid; toast(`Putting grid ${showGrid ? 'on' : 'off'}`, '', 900); }
-  else if (e.key === 'Escape' && (charging || tap)) { charging = false; charge = 0; tap = null; updateHud(); }
+  else if (e.key === 'Escape' && (charging || tap)) cancelCharge();
 });
 addEventListener('keyup', (e) => { keys.delete(e.key); if (e.key === ' ' && state === 'aim') swingRelease(); });
 const swing = $('swing');
-swing.addEventListener('pointerdown', (e) => { e.preventDefault(); if (paused) return; if (state === 'holed') nextAfterHole(); else swingStart(); });
-addEventListener('pointerup', () => { if (charging) swingRelease(); });
+swing.addEventListener('pointerdown', (e) => { e.preventDefault(); if (paused) return; if (state === 'holed') nextAfterHole(); else { swingStart(); if (charging) swingPtr = e.pointerId; } });
+// slide the thumb (or the mouse) off the swing button before letting go and the swing is cancelled
+addEventListener('pointermove', (e) => { if (charging && swingPtr !== null && e.pointerId === swingPtr) cancelArmed = slidOff(e.clientX, e.clientY, swing.getBoundingClientRect()); });
+addEventListener('pointerup', (e) => { if (!charging || (swingPtr !== null && e.pointerId !== swingPtr)) return; if (cancelArmed) cancelCharge(); else swingRelease(); });
+addEventListener('pointercancel', (e) => { if (charging && swingPtr !== null && e.pointerId === swingPtr) cancelCharge(); });
 $('caddieBtn').addEventListener('click', askCaddie);
 let quitAt = 0; const quitBtn = $('quitBtn');
 const resetQuit = () => { quitAt = 0; quitBtn.textContent = 'Menu'; quitBtn.classList.remove('on'); };
@@ -660,7 +691,7 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); if (post) 
 addEventListener('resize', resize); resize();
 
 function simStep() {
-  if (state === 'aim' && charging) { charge = Math.min(1, charge + S.STEP / 1.25); dirty = true; }
+  if (state === 'aim' && charging) { const c = chargeStep({ v: charge, dir: chargeDir }, S.STEP); charge = c.v; chargeDir = c.dir; dirty = true; }
   if (tap) { tap.t += S.STEP; if (tap.t >= S.TAP_S) resolveTap(); } // no tap: the worst timing
   if (swung) {
     swung.t += S.STEP;
@@ -712,7 +743,7 @@ function drawGolfer(h, b, dt) {
   const side = settings.lefty ? -STAND : STAND, x = spot.x + Math.cos(spot.aim) * side, z = spot.z - Math.sin(spot.aim) * side;
   golfer.place(x, h.height(x, z), z, spot.aim, settings.lefty);
   const putter = swung ? swung.putter : club === 'putter';
-  const angle = swung ? swingAngle(swung.t, swung.from, putter) : charging ? backswing(charge, putter) : tap ? backswing(tap.power, false) : 0;
+  const angle = swung ? swingAngle(swung.t, swung.from, putter) : charging ? backswing(powerOf(charge), putter) : tap ? backswing(tap.power, false) : 0;
   // eyes on the ball until it is struck, then follow it
   golfer.setClub(swung ? swung.shot.club : club);
   golfer.swing(angle, putter, dt, new THREE.Vector3(b.x, b.y, b.z));
@@ -729,11 +760,13 @@ function showTap() {
     $('edgeA').style.left = `${a}%`; $('edgeB').style.left = `${z}%`;
   }
   if (tap) tapmark.style.left = `${Math.min(1, tap.t / S.TAP_S) * 100}%`;
+  const fillW = `${Math.round(charge * 100)}%`; if (htmlCache.get('fillW') !== fillW) { htmlCache.set('fillW', fillW); $('fill').style.width = fillW; } // the bar moves every frame; the prediction only some
+  $('bar').classList.toggle('cancel', charging && cancelArmed);
   if (!round || state === 'menu' || state === 'card') return;
   const last = round.hole + 1 >= round.course.holes.length;
-  const label = state === 'holed' ? (last ? 'Finish round' : 'Next hole') : state === 'flight' ? 'Ball in flight' : intro ? 'Tap to skip intro' : tap ? 'Tap now!' : charging ? 'Release to set power' : 'Hold to swing';
+  const label = state === 'holed' ? (last ? 'Finish round' : 'Next hole') : state === 'flight' ? 'Ball in flight' : intro ? 'Tap to skip intro' : tap ? 'Tap now!' : charging ? (cancelArmed ? 'Release to cancel' : 'Release to set power') : 'Hold to swing';
   if (swingBtn.textContent !== label) swingBtn.textContent = label;
-  swingBtn.classList.toggle('idle', state === 'flight');
+  swingBtn.classList.toggle('idle', state === 'flight'); swingBtn.classList.toggle('cancel', charging && cancelArmed);
   syncButtons();
 }
 // Club and caddie buttons follow the game: live only while aiming and free to choose; the contests fix the club
@@ -769,7 +802,7 @@ function render(now) {
     if (SHADOWS) aimSun(b.x, gy(b.x, b.z), b.z);
     rim.target.position.set(b.x, gy(b.x, b.z), b.z); rim.position.set(b.x + Math.sin(aim) * 30, gy(b.x, b.z) + 16, b.z + Math.cos(aim) * 30); rim.target.updateMatrixWorld();
     if (aiming) {
-      if (dirty) recompute();
+      if (dirty && (!charging || now - lastRecompute > 66)) recompute(); // while the bar moves, re-predict about 15 times a second, not every step
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
       const wx = b.x - dx * 15, wz = b.z - dz * 15;
       const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + 7, wz), look = new THREE.Vector3(b.x + dx * 30, gy(b.x + dx * 30, b.z + dz * 30), b.z + dz * 30);
@@ -841,5 +874,5 @@ if (linked) {
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
-window.__golf = { fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
+window.__golf = { hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);
