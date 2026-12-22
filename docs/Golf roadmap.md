@@ -75,7 +75,7 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 
 - [x] Smoke run through the splash, a hole, a swing, both cameras and a lost and restored WebGL context (`tools/smoke.cjs`; software GL, runs clean)
 - [x] Determinism check: every course and difficulty over many seeds repeats exactly, replays from a bug-report log to the same card and shots, and does not depend on order (`tools/determinism.mjs`, about 40 s, no browser)
-- [ ] Sim fingerprints: hashes of fixed rounds so a physics change cannot slip in unseen (`tools/fingerprints.cjs`)
+- [x] Sim fingerprints: 68 hashes (clubs, wind, layouts, terrain, scripted rounds on every course and difficulty) against `tools/fingerprints.baseline.json`; `--update` only when play is meant to change (`tools/fingerprints.mjs`)
 - [ ] Balance run: the caddie and a scripted player on every course and difficulty, drift against a saved baseline (rivals, difficulty and club gaps)
 - [ ] Emulated-iPhone pass in CI (layout, a touch round)
 - [ ] Pull-request workflow running tests, build, smoke, determinism, fingerprints and phone pass; deploy only after them
