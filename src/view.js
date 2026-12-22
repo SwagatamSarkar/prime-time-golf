@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { forkRng } from '@prime-time/engine/core/rng.js';
 import { TREE_KINDS } from './themes.js';
 import { blocksView } from './sightline.js';
+import { addDetail } from './surface.js';
 
 const PX = 3; // texture pixels per metre
 
@@ -57,13 +58,17 @@ export function paintHole(hole) {
   const gE = hole.shapes.greenE; for (let k = 1; k < 5; k++) { g.beginPath(); g.ellipse(X(gE.c[0]), Y(gE.c[1]), gE.rx * PX * (k / 5), gE.rz * PX * (k / 5), -gE.rot, 0, 7); g.stroke(); } g.restore();
   for (const s of hole.shapes.sand) {
     path(s.poly); g.strokeStyle = P.sandEdge; g.lineWidth = 1.2 * PX; g.stroke(); fill(s.poly, P.sand);
+    // a shaded lip just inside the edge, so the bunker reads as a hollow
+    g.save(); path(s.poly); g.clip(); g.strokeStyle = 'rgba(120,92,50,0.42)'; g.lineWidth = 3.2 * PX; path(s.poly); g.stroke(); g.strokeStyle = 'rgba(255,248,225,0.25)'; g.lineWidth = 1.2 * PX; g.translate(-0.5 * PX, 0.5 * PX); path(s.poly); g.stroke(); g.restore();
     g.save(); path(s.poly); g.clip(); for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(150,120,70,0.12)'; g.fillRect(X(s.poly.minX) + rnd() * (s.poly.maxX - s.poly.minX) * PX, Y(s.poly.maxZ) + rnd() * (s.poly.maxZ - s.poly.minZ) * PX, 2, 2); } g.restore();
   }
   return cv;
 }
 
 /** The terrain mesh: a grid of the height function, with the painted texture. Coarser on the low quality tier. */
-export function buildGround(hole, canvas, step = 1.5) {
+// the photo-texture layer needs a real browser (image loading); the tests' stand-in document skips it
+const CAN_LOAD_IMAGES = typeof document !== 'undefined' && typeof document.createElementNS === 'function';
+export function buildGround(hole, canvas, step = 1.5, detail = CAN_LOAD_IMAGES) {
   const b = hole.bounds, nx = Math.ceil((b.maxX - b.minX) / step), nz = Math.ceil((b.maxZ - b.minZ) / step);
   const pos = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2), idx = new Uint32Array(nx * nz * 6);
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
@@ -79,14 +84,33 @@ export function buildGround(hole, canvas, step = 1.5) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex })); ground.receiveShadow = true;
+  const mat = new THREE.MeshLambertMaterial({ map: tex });
+  if (detail) addDetail(mat, hole, { rough: hole.theme.detail });
+  const ground = new THREE.Mesh(geo, mat); ground.receiveShadow = true;
   return ground;
+}
+
+/** A tiling ripple image drawn in code, used as a bump map that slides across the water. */
+let rippleTex = null;
+function ripples() {
+  if (rippleTex) return rippleTex;
+  const n = 128, cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'), rnd = forkRng(77, 'ripple');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 90; i++) {
+    const x = rnd() * n, y = rnd() * n, r = 4 + rnd() * 12, light = rnd() < 0.5;
+    for (const [ox, oy] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) { // wrap so the tile has no seam
+      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); gr.addColorStop(0, light ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(128,128,128,0)');
+      g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+    }
+  }
+  rippleTex = new THREE.CanvasTexture(cv); rippleTex.wrapS = rippleTex.wrapT = THREE.RepeatWrapping; rippleTex.repeat.set(0.09, 0.09);
+  return rippleTex;
 }
 
 function waterMesh(hole, i, color) {
   const poly = hole.shapes.water[i].poly, shape = new THREE.Shape(poly.pts.map((p) => new THREE.Vector2(p[0], -p[1])));
   const geo = new THREE.ShapeGeometry(shape); geo.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color, transparent: true, opacity: 0.86, shininess: 90, specular: 0x88aacc }));
+  const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color, transparent: true, opacity: 0.86, shininess: 110, specular: 0xaaccee, bumpMap: ripples(), bumpScale: 1.6 }));
   m.position.y = hole.waterLevel(i) + 0.03; m.renderOrder = 1;
   return m;
 }
@@ -164,6 +188,8 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   const trees = buildTrees(hole); group.add(trees);
   return {
     group, flag, canvas, clearView: trees.userData.clearView,
+    /** Slide the ripples; call every frame with the time in ms. */
+    update(now) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose(); m.dispose(); } }); },
   };
 }

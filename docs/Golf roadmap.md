@@ -17,8 +17,9 @@ Each step ends with a hand play test. Start the next step only after it.
 ### Step 2: visuals
 - [x] Trees in front of the ball drop their foliage
 - [x] Real sun shadows (golfer, flag, trees), off on the low tier
-- [ ] Ground: textured grass, mowing patterns, defined bunkers, moving water
-- [ ] Varied trees and bushes, distant backdrop, sky and light by time of day
+- [x] Ground: textured grass, mowing patterns, defined bunkers, moving water (CC0 textures from ambientCG)
+- [x] Photographed skies per course (CC0 HDRIs from Poly Haven); the sun and fog follow the sky
+- [ ] Varied trees and bushes (needs a CC0 low-poly tree pack: Kenney Nature Kit or Quaternius), distant backdrop, light by time of day
 - [ ] Better golfer shading and club, smoother camera
 
 ### Step 2b: swing and putting depth
@@ -59,6 +60,6 @@ Caddie figure, golf glove, walking between shots, sandbelt course (Royal Melbour
 
 ## Rules
 - Courses are inspired by real venues: fictional names, own hole layouts, no logos.
-- Code-drawn assets only.
+- Code-drawn assets, or CC0 ones (Poly Haven, ambientCG, Kenney, Quaternius) credited in `public/assets/CREDITS.md`. Keep them small for phones.
 - Golf poses, kit and club stay in this repo (`src/golfer.js`). The engine takes only what a second game needs.
 - The cricket repo is not touched.

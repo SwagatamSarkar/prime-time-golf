@@ -12,6 +12,7 @@ import * as S from './sim.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
 import { buildHole, buildBallRig, buildSky, setPathLine } from './view.js';
+import { loadSkyImage } from './skybox.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import { dailyRound, randomRound, roundFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
@@ -61,6 +62,14 @@ function applyTheme(theme) {
   hemi.color.set(T.hemi.sky); hemi.groundColor.set(T.hemi.ground); hemi.intensity = T.hemi.intensity;
   sun.color.set(T.sun.color); sun.intensity = T.sun.intensity; sunDir.set(...T.sun.dir).setLength(200); aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z);
   if (skyTheme !== T) { if (sky) { scene.remove(sky.group); } sky = buildSky(T); scene.add(sky.group); skyTheme = T; }
+  // a photographed sky replaces the drawn one once it has loaded; the drawn one stays as the fallback
+  scene.background = fog; sky.group.visible = true;
+  if (T.skyImage) loadSkyImage(T.skyImage).then((img) => {
+    if (skyTheme !== T) return;
+    scene.background = img.texture; scene.backgroundIntensity = img.intensity; sky.group.visible = false;
+    scene.fog.color.copy(img.fog); scene.background.needsUpdate = true;
+    if (SHADOWS && img.elevation > 0.35) { sunDir.set(img.sun.x, img.sun.y, img.sun.z).setLength(200); aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z); }
+  }).catch((e) => console.warn('golf: sky image failed, keeping the drawn sky', e));
 }
 const SKY_FOLLOW = () => { if (sky) sky.group.position.set(camera.position.x, 0, camera.position.z); };
 
@@ -285,6 +294,7 @@ function render(now) {
     camera.position.copy(camPos); camera.lookAt(camLook);
     // keep the golfer, the ball and the next stretch of the line in sight
     if (holeView) holeView.clearView(camPos, { x: b.x + Math.sin(aim) * (aiming ? 25 : 0), z: b.z + Math.cos(aim) * (aiming ? 25 : 0) });
+    if (holeView) holeView.update(now);
     if (holeView) holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3;
     if (now - miniT > 100) { miniT = now; drawMini(); }
   } else { camera.position.set(0, 14, -30); camera.lookAt(0, 2, 60); }
