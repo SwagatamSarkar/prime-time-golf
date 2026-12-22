@@ -43,7 +43,7 @@ Each step ends with a hand play test. Start the next step only after it.
 
 ## Release 2: reasons to come back
 
-### Step 4: Majors season (built on branch feat/majors; not published)
+### Step 4: Majors season (published as v0.13.0, except shot shape and spin, the mountain course and engine sharing)
 - [x] Augusta-style course: built as Magnolia National with its own theme (new holes, not a rework of Cedar Ridge)
 - [x] Four tournaments against computer rivals, with a leaderboard and saved progress (links, parkland, desert and Magnolia; the ocean course is step 2c, not built, so the desert stands in)
 - [x] Easy, Standard and Pro settings: gusting wind, faster greens, tap sweet spot

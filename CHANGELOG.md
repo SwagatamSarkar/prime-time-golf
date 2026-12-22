@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0: Majors season (step 4; engine v0.10.0)
 - Majors season: four tournaments (Links Open, Parkland Classic, Desert Invitational, Magnolia Championship), one per course, against seven computer rivals (`src/season.js`). You play your six holes; the rivals' rounds are settled from their skill, seeded so a season always plays out the same way and the rivals face the same wind as you. A leaderboard ranks all eight (ties share places and points), finishing places pay points (100 down to 10), and the points add up in season standings. Progress is saved (`golf-season-v1`), and a season can be moved to another device as a save code (`golfseason.…`, using the engine's `savecode`; "Copy save code" and "Load a code" on the season screen). Only your strokes are saved; the rest is replayed from the seed on load, so a forged code cannot invent results.
 - Difficulty: Easy, Standard (the original game) and Pro, chosen on the menu and used by new rounds and the season. Easy has gentler wind and a wider sweet spot on the tap bar; Pro has stronger, gusting wind, faster greens and a narrower sweet spot. Share links carry a non-standard difficulty. Daily rounds are always Standard.
 - A fourth course, Magnolia National (a manicured championship parkland: tall pines, flowering azalea bushes, white sand, water at the greens, and hills), with its own Championship theme. Its holes are new, not a copy of Cedar Ridge.
