@@ -226,9 +226,12 @@ export function buildSky(theme) {
   const geo = new THREE.SphereGeometry(1400, 24, 14), pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), top = new THREE.Color(sk.top), hor = new THREE.Color(sk.horizon), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) { const t = Math.pow(Math.max(0, pos.getY(i) / 1400), 0.6); c.copy(hor).lerp(top, t); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
+  const domeMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true });
+  group.add(new THREE.Mesh(geo, domeMat));
   const sd = new THREE.Vector3(...theme.sun.dir).normalize();
   const sun = new THREE.Mesh(new THREE.SphereGeometry(34, 16, 12), new THREE.MeshBasicMaterial({ color: theme.sun.color, fog: false })); sun.position.copy(sd).multiplyScalar(1250); group.add(sun);
+  /** Over a sky photograph the drawn dome is a tint (its blue, `a` of its strength) with the clouds drifting in front; the drawn sun is hidden. a = 1: the drawn sky alone. */
+  const blend = (a) => { domeMat.opacity = a; sun.visible = a >= 1; };
   const cc = document.createElement('canvas'); cc.width = cc.height = 64; const cg = cc.getContext('2d'), gr = cg.createRadialGradient(32, 32, 2, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = gr; cg.fillRect(0, 0, 64, 64);
   const ctex = new THREE.CanvasTexture(cc), rnd = forkRng(theme.clouds * 17 + 3, 'clouds'), clouds = [];
@@ -237,7 +240,7 @@ export function buildSky(theme) {
     const a = rnd() * 6.28, d = 500 + rnd() * 700; s.position.set(Math.cos(a) * d, 150 + rnd() * 240, Math.sin(a) * d); s.scale.set(260 + rnd() * 360, 70 + rnd() * 70, 1); group.add(s); clouds.push(s);
   }
   let prev = null; // clouds drift 2 to 6 m/s whatever the frame rate, and wrap round the far side
-  return { group, update(t) { const dt = prev === null ? 0 : Math.min(0.1, (t - prev) / 1000); prev = t; clouds.forEach((s, i) => { s.position.x += (2 + 2 * (i % 3)) * dt; if (s.position.x > 1300) s.position.x = -1300; }); } };
+  return { group, blend, update(t) { const dt = prev === null ? 0 : Math.min(0.1, (t - prev) / 1000); prev = t; clouds.forEach((s, i) => { s.position.x += (2 + 2 * (i % 3)) * dt; if (s.position.x > 1300) s.position.x = -1300; }); } };
 }
 
 /** The ball, its shadow, and the aim guide: the predicted flight as a line, a ring where it lands, a dot where it ends up. */

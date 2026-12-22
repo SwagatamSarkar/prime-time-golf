@@ -1,4 +1,4 @@
-# Prime Time Golf v0.19.0
+# Prime Time Golf v0.20.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -46,11 +46,12 @@
 - **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
 - **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
 - **Hole intro, score bug, ball tracer,** photographed skies, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
+- **Look:** backdrops are faceted and lit with windows on the towers, and on a desktop the Standard tier adds cricket's screen finish (a light bloom, contrast, saturation, a vignette) and a rim light. Graphics on Auto steps the look down if the frame rate drops.
 - **A living sky:** clouds drift, the flag ripples harder in a stronger wind, and now and then a flock of birds or a far-off plane with a contrail crosses the sky (not in rain or with reduced motion).
 - **Weather:** clear, overcast, mist and rain (Settings, or `?weather=rain`), with rain streaks and sound. It changes how the course looks, not how the ball flies.
 - **Landing effects:** sand and grass kicked up, a water splash, and a sparkle, a sinking ball and a shaking flag in the cup.
 - **Backdrops:** mountains, headlands and a lighthouse, a volcano and islands, a barn, mesas and a clubhouse, drawn in code behind each course.
-- **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report*, a five-card first-run tutorial, and Settings for sound, reduced motion, weather, graphics, distances (metres or yards), a left-handed golfer and a colour-blind palette (the timing bar and power bar also carry marks, so they do not rely on colour).
+- **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report* (`node tools/replay.mjs report.txt` replays a pasted report through the sim and checks the card), a five-card first-run tutorial, and Settings for sound, reduced motion, weather, graphics, distances (metres or yards), a left-handed golfer and a colour-blind palette (the timing bar and power bar also carry marks, so they do not rely on colour).
 
 ### Made from code
 - The golfer, clubs, courses and sound are drawn or synthesised in code. The only third-party files are CC0 skies and ground textures, listed in `public/assets/CREDITS.md`.
