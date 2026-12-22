@@ -28,7 +28,15 @@ const guard = createGlGuard(canvas, { onRestored() { if (round) loadHole(round.h
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2500);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 1.5); scene.add(sun);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); scene.add(sun, sun.target);
+// real sun shadows on the standard tier: one box around the ball and golfer that follows them; the low tier skips it
+const SHADOWS = tier !== 'low', SHADOW_R = 55, sunDir = new THREE.Vector3(-70, 110, -50);
+if (SHADOWS) {
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
+  Object.assign(sun.shadow.camera, { left: -SHADOW_R, right: SHADOW_R, top: SHADOW_R, bottom: -SHADOW_R, near: 1, far: 420 });
+}
+function aimSun(x, y, z) { sun.target.position.set(x, y, z); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1); sun.target.updateMatrixWorld(); }
 const rig = buildBallRig(); scene.add(rig.group);
 const golfer = createGolfer(scene, { detail: tier !== 'low' }); golfer.setVisible(false);
 // the swing in progress (release to finish) and where the golfer stands; view only, the sim is struck at impact
@@ -51,7 +59,7 @@ function applyTheme(theme) {
   const T = theme, fog = new THREE.Color(T.sky.fog);
   scene.background = fog; scene.fog = new THREE.Fog(fog, T.sky.fogNear, T.sky.fogFar);
   hemi.color.set(T.hemi.sky); hemi.groundColor.set(T.hemi.ground); hemi.intensity = T.hemi.intensity;
-  sun.color.set(T.sun.color); sun.intensity = T.sun.intensity; sun.position.set(...T.sun.dir);
+  sun.color.set(T.sun.color); sun.intensity = T.sun.intensity; sunDir.set(...T.sun.dir).setLength(200); aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z);
   if (skyTheme !== T) { if (sky) { scene.remove(sky.group); } sky = buildSky(T); scene.add(sky.group); skyTheme = T; }
 }
 const SKY_FOLLOW = () => { if (sky) sky.group.position.set(camera.position.x, 0, camera.position.z); };
@@ -256,6 +264,7 @@ function render(now) {
     const aiming = state === 'aim';
     for (const m of [rig.line, rig.carry, rig.total]) m.visible = aiming && !!tip;
     drawGolfer(h, b, dt);
+    if (SHADOWS) aimSun(b.x, gy(b.x, b.z), b.z);
     if (aiming) {
       if (dirty) recompute();
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);

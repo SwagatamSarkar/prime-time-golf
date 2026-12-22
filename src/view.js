@@ -79,7 +79,8 @@ export function buildGround(hole, canvas, step = 1.5) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex })); ground.receiveShadow = true;
+  return ground;
 }
 
 function waterMesh(hole, i, color) {
@@ -110,7 +111,7 @@ function buildTrees(hole) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
   for (const [kind, list] of Object.entries(by)) {
     for (const part of parts(kind)) {
-      const [geo, mat, ly, sc, off] = part, mesh = new THREE.InstancedMesh(geo, mat.clone(), list.length);
+      const [geo, mat, ly, sc, off] = part, mesh = new THREE.InstancedMesh(geo, mat.clone(), list.length); mesh.castShadow = true;
       const full = [];
       list.forEach((t, i) => {
         const k = TREE_KINDS[kind], s = sc(t.r, t.h), spin = (i * 2.399) % 6.28, tilt = kind === 'palm' ? 0.12 * Math.sin(i * 1.7) : 0;
@@ -155,9 +156,9 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   const cup = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), new THREE.MeshBasicMaterial({ color: 0x111111 }));
   cup.rotation.x = -Math.PI / 2; cup.position.set(hole.pin[0], py + 0.04, hole.pin[1]); group.add(cup);
   const pin = new THREE.Group(); pin.position.set(hole.pin[0], py, hole.pin[1]);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3, 8), new THREE.MeshLambertMaterial({ color: 0xf2f2f2 })); pole.position.y = 1.5;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3, 8), new THREE.MeshLambertMaterial({ color: 0xf2f2f2 })); pole.position.y = 1.5; pole.castShadow = true;
   const flagGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 2.95, 0, 0, 2.35, 0, 1.2, 2.65, 0], 3)); flagGeo.computeVertexNormals();
-  const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xe8453c, side: THREE.DoubleSide }));
+  const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xe8453c, side: THREE.DoubleSide })); flag.castShadow = true;
   pin.add(pole, flag); group.add(pin);
   for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.18, z); group.add(mk); }
   const trees = buildTrees(hole); group.add(trees);

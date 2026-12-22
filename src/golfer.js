@@ -60,6 +60,7 @@ export function createGolfer(scene, { detail = true } = {}) {
   const club = new THREE.Group();
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.009, 1, 6), new THREE.MeshLambertMaterial({ color: 0xc9d0d6 }));
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, 0.07), new THREE.MeshLambertMaterial({ color: 0x20242a }));
+  shaft.castShadow = head.castShadow = true;
   club.add(shaft, head); fig.root.add(club);
   const pose = newPose(), UP = V(0, 1, 0), dir = V();
   let t = 0, mode = 'swing';

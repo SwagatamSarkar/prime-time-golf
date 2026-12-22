@@ -16,7 +16,7 @@ Each step ends with a hand play test. Start the next step only after it.
 
 ### Step 2: visuals
 - [x] Trees in front of the ball drop their foliage
-- [ ] Real sun shadows (golfer, flag, trees), off on the low tier
+- [x] Real sun shadows (golfer, flag, trees), off on the low tier
 - [ ] Ground: textured grass, mowing patterns, defined bunkers, moving water
 - [ ] Varied trees and bushes, distant backdrop, sky and light by time of day
 - [ ] Better golfer shading and club, smoother camera
