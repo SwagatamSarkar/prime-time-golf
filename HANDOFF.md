@@ -15,7 +15,7 @@ Last updated Dec 22, 2026. Read this first, then `PROJECT_STATE.md` and `QUICKST
 - Repos live in `~/Games/Repos`. The cricket repo at `~/Games/Cricket/prime-time-cricket` is read-only; golf's browser tools use its `node_modules/playwright` read-only.
 
 ## Standing rules
-Do not bump `BUILD = '0.4.0'`. Never leave a `file:` engine dependency. Installing the engine from git needs `npm install --allow-git=all`. `LICENSE` is all rights reserved. Only CC0 assets. Do not edit files while a browser tool runs against the dev server.
+`BUILD` in `src/main.js` is to be bumped (Sego, Dec 22, 2026, following the independent review; this replaces the old rule never to bump `BUILD = '0.4.0'`): do it in R1, with the change to pins and the daily round, and say in the CHANGELOG that old share links and the daily seed change. Never leave a `file:` engine dependency. Installing the engine from git needs `npm install --allow-git=all`. `LICENSE` is all rights reserved. Only CC0 assets. Do not edit files while a browser tool runs against the dev server.
 
 ## Test setup for browser tools
 Chromium flags `--use-gl=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`; seed `localStorage` `golf-settings` with `{"tut":true}` to skip the tutorial; dev server `npm run dev -- --port 5199`, stopped when done.

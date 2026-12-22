@@ -145,7 +145,7 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 - [ ] Slide-off-to-cancel on a phone; the bar travels back down after 100%; the panel shows the caddie's power (or nothing) before you touch anything
 - [ ] Check the charge loop for a phone stutter (the prediction and HUD rebuild every step); time it on a device
 - [ ] Pins drawn from the round seed (tees later); the daily round and the season draw from all ten courses (the season needs a version bump)
-- [ ] Small fixes: par and hole length in portrait, "Caddie" on the phone button, `BUILD` (see the conflict below)
+- [ ] Small fixes: par and hole length in portrait, "Caddie" on the phone button, `BUILD` (bump, decided; see below)
 - [ ] Done when: three rounds on phone and laptop and Pro feels hard but fair
 
 ### Step R2: one visual pass, fixed scope (merges the scenery plan agreed Dec 22)
@@ -160,7 +160,7 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 
 ### Conflicts and open questions for Sego
 - **The freeze.** The review says do R1 and R2 before it. Step 7 is nearly done and its baselines can be re-recorded with `--update`, so doing Step 7 first costs a re-run, not rework.
-- **`BUILD`.** The review says to bump it so old share links can warn; the standing rule says never bump `BUILD = '0.4.0'`. Which wins?
+- **`BUILD`: decided (Sego, Dec 22, 2026): bump it, as the review says, replacing the old rule never to bump `BUILD = '0.4.0'`.** Do it in R1 with the pins and daily-round change; it changes the daily seed and what old share links mean, so the fingerprints and the CHANGELOG say so.
 - **Order.** My suggestion: merge Step 7 now, then R1, then R2, then tag v0.21.0 at the freeze.
 - **After the freeze (review):** holes that force a choice (a risky carry against a safe layup). Parked by the review: gamepad, commentary, night, match play, localisation, online, and the women's game.
 
