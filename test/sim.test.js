@@ -215,3 +215,35 @@ test('the recommended club shortens with the distance', () => {
   for (const dist of [250, 170, 140, 110, 80, 40]) { r.ball = S.newBall(h, [h.pin[0], h.pin[1] - dist]); r.ball.surface = 'fairway'; seen.push(order.indexOf(S.recommendClub(r))); }
   for (let i = 0; i + 1 < seen.length; i++) assert.ok(seen[i] <= seen[i + 1], seen.join());
 });
+
+// ---------------------------------------------------------------- the timed tap
+test('tap timing: a sweet spot in the middle, growing to +-1 at the ends', () => {
+  assert.equal(S.tapTiming(0), 0); assert.equal(S.tapTiming(S.SWEET), 0); assert.equal(S.tapTiming(-S.SWEET), 0);
+  assert.ok(Math.abs(S.tapTiming(1) - 1) < 1e-12 && Math.abs(S.tapTiming(-1) + 1) < 1e-12);
+  assert.ok(S.tapTiming(0.5) > 0 && S.tapTiming(0.5) < S.tapTiming(0.8) && S.tapTiming(-0.5) < 0);
+  assert.equal(S.tapTiming(5), 1);
+});
+
+test('timing 0 or none flies exactly as before; late slices right, early hooks left, more so when more mistimed', () => {
+  const h = flatHole(), shoot = (club, timing) => { const b = S.newBall(h); S.strike(b, h, { club, power: 0.9, aim: 0, ...(timing === undefined ? {} : { timing }) }, rnd0); return run(b, h); };
+  const straight = shoot('driver'), zero = shoot('driver', 0);
+  assert.deepEqual([zero.x, zero.z], [straight.x, straight.z]); assert.ok(Math.abs(straight.x) < 1e-6);
+  const slice = shoot('driver', 1), hook = shoot('driver', -1), mild = shoot('driver', 0.4);
+  assert.ok(slice.x > 10 && hook.x < -10, `${slice.x} ${hook.x}`);
+  assert.ok(Math.abs(mild.x) < Math.abs(slice.x) && mild.x > 0);
+  assert.ok(Math.abs(slice.x + hook.x) < Math.abs(slice.x) * 0.1, 'symmetric');
+  assert.ok(slice.z < straight.z, 'a slice loses a little distance');
+});
+
+test('the putter ignores timing, and a wedge curves less than a driver', () => {
+  const h = flatHole(), g = flatHole({ surface: 'green' });
+  const putt = (t) => { const b = S.newBall(g, [0, 0]); S.strike(b, g, { club: 'putter', power: 0.5, aim: 0, timing: t }, rnd0); return run(b, g); };
+  assert.equal(putt(1).x, putt(0).x);
+  const x = (club) => { const b = S.newBall(h); S.strike(b, h, { club, power: 0.9, aim: 0, timing: 1 }, rnd0); return run(b, h).x; };
+  assert.ok(x('wedge') < x('driver'));
+});
+
+test('a timed shot is logged and replays the same', () => {
+  const c = courseById('links'), once = () => { const r = S.newRound(c, 9); S.takeShot(r, { club: 'driver', power: 0.8, aim: 0, timing: 0.5 }); for (let k = 0; k < 4000 && r.phase === 'flying'; k++) S.stepRound(r); return [r.log, r.ball.x, r.ball.z]; };
+  assert.deepEqual(once(), once()); assert.equal(once()[0][0].length, 5);
+});

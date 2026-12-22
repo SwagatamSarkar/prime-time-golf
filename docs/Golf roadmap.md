@@ -25,7 +25,7 @@ Each step ends with a hand play test. Start the next step only after it.
 - [ ] Golfer shading beyond the shadows already cast (not started)
 
 ### Step 2b: swing and putting depth
-- [ ] Timed second tap for accuracy: early hooks, late slices
+- [x] Timed second tap for accuracy: early hooks, late slices (tune the window and curve in play)
 - [x] More clubs: fairway wood, 5, 7 and 9 iron, sand wedge
 - [ ] Slope grid on the green
 

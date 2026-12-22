@@ -56,7 +56,16 @@ export function windFor(seed, holeIndex, maxSpeed = 5.5) {
   return { x: Math.round(Math.sin(dir) * speed * 10) / 10, z: Math.round(Math.cos(dir) * speed * 10) / 10 };
 }
 
-export const newBall = (hole, pos = hole.tee) => ({ x: pos[0], y: heightAt(hole, pos[0], pos[1]), z: pos[1], vx: 0, vy: 0, vz: 0, state: 'rest', surface: surfaceAt(hole, pos[0], pos[1]), t: 0, bounces: 0, treeHits: 0 });
+export const newBall = (hole, pos = hole.tee) => ({ x: pos[0], y: heightAt(hole, pos[0], pos[1]), z: pos[1], vx: 0, vy: 0, vz: 0, state: 'rest', surface: surfaceAt(hole, pos[0], pos[1]), t: 0, bounces: 0, treeHits: 0, curve: 0 });
+
+// ---------------------------------------------------------------- the timed tap
+export const TAP_S = 1.1;     // seconds for the marker to sweep from the early end to the late end
+export const SWEET = 0.14;    // the middle of the bar, as a share of its half-width, that counts as perfect
+/** Timing from the marker position: pos runs -1 (early end) to 1 (late end). Inside the sweet spot is 0; beyond it grows to +-1. */
+export function tapTiming(pos) {
+  const a = Math.abs(Math.max(-1, Math.min(1, pos)));
+  return a <= SWEET ? 0 : Math.sign(pos) * (a - SWEET) / (1 - SWEET);
+}
 
 /** The direction (radians) from a point to the pin; 0 is straight up the course (+z), positive turns toward +x. */
 export const aimToPin = (hole, x, z) => Math.atan2(hole.pin[0] - x, hole.pin[1] - z);
@@ -80,6 +89,8 @@ export function strike(ball, hole, shot, rnd) {
   ball.y = heightAt(hole, ball.x, ball.z);
   ball.state = putt ? 'roll' : 'flight';
   if (!putt) ball.y += 0.02; else ball.vy = 0;
+  // the timed tap: shot.timing runs from -1 (very early: a hook, curving left) to +1 (very late: a slice, curving right); 0 or none is straight
+  ball.curve = putt ? 0 : Math.max(-1, Math.min(1, shot.timing || 0)) * club.curve;
   ball.t = 0; ball.bounces = 0;
   return ball;
 }
@@ -120,6 +131,7 @@ function hitTrees(b, hole) {
 function flightStep(b, hole, wind, dt) {
   const rx = b.vx - wind.x, rz = b.vz - wind.z, sp = Math.hypot(rx, b.vy, rz);
   b.vx -= DRAG * sp * rx * dt; b.vz -= DRAG * sp * rz * dt; b.vy -= (G + DRAG * sp * b.vy) * dt;
+  if (b.curve) { const a = b.curve * dt, c = Math.cos(a), sn = Math.sin(a), vx = b.vx; b.vx = vx * c + b.vz * sn; b.vz = b.vz * c - vx * sn; } // turn the heading, keep the speed
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   const gy = heightAt(hole, b.x, b.z);
   if (b.y - gy < 14) hitTrees(b, hole);
@@ -129,7 +141,7 @@ function flightStep(b, hole, wind, dt) {
   b.surface = s;
   if (s === 'water' || s === 'oob') { b.state = s; b.vx = b.vy = b.vz = 0; return; }
   const m = SURFACES[s];
-  b.bounces++;
+  b.bounces++; b.curve = 0; // the sideways turn only acts in the air
   // reflect about the ground's normal: a ball hitting a slope kicks off it, a ball landing on the up-slope checks
   const [gx, gz] = slopeAt(hole, b.x, b.z), nl = Math.hypot(gx, 1, gz), nx = -gx / nl, ny = 1 / nl, nz = -gz / nl;
   const vn = b.vx * nx + b.vy * ny + b.vz * nz;
@@ -251,7 +263,7 @@ export function takeShot(r, shot) {
   const h = holeOf(r);
   r.lie = [r.ball.x, r.ball.z];
   r.strokes[r.hole]++;
-  r.log.push([r.hole, shot.club, Math.round(shot.power * 1000), Math.round(shot.aim * 1000)]);
+  r.log.push([r.hole, shot.club, Math.round(shot.power * 1000), Math.round(shot.aim * 1000), ...(shot.timing ? [Math.round(shot.timing * 100)] : [])]);
   strike(r.ball, h, shot, r.rng);
   r.phase = 'flying';
   r.last = { club: shot.club, from: r.lie.slice() };

@@ -13,6 +13,9 @@
     #wind{top:12px;right:14px;text-align:right}
     #windArrow{display:inline-block;font-size:30px;transition:transform .2s}
     #bar{overflow:visible;left:50%;bottom:78px;transform:translateX(-50%);width:min(420px,80vw);height:14px;border-radius:8px;background:#0008;border:1px solid #fff4}
+    #tapbar{display:none;left:50%;bottom:100px;transform:translateX(-50%);width:min(420px,80vw);height:16px;border-radius:8px;background:linear-gradient(90deg,#ef6a4c88,#f6d84e55 40%,#7be0a0cc 50%,#f6d84e55 60%,#ef6a4c88);border:1px solid #fff6;overflow:visible}
+    #tapbar small{position:absolute;top:-17px;font-size:11px;opacity:.85}
+    #tapmark{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 6px #000}
     #fill{height:100%;border-radius:8px;width:0;background:linear-gradient(90deg,#7be0a0,#f6d84e,#ef6a4c)}
     #dist{left:14px;top:96px;max-width:min(460px,calc(100vw - 220px));font-size:14px;background:#0007;border-radius:8px;padding:5px 9px}
     #dist:empty{display:none}
@@ -21,7 +24,7 @@
     #clubs button{padding:9px 11px;white-space:nowrap}
     button{font:600 14px system-ui,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:#ffffff22;color:#fff;cursor:pointer}
     button.on{background:#7be0a0;color:#05301a}
-    #swing{position:fixed;right:16px;bottom:16px;padding:18px 22px;background:#f6d84e;color:#3a2c00;font-size:16px}
+    #swing{position:fixed;right:16px;bottom:16px;padding:18px 0;width:150px;text-align:center;background:#f6d84e;color:#3a2c00;font-size:16px}
     #toast{top:34%;left:0;right:0;text-align:center;font-size:44px;font-weight:800;opacity:0;transition:opacity .3s}
     #toast small{display:block;font-size:18px;font-weight:600;margin-top:6px}
     .panel{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#08140ed0;text-align:center;padding:24px}
@@ -42,6 +45,7 @@
       #mini{width:110px;height:130px}
       #dist{max-width:calc(100vw - 150px)}
       #bar{bottom:136px}
+      #tapbar{bottom:158px}
       #clubs{bottom:82px;gap:4px;white-space:nowrap}
       #clubs .full{display:none}
       #clubs .short{display:inline}
@@ -55,6 +59,7 @@
   <div class="hud" id="info"></div>
   <div class="hud" id="wind"></div>
   <div class="hud" id="dist"></div>
+  <div class="hud" id="tapbar"><small style="left:0">early: hook</small><small style="right:0">late: slice</small><div id="tapmark"></div></div>
   <div class="hud" id="bar"><div id="fill"></div><div id="mark"></div></div>
   <canvas class="hud" id="mini" width="340" height="400"></canvas>
   <div class="hud" id="clubs"></div>
@@ -63,9 +68,9 @@
   <button id="swing" type="button">Hold to swing</button>
   <div class="panel" id="menu">
     <h1>Prime Time Golf</h1>
-    <div class="hint">Three courses, six holes each, with hills, trees, water and wind. Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, hold Space to charge and release to hit. C asks the caddie. The white line is your predicted shot.</div>
+    <div class="hint">Three courses, six holes each, with hills, trees, water and wind. Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off below). Putts are not timed. C asks the caddie. The white line is your predicted shot.</div>
     <div id="courses"></div>
-    <div class="row"><button id="play" type="button">New round</button><button id="daily" type="button">Daily round</button></div>
+    <div class="row"><button id="play" type="button">New round</button><button id="daily" type="button">Daily round</button><button id="timedBtn" type="button">Timed tap: on</button></div>
     <div class="hint" id="menuNote"></div>
   </div>
   <div class="panel" id="card"></div>

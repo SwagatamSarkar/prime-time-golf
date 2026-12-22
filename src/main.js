@@ -35,7 +35,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.5); scene.add(sun, sun.target
 // real sun shadows on the standard tier: one box around the ball and golfer that follows them; the low tier skips it
 const SHADOWS = tier !== 'low', SHADOW_R = 55, sunDir = new THREE.Vector3(-70, 110, -50);
 if (SHADOWS) {
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
   Object.assign(sun.shadow.camera, { left: -SHADOW_R, right: SHADOW_R, top: SHADOW_R, bottom: -SHADOW_R, near: 1, far: 420 });
 }
@@ -44,6 +44,10 @@ const rig = buildBallRig(); scene.add(rig.group);
 const golfer = createGolfer(scene, { detail: tier !== 'low' }); golfer.setVisible(false);
 // the swing in progress (release to finish) and where the golfer stands; view only, the sim is struck at impact
 let swung = null, spot = null, mood = 'nod';
+// the timed tap: after the power is set a marker sweeps the bar; the second tap decides the curve. null when not waiting for it
+let tap = null; const TIMED_KEY = 'golf-timed';
+let timed = (() => { try { return localStorage.getItem(TIMED_KEY) !== '0'; } catch { return true; } })();
+const setTimed = (on) => { timed = on; try { localStorage.setItem(TIMED_KEY, on ? '1' : '0'); } catch { /* storage may be off */ } };
 const sound = new SoundFX();
 let sky = null, skyTheme = null;
 
@@ -172,11 +176,24 @@ function renderMenu() {
 }
 
 // ------------------------------------------------------------ input
-function swingStart() { if (state !== 'aim' || charging || (swung && !swung.struck)) return; sound.init(); charging = true; charge = 0; }
+function swingStart() {
+  if (state === 'aim' && tap) { resolveTap(); return; }
+  if (state !== 'aim' || charging || (swung && !swung.struck)) return; sound.init(); charging = true; charge = 0;
+}
+/** The second tap (or the marker reaching the end): fix the timing and start the downswing. */
+function resolveTap() {
+  const timing = tap.t >= S.TAP_S ? 1 : S.tapTiming(-1 + (2 * tap.t) / S.TAP_S), power = tap.power;
+  swung = { t: 0, struck: false, putter: false, from: backswing(power, false), shot: { club, power, aim, timing } };
+  tap = null; updateHud();
+}
+const timingWords = (t) => (t === 0 ? 'Pure strike' : `${Math.abs(t) < 0.35 ? 'Slight ' : Math.abs(t) < 0.7 ? '' : 'Big '}${t < 0 ? 'hook' : 'slice'}`);
 function swingRelease() {
   if (!charging) return; charging = false;
   const power = Math.max(0.04, charge);
-  if (state === 'aim') swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
+  if (state === 'aim') {
+    if (timed && club !== 'putter') tap = { t: 0, power }; // putts are not timed
+    else swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
+  }
   charge = 0; tipPower = null; updateHud();
 }
 function nextAfterHole() {
@@ -186,7 +203,7 @@ function nextAfterHole() {
   go('aim'); loadHole(round.hole);
 }
 // while the club is coming down, the shot is fixed
-const committed = () => !!swung && !swung.struck;
+const committed = () => (!!swung && !swung.struck) || !!tap;
 const clubStep = (d) => { if (committed()) return; const i = S.CLUBS.findIndex((c) => c.id === club); club = S.CLUBS[(i + d + S.CLUBS.length) % S.CLUBS.length].id; sound.ui(); tipPower = null; dirty = true; updateHud(); };
 function askCaddie() {
   if (state !== 'aim' || !round || committed()) return;
@@ -204,7 +221,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowUp' || e.key === 'e' || e.key === 'E') clubStep(1);
   else if (e.key === 'ArrowDown' || e.key === 'q' || e.key === 'Q') clubStep(-1);
   else if (e.key === 'c' || e.key === 'C') askCaddie();
-  else if (e.key === 'Escape' && charging) { charging = false; charge = 0; updateHud(); }
+  else if (e.key === 'Escape' && (charging || tap)) { charging = false; charge = 0; tap = null; updateHud(); }
 });
 addEventListener('keyup', (e) => { keys.delete(e.key); if (e.key === ' ' && state === 'aim') swingRelease(); });
 const swing = $('swing');
@@ -212,6 +229,8 @@ swing.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state ===
 addEventListener('pointerup', () => { if (charging) swingRelease(); });
 $('caddieBtn').addEventListener('click', askCaddie);
 $('clubs').addEventListener('click', (e) => { const c = e.target.closest('[data-club]'); if (c && state === 'aim' && !committed()) { club = c.dataset.club; tipPower = null; dirty = true; updateHud(); } });
+const timedBtn = $('timedBtn'), showTimed = () => { timedBtn.textContent = `Timed tap: ${timed ? 'on' : 'off'}`; timedBtn.classList.toggle('on', timed); };
+timedBtn.addEventListener('click', () => { setTimed(!timed); showTimed(); }); showTimed();
 $('courses').addEventListener('click', (e) => { const c = e.target.closest('[data-course]'); if (c) { menuCourse = c.dataset.course; renderMenu(); } });
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, aim }; });
@@ -227,11 +246,12 @@ addEventListener('resize', resize); resize();
 
 function simStep() {
   if (state === 'aim' && charging) { charge = Math.min(1, charge + S.STEP / 1.25); dirty = true; }
+  if (tap) { tap.t += S.STEP; if (tap.t >= S.TAP_S) resolveTap(); } // no tap: the worst timing
   if (swung) {
     swung.t += S.STEP;
     if (!swung.struck && swung.t >= DOWNSWING_S) {
       swung.struck = true;
-      if (state === 'aim' && S.takeShot(round, swung.shot)) { sound.strike(swung.shot.power, swung.shot.club); go('flight'); return; }
+      if (state === 'aim' && S.takeShot(round, swung.shot)) { sound.strike(swung.shot.power, swung.shot.club); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
     }
   }
   if (state === 'aim' && !committed()) {
@@ -270,12 +290,18 @@ function drawGolfer(h, b, dt) {
   const x = spot.x + Math.cos(spot.aim) * STAND, z = spot.z - Math.sin(spot.aim) * STAND;
   golfer.place(x, h.height(x, z), z, spot.aim);
   const putter = swung ? swung.putter : club === 'putter';
-  const angle = swung ? swingAngle(swung.t, swung.from, putter) : charging ? backswing(charge, putter) : 0;
+  const angle = swung ? swingAngle(swung.t, swung.from, putter) : charging ? backswing(charge, putter) : tap ? backswing(tap.power, false) : 0;
   // eyes on the ball until it is struck, then follow it
   golfer.setClub(swung ? swung.shot.club : club);
   golfer.swing(angle, putter, dt, new THREE.Vector3(b.x, b.y, b.z));
 }
 
+const tapbar = $('tapbar'), tapmark = $('tapmark'), swingBtn = $('swing');
+function showTap() {
+  tapbar.style.display = tap ? 'block' : 'none';
+  if (tap) tapmark.style.left = `${Math.min(1, tap.t / S.TAP_S) * 100}%`;
+  if (state === 'aim') swingBtn.textContent = tap ? 'Tap now!' : 'Hold to swing';
+}
 let miniT = 0;
 function render(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); acc += dt; last = now;
@@ -313,6 +339,7 @@ function render(now) {
     if (holeView) holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3;
     if (now - miniT > 100) { miniT = now; drawMini(); }
   } else { camera.position.set(0, 14, -30); camera.lookAt(0, 2, 60); }
+  showTap();
   if (sky) { sky.update(now); SKY_FOLLOW(); }
   renderer.render(scene, camera);
   requestAnimationFrame(render);
