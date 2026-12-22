@@ -7,7 +7,9 @@
 - Ground detail: tiled CC0 grass, earth and sand textures (ambientCG) over the painted course, masked so greens stay smooth; shaded bunker lips; sliding ripples on the water.
 - A photographed CC0 sky per course (Poly Haven); shadow direction and fog colour are read from it. The drawn sky is the fallback.
 - Third-party assets now allowed if CC0 (CLAUDE.md rule 3); sources in `public/assets/CREDITS.md`. Adds about 4 MB to the site, the skies loading per course.
-- **Not verified:** that the shadow direction matches the sun in the sky picture; water motion (stills only); phone frame rate and download time; shadow cost on slow devices. Checked in a desktop headless browser (software GL) only.
+- Club heads for driver, iron, wedge and putter, and a grip; the camera eases the same at any frame rate (`src/smooth.js`).
+- Time of day: holes go from morning through midday to evening, with a warmer, lower sun and longer shadows (`src/daylight.js`). `?time=morning|midday|evening` previews it. The sky picture itself does not change with the hour.
+- **Not verified:** how the camera feels on a device; that the shadow direction matches the sun in the sky picture; water motion (stills only); phone frame rate and download time; shadow cost on slow devices. Checked in a desktop headless browser (software GL) only.
 
 ## 0.9.0: a golfer
 - A golfer on the engine's figure rig (`src/golfer.js`, needs engine 0.10.0): address, backswing that follows the power bar, downswing, follow-through, and a reaction when the hole is finished. The ball is now struck 0.22 s after release, at impact; the sim is unchanged.

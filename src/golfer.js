@@ -58,17 +58,29 @@ export function createGolfer(scene, { detail = true } = {}) {
   setCharacterDetail(detail);
   const fig = createFigure(scene, { shirt: 0xc8102e, pants: 0x1f2a3a, hair: 0x3a2618, shoes: 0xf2f2f2, trim: 0xffffff });
   const club = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.009, 1, 6), new THREE.MeshLambertMaterial({ color: 0xc9d0d6 }));
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, 0.07), new THREE.MeshLambertMaterial({ color: 0x20242a }));
-  shaft.castShadow = head.castShadow = true;
-  club.add(shaft, head); fig.root.add(club);
+  const steel = new THREE.MeshPhongMaterial({ color: 0xcfd6dc, shininess: 80, specular: 0x666666 }), dark = new THREE.MeshPhongMaterial({ color: 0x20242a, shininess: 60, specular: 0x444444 }), rubber = new THREE.MeshLambertMaterial({ color: 0x18181a });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.008, 1, 6), steel);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.014, 1, 8), rubber); // the top 0.25 m of the shaft
+  // heads are modelled with the shaft along +y ending at the origin, and the clubface toward +x (the way the swing travels)
+  const bit = (geo, mat, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; return m; };
+  const heads = {
+    driver: new THREE.Group().add(bit(new THREE.SphereGeometry(0.5, 12, 8).scale(0.085, 0.07, 0.11), dark, 0.02, -0.035, 0.05), bit(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6), steel, 0, -0.02, 0)),
+    iron: new THREE.Group().add(bit(new THREE.BoxGeometry(0.014, 0.065, 0.1), steel, 0.012, -0.03, 0.045, -0.5), bit(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6), steel, 0, -0.012, 0)),
+    wedge: new THREE.Group().add(bit(new THREE.BoxGeometry(0.016, 0.06, 0.1), steel, 0.02, -0.03, 0.045, -0.9), bit(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6), steel, 0, -0.012, 0)),
+    putter: new THREE.Group().add(bit(new THREE.BoxGeometry(0.035, 0.04, 0.12), steel, 0.005, -0.02, 0.05), bit(new THREE.BoxGeometry(0.01, 0.012, 0.1), dark, 0.026, -0.02, 0.05)),
+  };
+  for (const h of Object.values(heads)) { h.visible = false; club.add(h); }
+  let kind = 'driver'; heads.driver.visible = true;
+  shaft.castShadow = true; club.add(shaft, grip); fig.root.add(club);
   const pose = newPose(), UP = V(0, 1, 0), dir = V();
   let t = 0, mode = 'swing';
 
-  function setClub(headAt, grip) {
-    dir.subVectors(headAt, grip); const len = dir.length();
-    shaft.position.copy(grip).addScaledVector(dir, 0.5); shaft.scale.y = len; shaft.quaternion.setFromUnitVectors(UP, dir.normalize());
-    head.position.copy(headAt);
+  const UPSHAFT = V();
+  function setClub(headAt, hand) {
+    dir.subVectors(headAt, hand); const len = dir.length(); dir.normalize();
+    shaft.position.copy(hand).addScaledVector(dir, len * 0.5); shaft.scale.y = len; shaft.quaternion.setFromUnitVectors(UP, dir);
+    grip.position.copy(hand).addScaledVector(dir, 0.125); grip.scale.y = 0.25; grip.quaternion.copy(shaft.quaternion);
+    const h = heads[kind]; h.position.copy(headAt); h.quaternion.setFromUnitVectors(UP, UPSHAFT.copy(dir).negate()); // the model's +y runs up the shaft
   }
   return {
     figure: fig,
@@ -89,6 +101,8 @@ export function createGolfer(scene, { detail = true } = {}) {
       setClub(V(pose.handL.x + 0.12, 0.05, pose.handL.z + 0.35), pose.handL);
       fig.setFace(mood === 'cheer' ? 'joy' : mood === 'sad' ? 'sad' : 'neutral'); fig.update(pose);
     },
+    /** Which club is in hand: 'driver', 'iron', 'wedge' or 'putter'. */
+    setClub(id) { const next = heads[id] ? id : 'iron'; if (next === kind) return; heads[kind].visible = false; kind = next; heads[kind].visible = true; },
     setVisible: (on) => fig.setVisible(on),
   };
 }

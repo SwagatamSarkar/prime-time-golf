@@ -13,6 +13,8 @@ import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
 import { buildHole, buildBallRig, buildSky, setPathLine } from './view.js';
 import { loadSkyImage } from './skybox.js';
+import { damp } from './smooth.js';
+import { daylight } from './daylight.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import { dailyRound, randomRound, roundFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
@@ -56,19 +58,31 @@ const setBest = (id, n) => { try { localStorage.setItem(bestKey(id), String(n));
 
 function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; return true; }
 
-function applyTheme(theme) {
-  const T = theme, fog = new THREE.Color(T.sky.fog);
-  scene.background = fog; scene.fog = new THREE.Fog(fog, T.sky.fogNear, T.sky.fogFar);
-  hemi.color.set(T.hemi.sky); hemi.groundColor.set(T.hemi.ground); hemi.intensity = T.hemi.intensity;
-  sun.color.set(T.sun.color); sun.intensity = T.sun.intensity; sunDir.set(...T.sun.dir).setLength(200); aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z);
+// light: the theme's own, graded by the time of day for this hole (src/daylight.js); a loaded sky picture supplies the sun direction and the fog colour
+let theme = null, light = daylight(4, 9), skyImg = null; const baseSunDir = new THREE.Vector3(-70, 110, -50).normalize(), tintC = new THREE.Color();
+function relight() {
+  const T = theme; if (!T) return;
+  tintC.setRGB(...light.tint);
+  sun.color.set(T.sun.color).multiply(tintC); sun.intensity = T.sun.intensity * light.sun; hemi.intensity = T.hemi.intensity * light.ambient;
+  sunDir.copy(baseSunDir); sunDir.y *= light.low; sunDir.setLength(200);
+  aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z);
+  const fog = skyImg ? skyImg.fog : new THREE.Color(T.sky.fog);
+  scene.fog.color.copy(fog).multiply(tintC); if (!skyImg) scene.background = scene.fog.color.clone();
+  if (skyImg) scene.backgroundIntensity = skyImg.intensity * (0.5 + 0.5 * light.ambient);
+}
+function applyTheme(next, lightFor = daylight(4, 9)) {
+  const T = next; theme = T; light = lightFor; skyImg = null;
+  scene.fog = new THREE.Fog(new THREE.Color(T.sky.fog), T.sky.fogNear, T.sky.fogFar);
+  hemi.color.set(T.hemi.sky); hemi.groundColor.set(T.hemi.ground);
+  baseSunDir.set(...T.sun.dir).normalize(); relight();
   if (skyTheme !== T) { if (sky) { scene.remove(sky.group); } sky = buildSky(T); scene.add(sky.group); skyTheme = T; }
   // a photographed sky replaces the drawn one once it has loaded; the drawn one stays as the fallback
-  scene.background = fog; sky.group.visible = true;
+  sky.group.visible = true;
   if (T.skyImage) loadSkyImage(T.skyImage).then((img) => {
-    if (skyTheme !== T) return;
-    scene.background = img.texture; scene.backgroundIntensity = img.intensity; sky.group.visible = false;
-    scene.fog.color.copy(img.fog); scene.background.needsUpdate = true;
-    if (SHADOWS && img.elevation > 0.35) { sunDir.set(img.sun.x, img.sun.y, img.sun.z).setLength(200); aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z); }
+    if (theme !== T) return;
+    skyImg = img; scene.background = img.texture; sky.group.visible = false;
+    if (SHADOWS && img.elevation > 0.35) baseSunDir.set(img.sun.x, img.sun.y, img.sun.z).normalize();
+    relight();
   }).catch((e) => console.warn('golf: sky image failed, keeping the drawn sky', e));
 }
 const SKY_FOLLOW = () => { if (sky) sky.group.position.set(camera.position.x, 0, camera.position.z); };
@@ -76,7 +90,7 @@ const SKY_FOLLOW = () => { if (sky) sky.group.position.set(camera.position.x, 0,
 function loadHole(i) {
   if (holeView) { scene.remove(holeView.group); holeView.dispose(); }
   const h = course.hole(i), r = round;
-  applyTheme(course.theme);
+  applyTheme(course.theme, params.has('time') ? daylight({ morning: 0, midday: 4, evening: 8 }[params.get('time')] ?? 4, 9) : daylight(i, course.holes.length)); // ?time= previews the light
   holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5 }); scene.add(holeView.group);
   swung = null; spot = null;
   aim = S.aimToPin(h, h.tee[0], h.tee[1]); club = S.recommendClub(r); charge = 0; charging = false; tip = null; dirty = true;
@@ -258,6 +272,7 @@ function drawGolfer(h, b, dt) {
   const putter = swung ? swung.putter : club === 'putter';
   const angle = swung ? swingAngle(swung.t, swung.from, putter) : charging ? backswing(charge, putter) : 0;
   // eyes on the ball until it is struck, then follow it
+  golfer.setClub(swung ? swung.shot.club : club);
   golfer.swing(angle, putter, dt, new THREE.Vector3(b.x, b.y, b.z));
 }
 
@@ -279,16 +294,16 @@ function render(now) {
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
       const wx = b.x - dx * 15, wz = b.z - dz * 15;
       const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + 7, wz), look = new THREE.Vector3(b.x + dx * 30, gy(b.x + dx * 30, b.z + dz * 30), b.z + dz * 30);
-      camPos.lerp(want, 0.08); camLook.lerp(look, 0.08);
+      camPos.lerp(want, damp(0.08, dt)); camLook.lerp(look, damp(0.08, dt));
     } else if (state === 'flight' && swung && swung.t < 0.9) {
       // hold the camera through the follow-through, watching the ball leave
-      camLook.lerp(new THREE.Vector3(b.x, b.y, b.z), 0.08);
+      camLook.lerp(new THREE.Vector3(b.x, b.y, b.z), damp(0.08, dt));
     } else if (state === 'flight') {
       const wx = b.x - Math.sin(aim) * 20, wz = b.z - Math.cos(aim) * 20;
-      camPos.lerp(new THREE.Vector3(wx, Math.max(b.y * 0.6, gy(wx, wz)) + 6, wz), 0.06); camLook.lerp(new THREE.Vector3(b.x, b.y * 0.6 + gy(b.x, b.z) * 0.4, b.z), 0.1);
+      camPos.lerp(new THREE.Vector3(wx, Math.max(b.y * 0.6, gy(wx, wz)) + 6, wz), damp(0.06, dt)); camLook.lerp(new THREE.Vector3(b.x, b.y * 0.6 + gy(b.x, b.z) * 0.4, b.z), damp(0.1, dt));
     } else if (state === 'holed') {
       const py = gy(h.pin[0], h.pin[1]);
-      camPos.lerp(new THREE.Vector3(h.pin[0] + 6, py + 3.5, h.pin[1] - 9), 0.04); camLook.lerp(new THREE.Vector3(h.pin[0], py + 1, h.pin[1]), 0.1);
+      camPos.lerp(new THREE.Vector3(h.pin[0] + 6, py + 3.5, h.pin[1] - 9), damp(0.04, dt)); camLook.lerp(new THREE.Vector3(h.pin[0], py + 1, h.pin[1]), damp(0.1, dt));
     }
     const floor = gy(camPos.x, camPos.z) + 1.2; if (camPos.y < floor) camPos.y = floor;
     camera.position.copy(camPos); camera.lookAt(camLook);

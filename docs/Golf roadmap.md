@@ -20,7 +20,9 @@ Each step ends with a hand play test. Start the next step only after it.
 - [x] Ground: textured grass, mowing patterns, defined bunkers, moving water (CC0 textures from ambientCG)
 - [x] Photographed skies per course (CC0 HDRIs from Poly Haven); the sun and fog follow the sky
 - [ ] Varied trees and bushes (needs a CC0 low-poly tree pack: Kenney Nature Kit or Quaternius), distant backdrop, light by time of day
-- [ ] Better golfer shading and club, smoother camera
+- [x] Club heads per club (driver, iron, wedge, putter) with a grip; camera smoothing independent of frame rate
+- [x] Light by time of day: a round runs morning, midday, evening (warmer, lower sun, longer shadows)
+- [ ] Golfer shading beyond the shadows already cast (not started)
 
 ### Step 2b: swing and putting depth
 - [ ] Timed second tap for accuracy: early hooks, late slices
