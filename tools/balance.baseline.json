@@ -1,0 +1,757 @@
+{
+ "seeds": 8,
+ "players": {
+  "links/easy/caddie": {
+   "toPar": 0.25,
+   "sd": 5.17,
+   "birdies": 3,
+   "doubles": 0.63,
+   "penalties": 0,
+   "pickups": 0.63
+  },
+  "links/easy/human": {
+   "toPar": 5.13,
+   "sd": 5.09,
+   "birdies": 2,
+   "doubles": 2.38,
+   "penalties": 0.38,
+   "pickups": 0.75
+  },
+  "links/standard/caddie": {
+   "toPar": -0.38,
+   "sd": 3.28,
+   "birdies": 2.63,
+   "doubles": 0.63,
+   "penalties": 0,
+   "pickups": 0.25
+  },
+  "links/standard/human": {
+   "toPar": 3.63,
+   "sd": 3.39,
+   "birdies": 2.13,
+   "doubles": 2,
+   "penalties": 0.13,
+   "pickups": 0.63
+  },
+  "links/pro/caddie": {
+   "toPar": 16.25,
+   "sd": 4.94,
+   "birdies": 1.25,
+   "doubles": 4.63,
+   "penalties": 0,
+   "pickups": 4.25
+  },
+  "links/pro/human": {
+   "toPar": 19.5,
+   "sd": 2.35,
+   "birdies": 0.63,
+   "doubles": 5,
+   "penalties": 0.13,
+   "pickups": 5
+  },
+  "parkland/easy/caddie": {
+   "toPar": 0.38,
+   "sd": 2.39,
+   "birdies": 2.88,
+   "doubles": 1.13,
+   "penalties": 1.13,
+   "pickups": 0.38
+  },
+  "parkland/easy/human": {
+   "toPar": 6.13,
+   "sd": 3.18,
+   "birdies": 1.63,
+   "doubles": 2.13,
+   "penalties": 2,
+   "pickups": 1.25
+  },
+  "parkland/standard/caddie": {
+   "toPar": 0.13,
+   "sd": 1.83,
+   "birdies": 3,
+   "doubles": 0.75,
+   "penalties": 1.5,
+   "pickups": 0.63
+  },
+  "parkland/standard/human": {
+   "toPar": 7,
+   "sd": 2.83,
+   "birdies": 1.88,
+   "doubles": 2.5,
+   "penalties": 2.88,
+   "pickups": 1.63
+  },
+  "parkland/pro/caddie": {
+   "toPar": 21.13,
+   "sd": 2.89,
+   "birdies": 0.5,
+   "doubles": 5.5,
+   "penalties": 1.38,
+   "pickups": 5.38
+  },
+  "parkland/pro/human": {
+   "toPar": 17.75,
+   "sd": 3.07,
+   "birdies": 0.75,
+   "doubles": 4.75,
+   "penalties": 2.75,
+   "pickups": 4.38
+  },
+  "desert/easy/caddie": {
+   "toPar": -1.75,
+   "sd": 2.44,
+   "birdies": 3.38,
+   "doubles": 0.63,
+   "penalties": 0,
+   "pickups": 0.13
+  },
+  "desert/easy/human": {
+   "toPar": 1.5,
+   "sd": 2.96,
+   "birdies": 1.5,
+   "doubles": 0.88,
+   "penalties": 0.13,
+   "pickups": 0.25
+  },
+  "desert/standard/caddie": {
+   "toPar": -0.88,
+   "sd": 2.03,
+   "birdies": 2.63,
+   "doubles": 0.63,
+   "penalties": 0,
+   "pickups": 0
+  },
+  "desert/standard/human": {
+   "toPar": 3.13,
+   "sd": 2.76,
+   "birdies": 1.25,
+   "doubles": 1.38,
+   "penalties": 0,
+   "pickups": 0.13
+  },
+  "desert/pro/caddie": {
+   "toPar": 19.38,
+   "sd": 2,
+   "birdies": 0.75,
+   "doubles": 5.13,
+   "penalties": 0,
+   "pickups": 5.13
+  },
+  "desert/pro/human": {
+   "toPar": 15.88,
+   "sd": 3.52,
+   "birdies": 0.88,
+   "doubles": 4.38,
+   "penalties": 0,
+   "pickups": 4
+  },
+  "magnolia/easy/caddie": {
+   "toPar": -1.75,
+   "sd": 2.54,
+   "birdies": 3,
+   "doubles": 0.25,
+   "penalties": 0,
+   "pickups": 0.13
+  },
+  "magnolia/easy/human": {
+   "toPar": 5.38,
+   "sd": 3.04,
+   "birdies": 1.38,
+   "doubles": 2.13,
+   "penalties": 0.63,
+   "pickups": 0.75
+  },
+  "magnolia/standard/caddie": {
+   "toPar": 0,
+   "sd": 5.52,
+   "birdies": 3,
+   "doubles": 0.75,
+   "penalties": 0.5,
+   "pickups": 0.38
+  },
+  "magnolia/standard/human": {
+   "toPar": 5.63,
+   "sd": 3.97,
+   "birdies": 1.5,
+   "doubles": 2.13,
+   "penalties": 1.25,
+   "pickups": 1
+  },
+  "magnolia/pro/caddie": {
+   "toPar": 21,
+   "sd": 3.77,
+   "birdies": 0.5,
+   "doubles": 5.5,
+   "penalties": 0.5,
+   "pickups": 5.38
+  },
+  "magnolia/pro/human": {
+   "toPar": 19,
+   "sd": 4,
+   "birdies": 0.63,
+   "doubles": 5.13,
+   "penalties": 1.25,
+   "pickups": 4.63
+  },
+  "cliffs/easy/caddie": {
+   "toPar": 1.63,
+   "sd": 2.69,
+   "birdies": 2.38,
+   "doubles": 1,
+   "penalties": 2.75,
+   "pickups": 0.75
+  },
+  "cliffs/easy/human": {
+   "toPar": 4.88,
+   "sd": 4.78,
+   "birdies": 1.5,
+   "doubles": 2,
+   "penalties": 0.5,
+   "pickups": 0.75
+  },
+  "cliffs/standard/caddie": {
+   "toPar": 3.13,
+   "sd": 2.57,
+   "birdies": 2.25,
+   "doubles": 1.5,
+   "penalties": 2.75,
+   "pickups": 0.63
+  },
+  "cliffs/standard/human": {
+   "toPar": 7,
+   "sd": 1.73,
+   "birdies": 1.38,
+   "doubles": 2.63,
+   "penalties": 2.13,
+   "pickups": 1.13
+  },
+  "cliffs/pro/caddie": {
+   "toPar": 19.75,
+   "sd": 2.99,
+   "birdies": 0.75,
+   "doubles": 5.13,
+   "penalties": 2.63,
+   "pickups": 5.13
+  },
+  "cliffs/pro/human": {
+   "toPar": 20.13,
+   "sd": 2.71,
+   "birdies": 0.5,
+   "doubles": 5.13,
+   "penalties": 2.75,
+   "pickups": 5.13
+  },
+  "alpine/easy/caddie": {
+   "toPar": -2.38,
+   "sd": 2.06,
+   "birdies": 4,
+   "doubles": 0.63,
+   "penalties": 0,
+   "pickups": 0.13
+  },
+  "alpine/easy/human": {
+   "toPar": 5.13,
+   "sd": 4.54,
+   "birdies": 1.63,
+   "doubles": 2,
+   "penalties": 0.13,
+   "pickups": 0.88
+  },
+  "alpine/standard/caddie": {
+   "toPar": -2.5,
+   "sd": 2.24,
+   "birdies": 3.5,
+   "doubles": 0.38,
+   "penalties": 0,
+   "pickups": 0
+  },
+  "alpine/standard/human": {
+   "toPar": 5,
+   "sd": 2.69,
+   "birdies": 1.38,
+   "doubles": 1.88,
+   "penalties": 0,
+   "pickups": 1
+  },
+  "alpine/pro/caddie": {
+   "toPar": 21.88,
+   "sd": 3.89,
+   "birdies": 0.38,
+   "doubles": 5.63,
+   "penalties": 0,
+   "pickups": 5.63
+  },
+  "alpine/pro/human": {
+   "toPar": 17.75,
+   "sd": 4.21,
+   "birdies": 0.75,
+   "doubles": 4.75,
+   "penalties": 0,
+   "pickups": 4.25
+  },
+  "cove/easy/caddie": {
+   "toPar": -0.63,
+   "sd": 2.23,
+   "birdies": 2.75,
+   "doubles": 0.75,
+   "penalties": 1,
+   "pickups": 0.38
+  },
+  "cove/easy/human": {
+   "toPar": 7,
+   "sd": 4.5,
+   "birdies": 1.13,
+   "doubles": 2.38,
+   "penalties": 2.88,
+   "pickups": 1
+  },
+  "cove/standard/caddie": {
+   "toPar": 0.88,
+   "sd": 4.43,
+   "birdies": 3,
+   "doubles": 1,
+   "penalties": 0.88,
+   "pickups": 0.75
+  },
+  "cove/standard/human": {
+   "toPar": 6.38,
+   "sd": 3.6,
+   "birdies": 1.25,
+   "doubles": 2.38,
+   "penalties": 2.13,
+   "pickups": 0.88
+  },
+  "cove/pro/caddie": {
+   "toPar": 23.38,
+   "sd": 1.11,
+   "birdies": 0,
+   "doubles": 5.88,
+   "penalties": 1.88,
+   "pickups": 5.75
+  },
+  "cove/pro/human": {
+   "toPar": 22.13,
+   "sd": 2.26,
+   "birdies": 0.25,
+   "doubles": 5.75,
+   "penalties": 1.75,
+   "pickups": 5.38
+  },
+  "hollow/easy/caddie": {
+   "toPar": -1.13,
+   "sd": 2.52,
+   "birdies": 2.88,
+   "doubles": 0.5,
+   "penalties": 0.13,
+   "pickups": 0
+  },
+  "hollow/easy/human": {
+   "toPar": 4.63,
+   "sd": 2.64,
+   "birdies": 0.75,
+   "doubles": 2,
+   "penalties": 0.75,
+   "pickups": 0.38
+  },
+  "hollow/standard/caddie": {
+   "toPar": -0.63,
+   "sd": 2.34,
+   "birdies": 2.88,
+   "doubles": 0.5,
+   "penalties": 0.63,
+   "pickups": 0.25
+  },
+  "hollow/standard/human": {
+   "toPar": 6.75,
+   "sd": 4.29,
+   "birdies": 1.38,
+   "doubles": 2.25,
+   "penalties": 1.13,
+   "pickups": 1.25
+  },
+  "hollow/pro/caddie": {
+   "toPar": 22.13,
+   "sd": 2.03,
+   "birdies": 0.13,
+   "doubles": 5.63,
+   "penalties": 0.63,
+   "pickups": 5.5
+  },
+  "hollow/pro/human": {
+   "toPar": 18.63,
+   "sd": 3.53,
+   "birdies": 0.63,
+   "doubles": 4.88,
+   "penalties": 0.75,
+   "pickups": 4.63
+  },
+  "metro/easy/caddie": {
+   "toPar": -0.63,
+   "sd": 1.32,
+   "birdies": 3.13,
+   "doubles": 0.75,
+   "penalties": 1.63,
+   "pickups": 0.25
+  },
+  "metro/easy/human": {
+   "toPar": 4.5,
+   "sd": 4.21,
+   "birdies": 1.5,
+   "doubles": 1.5,
+   "penalties": 0.5,
+   "pickups": 0.88
+  },
+  "metro/standard/caddie": {
+   "toPar": 2.5,
+   "sd": 3.5,
+   "birdies": 2.63,
+   "doubles": 1.75,
+   "penalties": 2.25,
+   "pickups": 0.75
+  },
+  "metro/standard/human": {
+   "toPar": 5,
+   "sd": 3.5,
+   "birdies": 1.13,
+   "doubles": 2,
+   "penalties": 0.88,
+   "pickups": 0.75
+  },
+  "metro/pro/caddie": {
+   "toPar": 19,
+   "sd": 3.43,
+   "birdies": 0.75,
+   "doubles": 5,
+   "penalties": 2,
+   "pickups": 5
+  },
+  "metro/pro/human": {
+   "toPar": 18.5,
+   "sd": 2.6,
+   "birdies": 0.75,
+   "doubles": 5,
+   "penalties": 0.25,
+   "pickups": 4.63
+  },
+  "oldtown/easy/caddie": {
+   "toPar": 1.88,
+   "sd": 2.98,
+   "birdies": 2.63,
+   "doubles": 1.25,
+   "penalties": 2.63,
+   "pickups": 0.88
+  },
+  "oldtown/easy/human": {
+   "toPar": 7.63,
+   "sd": 2.06,
+   "birdies": 0.88,
+   "doubles": 3.13,
+   "penalties": 2,
+   "pickups": 0.88
+  },
+  "oldtown/standard/caddie": {
+   "toPar": 2.13,
+   "sd": 3.06,
+   "birdies": 2.63,
+   "doubles": 1.38,
+   "penalties": 2.5,
+   "pickups": 0.63
+  },
+  "oldtown/standard/human": {
+   "toPar": 8.38,
+   "sd": 1.8,
+   "birdies": 0.63,
+   "doubles": 2.5,
+   "penalties": 1.38,
+   "pickups": 1.13
+  },
+  "oldtown/pro/caddie": {
+   "toPar": 21.5,
+   "sd": 3.81,
+   "birdies": 0.38,
+   "doubles": 5.5,
+   "penalties": 2.63,
+   "pickups": 5.5
+  },
+  "oldtown/pro/human": {
+   "toPar": 19.38,
+   "sd": 3.84,
+   "birdies": 0.63,
+   "doubles": 5.13,
+   "penalties": 2,
+   "pickups": 4.88
+  }
+ },
+ "rivals": {
+  "links/easy": {
+   "vance": 1.3,
+   "okafor": 1.58,
+   "brandt": 2.27,
+   "ito": 2.75,
+   "duarte": 3.32,
+   "lindqvist": 3.67,
+   "moreau": 4.11
+  },
+  "links/standard": {
+   "vance": 0.53,
+   "okafor": 0.78,
+   "brandt": 1.53,
+   "ito": 2.08,
+   "duarte": 2.53,
+   "lindqvist": 2.98,
+   "moreau": 3.36
+  },
+  "links/pro": {
+   "vance": -0.15,
+   "okafor": 0.2,
+   "brandt": 0.98,
+   "ito": 1.49,
+   "duarte": 1.84,
+   "lindqvist": 2.36,
+   "moreau": 2.83
+  },
+  "parkland/easy": {
+   "vance": 0.95,
+   "okafor": 1.27,
+   "brandt": 1.9,
+   "ito": 2.41,
+   "duarte": 3,
+   "lindqvist": 3.31,
+   "moreau": 3.75
+  },
+  "parkland/standard": {
+   "vance": 0.17,
+   "okafor": 0.49,
+   "brandt": 1.25,
+   "ito": 1.76,
+   "duarte": 2.13,
+   "lindqvist": 2.69,
+   "moreau": 3.12
+  },
+  "parkland/pro": {
+   "vance": -0.52,
+   "okafor": -0.06,
+   "brandt": 0.64,
+   "ito": 1.23,
+   "duarte": 1.56,
+   "lindqvist": 2.06,
+   "moreau": 2.53
+  },
+  "desert/easy": {
+   "vance": 1.05,
+   "okafor": 1.35,
+   "brandt": 2,
+   "ito": 2.53,
+   "duarte": 3.12,
+   "lindqvist": 3.45,
+   "moreau": 3.89
+  },
+  "desert/standard": {
+   "vance": 0.28,
+   "okafor": 0.59,
+   "brandt": 1.35,
+   "ito": 1.88,
+   "duarte": 2.27,
+   "lindqvist": 2.77,
+   "moreau": 3.23
+  },
+  "desert/pro": {
+   "vance": -0.39,
+   "okafor": -0.02,
+   "brandt": 0.77,
+   "ito": 1.32,
+   "duarte": 1.61,
+   "lindqvist": 2.19,
+   "moreau": 2.63
+  },
+  "magnolia/easy": {
+   "vance": 0.8,
+   "okafor": 1.2,
+   "brandt": 1.87,
+   "ito": 2.37,
+   "duarte": 2.93,
+   "lindqvist": 3.31,
+   "moreau": 3.72
+  },
+  "magnolia/standard": {
+   "vance": 0.07,
+   "okafor": 0.53,
+   "brandt": 1.24,
+   "ito": 1.73,
+   "duarte": 2.16,
+   "lindqvist": 2.58,
+   "moreau": 3.06
+  },
+  "magnolia/pro": {
+   "vance": -0.54,
+   "okafor": -0.11,
+   "brandt": 0.6,
+   "ito": 1.11,
+   "duarte": 1.53,
+   "lindqvist": 1.9,
+   "moreau": 2.48
+  },
+  "cliffs/easy": {
+   "vance": 1.38,
+   "okafor": 1.69,
+   "brandt": 2.4,
+   "ito": 2.88,
+   "duarte": 3.42,
+   "lindqvist": 3.75,
+   "moreau": 4.24
+  },
+  "cliffs/standard": {
+   "vance": 0.64,
+   "okafor": 0.89,
+   "brandt": 1.64,
+   "ito": 2.14,
+   "duarte": 2.65,
+   "lindqvist": 3.04,
+   "moreau": 3.45
+  },
+  "cliffs/pro": {
+   "vance": -0.01,
+   "okafor": 0.29,
+   "brandt": 1.06,
+   "ito": 1.57,
+   "duarte": 1.94,
+   "lindqvist": 2.46,
+   "moreau": 2.93
+  },
+  "alpine/easy": {
+   "vance": 0.84,
+   "okafor": 1.18,
+   "brandt": 1.8,
+   "ito": 2.31,
+   "duarte": 2.88,
+   "lindqvist": 3.23,
+   "moreau": 3.67
+  },
+  "alpine/standard": {
+   "vance": 0.07,
+   "okafor": 0.38,
+   "brandt": 1.19,
+   "ito": 1.69,
+   "duarte": 2.06,
+   "lindqvist": 2.56,
+   "moreau": 3.07
+  },
+  "alpine/pro": {
+   "vance": -0.69,
+   "okafor": -0.14,
+   "brandt": 0.56,
+   "ito": 1.1,
+   "duarte": 1.46,
+   "lindqvist": 1.97,
+   "moreau": 2.39
+  },
+  "cove/easy": {
+   "vance": 1.05,
+   "okafor": 1.35,
+   "brandt": 2,
+   "ito": 2.53,
+   "duarte": 3.12,
+   "lindqvist": 3.45,
+   "moreau": 3.89
+  },
+  "cove/standard": {
+   "vance": 0.28,
+   "okafor": 0.59,
+   "brandt": 1.35,
+   "ito": 1.88,
+   "duarte": 2.27,
+   "lindqvist": 2.77,
+   "moreau": 3.23
+  },
+  "cove/pro": {
+   "vance": -0.39,
+   "okafor": -0.02,
+   "brandt": 0.77,
+   "ito": 1.32,
+   "duarte": 1.61,
+   "lindqvist": 2.19,
+   "moreau": 2.63
+  },
+  "hollow/easy": {
+   "vance": 1,
+   "okafor": 1.33,
+   "brandt": 1.96,
+   "ito": 2.48,
+   "duarte": 3.06,
+   "lindqvist": 3.38,
+   "moreau": 3.84
+  },
+  "hollow/standard": {
+   "vance": 0.23,
+   "okafor": 0.54,
+   "brandt": 1.3,
+   "ito": 1.84,
+   "duarte": 2.19,
+   "lindqvist": 2.74,
+   "moreau": 3.18
+  },
+  "hollow/pro": {
+   "vance": -0.46,
+   "okafor": -0.04,
+   "brandt": 0.7,
+   "ito": 1.28,
+   "duarte": 1.58,
+   "lindqvist": 2.13,
+   "moreau": 2.59
+  },
+  "metro/easy": {
+   "vance": 0.95,
+   "okafor": 1.27,
+   "brandt": 1.9,
+   "ito": 2.41,
+   "duarte": 3,
+   "lindqvist": 3.31,
+   "moreau": 3.75
+  },
+  "metro/standard": {
+   "vance": 0.17,
+   "okafor": 0.49,
+   "brandt": 1.25,
+   "ito": 1.76,
+   "duarte": 2.13,
+   "lindqvist": 2.69,
+   "moreau": 3.12
+  },
+  "metro/pro": {
+   "vance": -0.52,
+   "okafor": -0.06,
+   "brandt": 0.64,
+   "ito": 1.23,
+   "duarte": 1.56,
+   "lindqvist": 2.06,
+   "moreau": 2.53
+  },
+  "oldtown/easy": {
+   "vance": 0.84,
+   "okafor": 1.18,
+   "brandt": 1.8,
+   "ito": 2.31,
+   "duarte": 2.88,
+   "lindqvist": 3.23,
+   "moreau": 3.67
+  },
+  "oldtown/standard": {
+   "vance": 0.07,
+   "okafor": 0.38,
+   "brandt": 1.19,
+   "ito": 1.69,
+   "duarte": 2.06,
+   "lindqvist": 2.56,
+   "moreau": 3.07
+  },
+  "oldtown/pro": {
+   "vance": -0.69,
+   "okafor": -0.14,
+   "brandt": 0.56,
+   "ito": 1.1,
+   "duarte": 1.46,
+   "lindqvist": 1.97,
+   "moreau": 2.39
+  }
+ }
+}
