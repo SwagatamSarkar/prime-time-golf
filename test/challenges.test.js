@@ -72,6 +72,6 @@ test('a profile survives a round trip and bad storage is ignored', () => {
 test('the shared result is a line per fact and a square per hole', () => {
   assert.equal(R.resultGrid([-1, 0, 1, 3, -2]), '🟩⬜🟧🟥🟩');
   const t = R.shareText({ title: 'Daily 2026-12-22', course: 'Meridian Links', toPar: -2, strokes: 21, diffs: [0, -1, -1, 0, 0, 0], streak: 3, url: 'https://x.test/' });
-  assert.ok(t.includes('-2 (21 strokes)') && t.includes('3 day streak') && t.endsWith('https://x.test/'));
+  assert.ok(t.includes('-2 (21 strokes)') && t.includes('3 day streak') && t.split('\n').pop() === 'https://x.test/'); // the link is the last line of the shared text
   assert.ok(!R.shareText({ title: 't', course: 'c', toPar: 0, strokes: 23, diffs: [0], streak: 1, url: 'u' }).includes('streak'));
 });
