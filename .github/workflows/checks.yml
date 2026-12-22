@@ -1,14 +1,28 @@
-# Tests and a production build on every pull request (and by hand); pages.yml calls this before it deploys.
+# Checks on every pull request (and by hand); pages.yml calls this with gate: true before it deploys.
+#   test         unit tests and a production build
+#   sim          determinism and sim fingerprints (pure node, no browser)
+#   browser      smoke run: splash, a hole, a swing, both cameras, a lost WebGL context
+#   phone        emulated-iPhone pass (layout and a touch round)
+#   balance      scores by course and difficulty against tools/balance.baseline.json; warnings only, left out of the deploy gate
+# Runners have no GPU: the browser runs on software GL, and the tools step the game themselves rather than rely on frame rate.
+# Playwright is not a golf dependency: the browser jobs install it with --no-save and point the tools at it with PLAYWRIGHT.
 name: Checks
 on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      gate:
+        description: Called as the deploy gate (the balance warnings are left out)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.workflow }}-${{ github.ref }}
+  group: checks-${{ inputs.gate && 'deploy' || 'pr' }}-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  PLAYWRIGHT_VERSION: 1.65.2
 jobs:
   test:
     name: Tests and build
@@ -22,3 +36,94 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  sim:
+    name: Determinism and sim fingerprints
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Determinism (every course and difficulty, replayed from a bug-report log)
+        run: node tools/determinism.mjs
+      - name: Sim fingerprints against tools/fingerprints.baseline.json
+        run: node tools/fingerprints.mjs
+
+  browser:
+    name: Smoke run
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
+      - name: Smoke run
+        run: mkdir -p smoke-shots && node tools/smoke.cjs
+        env:
+          OUT: smoke-shots
+          PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: smoke-shots
+          path: smoke-shots
+          if-no-files-found: ignore
+
+  phone:
+    name: Phone pass (emulated iPhone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright@${{ env.PLAYWRIGHT_VERSION }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
+      - name: Phone pass (landscape and portrait: panels on screen, controls not overlapping, a touch round)
+        run: mkdir -p phone-shots && node tools/mobile.cjs
+        env:
+          OUT: phone-shots
+          PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: phone-shots
+          path: phone-shots
+          if-no-files-found: ignore
+
+  balance:
+    name: Balance (warnings only)
+    if: ${{ !inputs.gate }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Scores by course and difficulty against the baseline
+        run: node tools/balance.mjs
