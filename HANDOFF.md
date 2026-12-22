@@ -1,27 +1,39 @@
-# Handoff: Prime Time Golf
+# Handoff: Prime Time Golf, for R1 then R2 (fresh context)
 
-Last updated Dec 22, 2026. Read this first, then `PROJECT_STATE.md` and `QUICKSTART.md`.
+Last updated Dec 22, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
 
-## Decisions (Sego)
-- **Freeze (under review):** golf stops after Step 7 and the scenery fixes below, but an independent review (`docs/Independent review (Dec 22, 2026).md`) says to make Pro a real challenge and fix the swing first. `docs/Golf roadmap.md` has the proposed Release 1.5 (steps R1 and R2); wait for Sego's decision on order. No golf features until tennis is upgraded. Bug fixes and hand play stay allowed. LPGA is in the roadmap backlog.
-- **Branches:** feature branch, push, PR, wait for checks, merge. Never push to `main`. Tag from `main`. Docs-only commits in the other repos (engine, tennis, baseball) also go through a branch and PR.
-- **Docs first:** before any version commit, bring the CHANGELOG, README, roadmap and the plan Status in all four repos up to date; the plan file is identical in all four.
-- Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Ask before changing the sim in any way. Say plainly what you could not verify.
+## What Sego decided
+- **Order:** Step 7 (done, merged), then **R1 (make it a game)**, then **R2 (one visual pass)**, then the v0.21.0 docs bump and tag, then freeze (bug fixes only) until tennis is upgraded. Gamepad is dropped; LPGA (women's game), shot shape and spin, weather that changes play are backlog.
+- **`BUILD` in `src/main.js` is to be bumped** (the old rule never to bump `BUILD = '0.4.0'` is replaced). Do it in R1 with the pin and daily-round change. It feeds share links (`main.js:237`), the bug-report log (`447`) and the daily seed (`651`), so say in the CHANGELOG that old links and the daily seed change.
+- **Trees:** the CC0 tree pack needs Sego's go-ahead before any asset is added (ask when R2 reaches trees). Credit anything added in `public/assets/CREDITS.md` and `ASSET_MANIFEST.md` (a test enforces it).
+- **Tag v0.21.0 at the freeze, from `main`**, after the docs are bumped in all four repos (CHANGELOG, README, roadmap, plan Status; the plan file identical in all four; docs-only branches and PRs in the engine, tennis and baseball repos). `BUILD` is not the app version: do not confuse them.
+- **Workflow:** feature branch, push, PR, **wait for all checks**, merge, tag from `main`. Never push to `main`. Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Ask before changing the sim (`src/sim.js`) in any way; say plainly what could not be verified. One slice per session.
 
 ## State
-- `main` is at the merge of PR #2 (backdrop haze), after tag `v0.20.0`. Engine v0.10.0 is pinned.
-- Step 7 tools are on `feature/step7-ci-checks`: smoke, determinism, fingerprints, balance, the checks workflow, QUICKSTART, PROJECT_STATE, ASSET_MANIFEST, PLAYTEST and the hand-play list. Still to do in Step 7: the banner and README screenshots tool, then merge.
-- Agreed after Step 7, one branch each, in order: (1) a look-test contact-sheet tool; (2) backdrops built from the engine's `scenery/terrain.js` heightfields (scaled up about 3 to 4 times) for mountains, hills, mesas and island, keeping the land belt and city skylines; (3) a per-theme horizon colour instead of the overcast-photo fog; (4) Open Graph tags and image; (5) haptics on the strike and the cup. Gamepad support was dropped for now.
-- Repos live in `~/Games/Repos`. The cricket repo at `~/Games/Cricket/prime-time-cricket` is read-only; golf's browser tools use its `node_modules/playwright` read-only.
+- `main` has v0.20.0 plus: the land belt and less haze on the backdrops (PR #2), the splash veil removed (PR #3), and Step 7 (PR #4): `tools/smoke.cjs`, `determinism.mjs`, `fingerprints.mjs` (+ baseline), `balance.mjs` (+ baseline), `shots.cjs`, `lib/scripted.mjs`, the `checks.yml` jobs (test, sim, browser, phone, balance) with `pages.yml` deploying after them, and the docs. 88 + 3 tests pass. Engine v0.10.0 is pinned.
+- Not yet run: `tools/shots.cjs` (README screenshots and `public/og.jpg`; do it after R2 so it shows the final look; the `og.jpg` row in `ASSET_MANIFEST.md` is marked "added in").
+- `docs/Lessons learnt (golf).md` is uncommitted work from this session if it is not on `main`: commit it. Copy it into the engine's `docs/` at the plan update.
+
+## R1: make it a game (details; see the roadmap for the checklist)
+Why: the aim guide runs the real physics and wind live, so a player who follows it scores about -1.3 on Standard and -0.9 on Pro (review's numbers; not re-run here). Without it +1.7 and +1.2.
+1. **Pro without the guide.** Full shots: club distances only. Putts: slope arrows only. Easy and Standard unchanged. The preview is built at `src/main.js:214` (`S.predictShot` while charging); gate it by `round.rules.id`. Add a field to `DIFFS` in `src/sim.js` (for example `guide: 'full' | 'distances'`) only after asking Sego; otherwise keep the flag in `main.js`. Then re-run the balance run for Pro rivals (the review says they score about 0.6 better per round than Standard).
+2. **Caddie putt power on Pro.** `S.caddie` (`src/sim.js` ~354) uses `powerToTravel`, which ignores the green speed: a 1 m putt at 17% rolls 5.2 m past on Pro (traced in `docs/Balance report.md`). Fix it, then the balance baseline moves (the Pro caddie rows); the shot fingerprints should not.
+3. **Putting bar scaled to distance** (a full bar is 52.6 m and fills in 1.25 s; `charge` in `main.js:663`): scale so the target sits near two thirds; keep the sim input the same (power 0..1) so fingerprints hold.
+4. **Cancel and the bar:** slide-off-to-cancel on touch (Esc is the only cancel, `main.js:622`); the bar travels back down after 100%; the panel shows the caddie's power or nothing before the player touches anything ("at 70%").
+5. **Phone stutter check:** while charging, each step re-runs the prediction and rebuilds the HUD (club buttons too). Time it; throttle the prediction and avoid rebuilding unchanged HUD.
+6. **Pins from the round seed** (tees later), and the daily round and the season draw from all ten courses (`COURSES[d.seed % 4]` at `main.js:651`; the season is `TOURNAMENTS` in `src/season.js`, which needs `SEASON_VERSION` bumped). These change holes, so **`tools/fingerprints.mjs --update`** and the balance baseline with a note in the commit.
+7. **Small fixes:** par and hole length in portrait; "Caddie" instead of "Caddie (C)" on the phone button (`index.html:193`); bump `BUILD`.
+- Done when Sego plays three rounds on phone and laptop and Pro feels hard but fair. Run: `npm test`, `node tools/determinism.mjs`, `node tools/fingerprints.mjs`, smoke and phone passes, and the balance run (about 20 min CPU).
+
+## R2: one visual pass, fixed scope
+Order: (1) a **look-test contact-sheet tool** (every course x a few weather settings x splash, one image; model: cricket's `tools/lookshots.cjs`, read-only), so every later change is judged on frames. (2) a low **putting camera**; **HUD kept off the ball** on a landscape phone (the layout tool only checks controls against each other: extend it to check the ball and golfer's feet); **smaller tee markers** (`view.js` spheres, radius 0.18 against a 0.28 ball). (3) the **desktop grade** on Cedar Ridge: compare with `?post=0`; a **per-theme horizon colour** instead of the fog taken from the overcast sky photo (`relight()` in `main.js`, `skybox.js`). (4) **backdrops from the engine's `@prime-time/engine/scenery/terrain.js`** (`makeTerrain`, ids such as `rolling-hills`, `snow-range`, `jagged-alps`, `desert-ridge`, `volcano-cone`, `tree-line`), scaled up about 3 to 4 times (they are built for about 300 m views; golf's ring is 700 to 1700 m); keep the land belt and the city skylines in `src/backdrop.js`. Import by package name, never copy. (5) **trees** (ask first), a **grandstand and gallery** at the last green, **Open Graph tags** and the image, **haptics** (`navigator.vibrate`) on the strike and the cup. Then run `tools/shots.cjs` (README screenshots, banner, `OG=1` for `public/og.jpg`).
+- Done when: before and after frames approved by Sego and a real phone checked.
 
 ## Standing rules
-`BUILD` in `src/main.js` is to be bumped (Sego, Dec 22, 2026, following the independent review; this replaces the old rule never to bump `BUILD = '0.4.0'`): do it in R1, with the change to pins and the daily round, and say in the CHANGELOG that old share links and the daily seed change. Never leave a `file:` engine dependency. Installing the engine from git needs `npm install --allow-git=all`. `LICENSE` is all rights reserved. Only CC0 assets. Do not edit files while a browser tool runs against the dev server.
+Never leave a `file:` engine dependency. Installing the engine from git needs `npm install --allow-git=all`. `LICENSE` is all rights reserved. Only CC0 assets. The cricket repo is read-only (golf's browser tools use its `node_modules/playwright`, or set `PLAYWRIGHT`). Validate workflow YAML before pushing (`npx -y @action-validator/cli`). Do not edit files while a browser tool runs against the dev server. A visual change must not move the fingerprints. Browser tools: Chromium flags `--use-gl=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`; seed `localStorage` `golf-settings` with `{"tut":true}`; dev server `npm run dev -- --port 5199`, stopped when done; CI sets `SLOW` and installs Playwright with `--no-save`.
 
-## Test setup for browser tools
-Chromium flags `--use-gl=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`; seed `localStorage` `golf-settings` with `{"tut":true}` to skip the tutorial; dev server `npm run dev -- --port 5199`, stopped when done.
-
-## Open items
-Hand play of v0.16.0 to v0.20.0 (`docs/HANDPLAY_v0.20.md`), ideally on a real phone; a clearer CC0 sky; the splash's brief pause every 26 s; Sea Cliffs as the ocean tournament needs a season version bump (frozen).
+## Still not verified
+Everything visual on a real GPU and phone; auto quality stepping back up; touch feel, frame rate, safe-area insets, download size; a hole in one, a won tournament, a finished season, the rain sound; the rivals' strength and the feel of Easy and Pro (the balance run is scripted players only: `docs/Balance report.md`); the colour-blind palette with a colour-blind player. Hand-play list: `docs/HANDPLAY_v0.20.md`.
 
 ## After the freeze: tennis
-Open: the figure-size cap in the three `test/figuresize.test.js` files; cricket-extraction decisions for engine phase 2; sharing the season code with tennis through the engine. Ask Sego for tennis goals first; use golf's steps (confidence and phones, CI, visual polish) as the template.
+Open: the figure-size cap in the three `test/figuresize.test.js` files; cricket-extraction decisions for engine phase 2; sharing the season code with tennis through the engine. Ask Sego for tennis goals first (`docs/Lessons learnt (golf).md` section 7 has the questions).

@@ -77,9 +77,9 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 - [x] Determinism check: every course and difficulty over many seeds repeats exactly, replays from a bug-report log to the same card and shots, and does not depend on order (`tools/determinism.mjs`, about 40 s, no browser)
 - [x] Sim fingerprints: 68 hashes (clubs, wind, layouts, terrain, scripted rounds on every course and difficulty) against `tools/fingerprints.baseline.json`; `--update` only when play is meant to change (`tools/fingerprints.mjs`)
 - [x] Balance run (`tools/balance.mjs`, baseline `tools/balance.baseline.json`, 8 rounds per cell): first findings in `docs/Balance report.md`; nothing tuned, for Sego to decide
-- [ ] Emulated-iPhone pass in CI (layout, a touch round)
-- [ ] Pull-request workflow running tests, build, smoke, determinism, fingerprints and phone pass; deploy only after them
-- [ ] Docs like cricket's: `HANDOFF.md`, `PROJECT_STATE.md`, `QUICKSTART.md`, `docs/PLAYTEST.md` for friends, `ASSET_MANIFEST.md`, per-release hand-play lists, a banner and README screenshots made by a tool
+- [x] Emulated-iPhone pass in CI (layout, a touch round): `tools/mobile.cjs` in the `phone` job; it caught a real 2 px Menu/Help overlap on Linux, now fixed
+- [x] Pull-request workflow running tests, build, smoke, determinism, fingerprints and phone pass (and balance as warnings); deploy only after them
+- [~] Docs like cricket's: `HANDOFF.md`, `PROJECT_STATE.md`, `QUICKSTART.md`, `docs/PLAYTEST.md` for friends, `ASSET_MANIFEST.md`, per-release hand-play lists, a banner and README screenshots made by a tool (written: HANDOFF, PROJECT_STATE, QUICKSTART, PLAYTEST, ASSET_MANIFEST, the hand-play list, `tools/shots.cjs`, `docs/Lessons learnt (golf).md`; still to do: run `tools/shots.cjs` for the README screenshots and banner after R2, so they show the final look)
 
 ### Step 8: input and access
 - [ ] Gamepad (Xbox in Edge): aim, club, charge and tap, controller-navigable menus, button prompts
