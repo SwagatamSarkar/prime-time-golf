@@ -1,15 +1,15 @@
-# Prime Time Golf v0.16.0
+# Prime Time Golf v0.17.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
-**Golf in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): eight courses, wind, water and hills, a caddie, and a Majors season against computer rivals. Nothing to install, no account, nothing sent anywhere.
+**Golf in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): ten courses, wind, water and hills, a caddie, and a Majors season against computer rivals. Nothing to install, no account, nothing sent anywhere.
 
-![Splash: the title builds over a flight above the course](docs/screenshots/splash.jpg)
+![Splash: the title builds over a flight above Palm Cove](docs/screenshots/splash.jpg)
 
 | | |
 | --- | --- |
 | ![Home screen](docs/screenshots/menu.jpg) | ![Aiming a drive on Meridian Links](docs/screenshots/aim.jpg) |
-| Home screen: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
+| Home screen, over a flight above Sea Cliffs: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
 
 ## Highlights
 

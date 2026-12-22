@@ -103,13 +103,13 @@ function relight() {
   aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z);
   const fog = skyImg && wx.sky ? skyImg.fog : new THREE.Color(T.sky.fog);
   scene.fog.color.copy(fog).multiply(tintC).lerp(fogTo.setRGB(...wx.fogTo), wx.grey);
-  [scene.fog.near, scene.fog.far] = fogRange(T.sky.fogNear, T.sky.fogFar, wx);
+  [scene.fog.near, scene.fog.far] = fogRange(T.sky.fogNear * 1.15, T.sky.fogFar * 1.45, wx);
   // clear weather shows the sky picture; any other weather is a flat grey (the picture is a sunny sky)
   const pic = skyImg && wx.sky;
   if (!pic) scene.background = scene.fog.color.clone();
   if (pic) { scene.background = skyImg.texture; scene.backgroundIntensity = skyImg.intensity * (0.5 + 0.5 * L.ambient); }
   if (sky) sky.group.visible = !skyImg && wx.sky;
-  if (bd) bd.setFog(scene.fog.color, 0.45 + 0.4 * wx.grey);
+  if (bd) bd.setFog(scene.fog.color, 0.22 + 0.55 * wx.grey);
   glow.visible = wx.sky; glow.material.opacity = Math.min(1, 0.85 * L.sun);
 }
 function applyTheme(next, lightFor = daylight(4, 9)) {
@@ -511,10 +511,11 @@ function renderMenu() {
 
 // ------------------------------------------------------------ menu splash: a flight over the chosen course
 let preview = null; // { course id, hole, t }
+let showcase = 'cove'; // the splash flies over Palm Cove and the home screen over Sea Cliffs, so neither repeats the other; setup and challenges follow the chosen course
 const FLY_S = 26;   // seconds per hole
 function showPreview() {
   if (state !== 'menu') return;
-  const c = courseById(menuCourse);
+  const c = courseById(showcase || menuCourse);
   if (preview && preview.id === c.id && holeView) return;
   preview = { id: c.id, hole: 0, t: 0 };
   buildPreviewHole(c, 0);
@@ -619,7 +620,7 @@ canvas.addEventListener('pointerdown', (e) => { if (paused || skipIntro()) retur
 addEventListener('pointermove', (e) => { if (drag && state === 'aim' && !committed()) { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
 addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { if (state === 'aim') clubStep(e.deltaY > 0 ? -1 : 1); }, { passive: true });
-const setScreen = (n) => { $('menu').dataset.screen = n; if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
+const setScreen = (n) => { $('menu').dataset.screen = n; showcase = n === 'setup' || n === 'challenges' ? null : 'cliffs'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
 $('play').onclick = () => setScreen('setup');
 $('start').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
 $('setupBack').onclick = () => setScreen('home');

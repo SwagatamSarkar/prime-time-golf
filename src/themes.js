@@ -83,5 +83,23 @@ export const THEMES = {
     trees: { kinds: ['maple', 'maple', 'oak', 'maple', 'pine'], density: 0.8, edge: 1 },
     fw: 15, wind: 4.5, clouds: 8,
   },
+  // a US city course: manicured parkland between towers, a hazy sky, grey-green ground beyond
+  metro: {
+    id: 'metro', backdrop: 'skyline', detail: 'grass-parkland', skyImage: 'parkland', label: 'City', blurb: 'A downtown park course: wide avenues, reservoir lakes and a glass skyline.',
+    palette: { deep: '#4a8a47', deepAlt: '#427e41', cut: '#58a050', fairway: '#62b552', fairwayAlt: '#58ab4b', fringe: '#6ac058', green: '#78d86e', tee: '#62b454', sand: '#f2e8c8', sandEdge: '#d4c8a0', water: '#2f7fae', waterShallow: '#72b5c6', outer: '#6c7d72' },
+    sky: { top: '#5c9de0', horizon: '#dfe8ef', fog: '#d0dce6', fogNear: 170, fogFar: 640 },
+    sun: { color: '#fff4dc', intensity: 1.5, dir: [-60, 115, -45] }, hemi: { sky: '#dcecff', ground: '#5a7a58', intensity: 1.02 },
+    trees: { kinds: ['oak', 'maple', 'shrub', 'oak', 'pine'], density: 0.5, edge: 0.8 },
+    fw: 16, wind: 4, clouds: 7,
+  },
+  // a European old-town course: narrower, hedged, a canal, church spires and a hill castle beyond
+  oldtown: {
+    id: 'oldtown', backdrop: 'oldtown', detail: 'grass-parkland', skyImage: 'parkland', label: 'Old Town', blurb: 'Tight and hedged beside a canal, under church spires and a hill castle.',
+    palette: { deep: '#55854a', deepAlt: '#4c7b44', cut: '#609a52', fairway: '#6aa854', fairwayAlt: '#60a04d', fringe: '#72b25b', green: '#80cc70', tee: '#68ac56', sand: '#efe2bf', sandEdge: '#cfc298', water: '#3c8296', waterShallow: '#7ab8b6', outer: '#7a8a5c' },
+    sky: { top: '#7aa5d8', horizon: '#ece6da', fog: '#e2dccf', fogNear: 150, fogFar: 580 },
+    sun: { color: '#ffecc8', intensity: 1.4, dir: [-85, 90, -45] }, hemi: { sky: '#e6ecf4', ground: '#6a7c50', intensity: 1.0 },
+    trees: { kinds: ['oak', 'oak', 'shrub', 'shrub', 'pine', 'shrub'], density: 0.7, edge: 1 },
+    fw: 12, wind: 3, clouds: 9,
+  },
 };
 export const THEME_IDS = Object.keys(THEMES);

@@ -1,0 +1,95 @@
+// Phone pass: an emulated touch phone (hasTouch, isMobile, 3x pixels) at 844x390, 932x430, 667x375 (landscape) and 390x844 (portrait).
+// Walks the menu screens, starts a round, and checks that nothing throws, that every menu panel and every in-play control is inside the
+// screen, and that no two in-play controls overlap (bounding boxes). A real touch scroll of the home screen must move it. Writes a screenshot per step.
+// It does NOT cover touch feel, real frame rate, memory or a real phone's browser chrome.
+// Needs the dev server or `npm run build && npx vite preview --port 5199`. Playwright is not a golf dependency: set PLAYWRIGHT to its folder
+// (default: the cricket repo's copy, used read-only).
+// Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT)
+const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
+const path = require('path');
+const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&weather=clear&time=midday`;
+const OUT = process.env.OUT || '.';
+const SIZES = [
+  { name: 'land-844x390', width: 844, height: 390 }, { name: 'land-932x430', width: 932, height: 430 },
+  { name: 'land-667x375', width: 667, height: 375 }, { name: 'portrait-390x844', width: 390, height: 844 },
+].filter((s) => !process.env.ONLY || (process.env.ONLY === 'portrait') === s.name.startsWith('portrait'));
+const PLAY = ['#info', '#wind', '#dist', '#mini', '#clubs', '#bar', '#tapbar', '#quitBtn', '#helpBtn', '#caddieBtn', '#swing'];
+const problems = [];
+
+async function run(browser, sz) {
+  const ctx = await browser.newContext({ viewport: { width: sz.width, height: sz.height }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' });
+  const page = await ctx.newPage();
+  const note = (m) => { problems.push(`${sz.name}: ${m}`); console.log('  PROBLEM', sz.name, m); };
+  page.on('pageerror', (e) => note('page error: ' + e.message));
+  await page.addInitScript(() => localStorage.setItem('golf-settings', '{"tut":true}'));
+  const shot = (n) => page.screenshot({ path: path.join(OUT, `${sz.name}-${n}.png`) });
+  // is a box (by selector) fully on screen; `.scr` panels may scroll on purpose
+  const fits = async (label, sels) => {
+    const bad = await page.evaluate((ss) => ss.flatMap((s) => [...document.querySelectorAll(s)]).filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map((e) => {
+      const r = e.getBoundingClientRect(); if (!r.width) return null;
+      const scrolls = e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+      return (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) && !scrolls ? `${e.id || e.className} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}` : null;
+    }).filter(Boolean), sels);
+    for (const b of bad) note(`${label}: ${b} is outside ${sz.width}x${sz.height}`);
+  };
+  // the in-play controls: visible ones must be on screen and must not overlap each other
+  const overlaps = async (label) => {
+    const boxes = await page.evaluate((ss) => ss.map((s) => { const e = document.querySelector(s); if (!e) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? { s, l: r.left, t: r.top, r: r.right, b: r.bottom } : null; }).filter(Boolean), PLAY);
+    for (const a of boxes) if (a.l < -1 || a.t < -1 || a.r > sz.width + 1 || a.b > sz.height + 1) note(`${label}: ${a.s} is outside the screen (${Math.round(a.l)},${Math.round(a.t)} to ${Math.round(a.r)},${Math.round(a.b)})`);
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j], w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+      if (w > 2 && h > 2) note(`${label}: ${a.s} overlaps ${b.s} by ${Math.round(w)}x${Math.round(h)}`);
+    }
+    // thumb targets: tappable controls should be at least 36 px each way
+    for (const s of ['#swing', '#quitBtn', '#helpBtn', '#caddieBtn']) { const b = boxes.find((x) => x.s === s); if (b && (b.r - b.l < 36 || b.b - b.t < 30)) note(`${label}: ${s} is small (${Math.round(b.r - b.l)}x${Math.round(b.b - b.t)})`); }
+  };
+  const click = async (sel) => { await page.locator(sel).first().tap({ timeout: 8000 }); await page.waitForTimeout(400); };
+
+  await page.goto(BASE);
+  await page.waitForFunction(() => window.__golf, null, { timeout: 120000 });
+  const meta = await page.evaluate(() => document.querySelector('meta[name=viewport]').content);
+  if (!/viewport-fit=cover/.test(meta)) note(`viewport meta has no viewport-fit=cover: ${meta}`);
+  if (!/user-scalable=no|maximum-scale=1/.test(meta)) note(`viewport meta lets the page zoom: ${meta}`);
+  const css = await page.evaluate(() => ({ ob: getComputedStyle(document.body).overscrollBehaviorY, canvas: getComputedStyle(document.querySelector('canvas')).touchAction }));
+  if (css.ob !== 'none') note(`body overscroll-behavior is ${css.ob}, not none`);
+  if (css.canvas !== 'none') note(`canvas touch-action is ${css.canvas}, not none`);
+  await page.waitForTimeout(2500); await shot('splash'); await fits('splash', ['#splash .sp-title', '.sp-load', '.sp-ver']);
+  await page.keyboard.press('Space'); await page.waitForTimeout(1200); // any key opens the menu (a tap would fall through to the card under it)
+  await shot('menu-home'); await fits('menu home', ['#menu .scr-home > *']);
+  // a real touch scroll of the home screen must move it when it does not fit
+  const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
+  if (room > 20) {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Input.synthesizeScrollGesture', { x: sz.width / 2, y: sz.height * 0.7, yDistance: -150, speed: 600, gestureSourceType: 'touch' }); await page.waitForTimeout(500);
+    if (!(await page.evaluate(() => document.getElementById('menu').scrollTop > 0))) note('the home screen does not scroll by touch');
+    await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
+  } else console.log('  ', sz.name, 'home fits without scrolling');
+  // the other menu screens, reached by their buttons
+  for (const [btn, back, name] of [['#challengesBtn', '#chBackHome', 'challenges'], ['#profileBtn', '#profBackHome', 'records'], ['#settingsBtn', '#setBackHome', 'settings']]) {
+    if (!(await page.locator(btn).count())) { note(`no ${btn} on home (looked for the ${name} screen)`); continue; }
+    await click(btn); await shot('menu-' + name); await fits('menu ' + name, ['#menu .scr > *']);
+    await click(back);
+  }
+  // setup, then a round
+  await click('#play'); await shot('menu-setup'); await fits('menu setup', ['#courses > *', '#start']);
+  await click('#courses button >> nth=0'); await click('#start'); await page.waitForTimeout(2500);
+  await shot('play-intro'); await overlaps('intro');
+  await page.touchscreen.tap(sz.width / 2, sz.height / 2); await page.waitForTimeout(1500); // skip the flyover
+  await shot('play-aim'); await overlaps('aim');
+  // a swing by touch: hold the swing button, release, then the timed tap
+  const sw = await page.locator('#swing').boundingBox();
+  await page.touchscreen.tap(sw.x + sw.width / 2, sw.y + sw.height / 2); await page.waitForTimeout(300);
+  await shot('play-after-tap'); await overlaps('after a tap');
+  await page.evaluate(() => document.getElementById('tapbar') && 0);
+  // help panel and settings in play
+  await click('#helpBtn'); await shot('play-help'); await fits('help', ['#help > *']);
+  await ctx.close();
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  for (const sz of SIZES) { console.log(sz.name); try { await run(browser, sz); } catch (e) { problems.push(`${sz.name}: tool error: ${e.message.split('\n')[0]}`); console.log('  TOOL ERROR', e.message.split('\n')[0]); } }
+  await browser.close();
+  console.log(problems.length ? `\n${problems.length} problem(s)` : '\nno problems');
+  process.exit(problems.length ? 1 : 0);
+})();

@@ -97,7 +97,7 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 ### Step 10: world and conditions
 - [ ] Dusk and night per round (T key and a setting), floodlit or lit-by-the-moon holes with warm windows and landmark glows (morning, midday and evening already run through a round)
 - [~] Weather: rain, overcast and mist are in as look and sound, named on the hole intro. [ ] Rain that changes play (wet ball, slower grass, shorter roll) needs a sim change, balance run and fingerprints first
-- [~] More venues (cricket has 80 grounds): eight courses now, four of them new with their own themes and backdrops. [ ] A library generated from a seed and a theme, and a landmark per hole
+- [~] More venues (cricket has 80 grounds): ten courses now, six of them new with their own themes and backdrops (two city courses, US and European, v0.17.0). [ ] A library generated from a seed and a theme, and a landmark per hole
 - [x] The ocean cliff course and the mountain valley (published as v0.16.0). [ ] The sandbelt and the island-green stadium course (from "Later")
 - [~] Distant backdrops per theme (mountains, headlands, a lighthouse, islands, a barn, mesas, a clubhouse) are in. [ ] Living scenery: birds, boats, aircraft or a blimp, flags and bunting, other golfers in the distance
 - [ ] Varied trees, bushes and a distant backdrop (waits on a CC0 tree pack), then a golfer shading pass

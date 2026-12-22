@@ -96,6 +96,28 @@ export const COURSE_DEFS = [
       { name: 'Harvest Home', par: 4, length: 340, seed: 87, legs: leg([0.55, 0], [0.45, -34]), relief: 'hilly', elev: -3, hazards: [{ type: 'pond', s: 255, side: -1, rx: 20, rz: 12, gap: 4 }], fwBunkers: 2 },
     ],
   },
+  {
+    id: 'metro', name: 'Liberty Heights', theme: 'metro',
+    holes: [
+      { name: 'Opening Bell', par: 4, length: 305, seed: 98, relief: 'rolling', fwBunkers: 2, pin: 'mid' },
+      { name: 'Fountain Square', par: 3, length: 145, seed: 92, relief: 'flat', greenBunkers: 3, green: { size: 'medium' }, pin: 'back' },
+      { name: 'Skyway', par: 5, length: 475, seed: 93, legs: leg([0.5, 0], [0.5, -24]), relief: 'flat', hazards: [{ type: 'pond', s: 250, side: 1, rx: 24, rz: 15, gap: 4 }], fwBunkers: 3, green: { size: 'large' } },
+      { name: 'Reservoir', par: 3, length: 155, seed: 94, relief: 'flat', hazards: [{ type: 'carry', back: 100, depth: 24, wide: 38 }], green: { size: 'small' }, pin: 'front' },
+      { name: 'Rail Yard', par: 4, length: 320, seed: 95, relief: 'rolling', hazards: [{ type: 'creek', s: 210 }], fwBunkers: 2 },
+      { name: 'Last Call', par: 4, length: 345, seed: 96, legs: leg([0.55, 0], [0.45, 32]), relief: 'rolling', hazards: [{ type: 'pond', s: 255, side: -1, rx: 22, rz: 14, gap: 4 }], pin: 'right' },
+    ],
+  },
+  {
+    id: 'oldtown', name: 'Kingsbridge Old Town', theme: 'oldtown',
+    holes: [
+      { name: 'Market Street', par: 4, length: 290, seed: 101, legs: leg([0.6, 0], [0.4, 20]), relief: 'rolling', fwBunkers: 1, pin: 'mid' },
+      { name: 'The Weir', par: 3, length: 130, seed: 102, relief: 'rolling', hazards: [{ type: 'carry', back: 88, depth: 20, wide: 30 }], green: { size: 'small' }, pin: 'front' },
+      { name: 'Cathedral Close', par: 5, length: 455, seed: 103, legs: leg([0.4, 0], [0.35, -30], [0.25, 14]), relief: 'hilly', elev: 4, fwBunkers: 2, green: { size: 'large' } },
+      { name: 'Old Bridge', par: 3, length: 150, seed: 104, relief: 'flat', hazards: [{ type: 'pond', s: 100, side: -1, rx: 20, rz: 13, gap: 3 }], green: { size: 'medium' }, pin: 'left' },
+      { name: 'Canal Walk', par: 4, length: 310, seed: 105, legs: leg([0.5, 0], [0.5, 26]), relief: 'rolling', hazards: [{ type: 'creek', s: 200 }] },
+      { name: 'Clock Tower', par: 4, length: 335, seed: 106, relief: 'hilly', elev: -5, hazards: [{ type: 'pond', s: 250, side: 1, rx: 20, rz: 12, gap: 4 }], fwBunkers: 2, pin: 'right' },
+    ],
+  },
 ];
 
 /** A course: { id, name, theme, holes (the descriptions), hole(i) (the designed hole, built on first use) }. */
