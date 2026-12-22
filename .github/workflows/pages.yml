@@ -19,6 +19,8 @@ concurrency:
 jobs:
   checks:
     uses: ./.github/workflows/checks.yml
+    with:
+      gate: true
 
   deploy:
     needs: checks
