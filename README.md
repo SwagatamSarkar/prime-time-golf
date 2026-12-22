@@ -39,6 +39,8 @@
 | Alpine Meadows | mountain valley: dark pines, glacier ponds, big drops, snowy peaks behind | light | 23 |
 | Palm Cove | tropical: palms, turquoise lagoons, an island green | medium | 23 |
 | Harvest Hollow | autumn parkland: orange maples, golden turf, a barn on the hill | medium | 23 |
+| Liberty Heights | US downtown park: wide avenues, reservoir lakes, a glass skyline and a stadium | light | 23 |
+| Kingsbridge Old Town | European old town: hedged and narrow, a canal, church spires and a hill castle | light | 23 |
 
 ### Presentation
 - **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
