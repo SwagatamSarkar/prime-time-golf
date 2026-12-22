@@ -134,7 +134,7 @@ Landing and cup effects, weather, tone mapping, a sun glow and distant backdrops
 - [ ] A look test: a frame tool like cricket's contact sheets, so each course and each weather can be compared before and after a change
 
 ## Later, not scheduled
-Caddie figure, golf glove, walking between shots, sandbelt course (Royal Melbourne style), island-green stadium course.
+Women's game (LPGA): female golfers, an LPGA-style tour and season, women's tees and distances. Backlog, frozen with the rest until tennis is upgraded (asked Dec 22, 2026). Also: caddie figure, golf glove, walking between shots, sandbelt course (Royal Melbourne style), island-green stadium course.
 
 ## Rules
 - Courses are inspired by real venues: fictional names, own hole layouts, no logos.
