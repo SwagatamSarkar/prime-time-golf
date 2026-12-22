@@ -126,6 +126,7 @@ function parts(kind) {
     cactus: [[new THREE.CylinderGeometry(0.45, 0.5, 1, 8), green(0x4f8a44), 0.5, (r, h) => [1, h, 1]], [new THREE.CylinderGeometry(0.28, 0.28, 1, 6), green(0x4f8a44), 0.62, (r, h) => [1, h * 0.35, 1], [0.7, 0, 0]], [new THREE.CylinderGeometry(0.28, 0.28, 1, 6), green(0x558f48), 0.5, (r, h) => [1, h * 0.3, 1], [-0.7, 0, 0]]],
     rock: [[new THREE.DodecahedronGeometry(1, 0), green(0x8a8478), 0.4, (r, h) => [r, h * 0.7, r * 0.8]]],
     shrub: [[new THREE.SphereGeometry(1, 8, 6), green(0x7a8a4a), 0.4, (r, h) => [r, h * 0.6, r * 0.9]]],
+    azalea: [[new THREE.SphereGeometry(1, 8, 6), green(0xe0628f), 0.42, (r, h) => [r, h * 0.62, r * 0.9]], [new THREE.SphereGeometry(1, 7, 5), green(0xf08ab0), 0.55, (r, h) => [r * 0.6, h * 0.4, r * 0.55], [0.3, 0, 0.2]]],
   };
   return T[kind];
 }

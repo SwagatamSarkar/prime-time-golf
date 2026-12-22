@@ -154,7 +154,7 @@ function toast(text, sub = '', ms = 2200) {
 function recompute() {
   if (!round || state !== 'aim') return;
   const h = S.holeOf(round), p = Math.max(0.05, charge || 0.7);
-  tip = S.predictShot(h, round.ball, { club, power: p, aim }, { wind: round.wind, every: 3 });
+  tip = S.predictShot(h, round.ball, { club, power: p, aim }, { wind: round.wind, every: 3, rules: round.rules });
   setPathLine(rig.line, tip.path);
   const e = tip.end; rig.total.position.set(e.x, e.y + 0.1, e.z);
   if (tip.carry) { rig.carry.position.set(tip.carry[0], h.height(tip.carry[0], tip.carry[1]) + 0.1, tip.carry[1]); rig.carry.visible = club !== 'putter'; } else rig.carry.visible = false;
@@ -244,7 +244,7 @@ function swingStart() {
 }
 /** The second tap (or the marker reaching the end): fix the timing and start the downswing. */
 function resolveTap() {
-  const timing = tap.t >= S.TAP_S ? 1 : S.tapTiming(-1 + (2 * tap.t) / S.TAP_S), power = tap.power;
+  const timing = tap.t >= S.TAP_S ? 1 : S.tapTiming(-1 + (2 * tap.t) / S.TAP_S, round.rules.sweet), power = tap.power;
   swung = { t: 0, struck: false, putter: false, from: backswing(power, false), shot: { club, power, aim, timing } };
   tap = null; updateHud();
 }
@@ -365,8 +365,13 @@ function drawGolfer(h, b, dt) {
 }
 
 const tapbar = $('tapbar'), tapmark = $('tapmark'), swingBtn = $('swing');
+let tapSweet = 0;
 function showTap() {
   tapbar.style.display = tap ? 'block' : 'none';
+  if (tap && round && tapSweet !== round.rules.sweet) { // the green middle is as wide as this difficulty's sweet spot
+    tapSweet = round.rules.sweet; const a = 50 - 50 * tapSweet, z = 50 + 50 * tapSweet;
+    tapbar.style.background = `linear-gradient(90deg,#ef6a4c88,#f6d84e66 ${Math.max(5, a - 14)}%,#7be0a0cc ${a}%,#7be0a0cc ${z}%,#f6d84e66 ${Math.min(95, z + 14)}%,#ef6a4c88)`;
+  }
   if (tap) tapmark.style.left = `${Math.min(1, tap.t / S.TAP_S) * 100}%`;
   if (state === 'aim') swingBtn.textContent = tap ? 'Tap now!' : 'Hold to swing';
 }

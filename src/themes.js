@@ -10,6 +10,7 @@ export const TREE_KINDS = {
   cactus: { r: 0.8, h: 3.8, trunk: 0.7, base: 0,   cone: false, solid: true },
   rock:   { r: 1.5, h: 1.6, trunk: 1.5, base: 1,   cone: false, solid: true },
   shrub:  { r: 1.5, h: 1.3, trunk: 1.5, base: 1,   cone: false, solid: false },
+  azalea: { r: 1.7, h: 1.5, trunk: 1.7, base: 1,   cone: false, solid: false },
 };
 
 export const THEMES = {
@@ -28,6 +29,14 @@ export const THEMES = {
     sun: { color: '#fff4d8', intensity: 1.5, dir: [-60, 120, -40] }, hemi: { sky: '#dff2ff', ground: '#3d6a3a', intensity: 1.05 },
     trees: { kinds: ['oak', 'oak', 'pine', 'pine', 'oak'], density: 0.8, edge: 1 },
     fw: 15, wind: 4, clouds: 9,
+  },
+  magnolia: {
+    id: 'magnolia', detail: 'grass-parkland', skyImage: 'parkland', label: 'Championship', blurb: 'Manicured and quick: tall pines, azaleas, white sand and water at every green.',
+    palette: { deep: '#46963f', deepAlt: '#3e8a3a', cut: '#5cb04f', fairway: '#6cc25a', fairwayAlt: '#62b852', fringe: '#72c860', green: '#86e278', tee: '#6cc05c', sand: '#fbf7ec', sandEdge: '#e2dac6', water: '#2f88ba', waterShallow: '#76b8c4', outer: '#2f7a35' },
+    sky: { top: '#5fa6ec', horizon: '#e9f3f8', fog: '#dfecf2', fogNear: 190, fogFar: 640 },
+    sun: { color: '#fff6dc', intensity: 1.55, dir: [-60, 120, -40] }, hemi: { sky: '#e2f4ff', ground: '#4a8a44', intensity: 1.08 },
+    trees: { kinds: ['pine', 'pine', 'pine', 'oak', 'azalea', 'azalea', 'azalea'], density: 0.85, edge: 1 },
+    fw: 16, wind: 3.5, clouds: 7,
   },
   desert: {
     id: 'desert', detail: 'earth-desert', skyImage: 'desert', label: 'Desert', blurb: 'Green ribbons in the sand, cacti, rock and big drops.',

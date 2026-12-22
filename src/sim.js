@@ -40,6 +40,24 @@ export const SURFACES = {
   green:   { bounce: 0.38, grip: 0.62, roll: 1.15, power: 1.00, spread: 1 },
 };
 
+/** Difficulty settings. windK scales the wind, gust is how much it swells and swings in flight (0 = steady), greenK scales how
+ * much the greens slow the ball (below 1 = faster greens), sweet is the share of the tap bar that counts as perfect. Standard is the original game. */
+export const DIFFS = {
+  easy:     { id: 'easy', label: 'Easy', windK: 0.6, gust: 0, greenK: 1, sweet: 0.2 },
+  standard: { id: 'standard', label: 'Standard', windK: 1, gust: 0, greenK: 1, sweet: 0.14 },
+  pro:      { id: 'pro', label: 'Pro', windK: 1.15, gust: 0.5, greenK: 0.72, sweet: 0.09 },
+};
+export const diffById = (id) => DIFFS[id] || DIFFS.standard;
+
+/** The wind at flight time `t` seconds: the hole's wind, swollen and swung by gusts (none unless the rules have them). Pure, from the seed. */
+export function gustAt(base, t, rules, seed = 0) {
+  const g = rules && rules.gust;
+  if (!g) return base;
+  const p1 = (seed * 0.618) % 6.28, p2 = (seed * 1.37) % 6.28, p3 = (seed * 2.11) % 6.28;
+  const k = 1 + g * (0.6 * Math.sin(t * 1.7 + p1) + 0.4 * Math.sin(t * 0.9 + p2)), a = g * 0.35 * Math.sin(t * 1.3 + p3), c = Math.cos(a), sn = Math.sin(a);
+  return { x: (base.x * c + base.z * sn) * k, z: (base.z * c - base.x * sn) * k };
+}
+
 const d2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 export const heightAt = (hole, x, z) => (hole.height ? hole.height(x, z) : 0);
 export const surfaceAt = (hole, x, z) => (hole.surfaceAt ? hole.surfaceAt(x, z) : 'fairway');
@@ -62,9 +80,9 @@ export const newBall = (hole, pos = hole.tee) => ({ x: pos[0], y: heightAt(hole,
 export const TAP_S = 1.1;     // seconds for the marker to sweep from the early end to the late end
 export const SWEET = 0.14;    // the middle of the bar, as a share of its half-width, that counts as perfect
 /** Timing from the marker position: pos runs -1 (early end) to 1 (late end). Inside the sweet spot is 0; beyond it grows to +-1. */
-export function tapTiming(pos) {
+export function tapTiming(pos, sweet = SWEET) {
   const a = Math.abs(Math.max(-1, Math.min(1, pos)));
-  return a <= SWEET ? 0 : Math.sign(pos) * (a - SWEET) / (1 - SWEET);
+  return a <= sweet ? 0 : Math.sign(pos) * (a - sweet) / (1 - sweet);
 }
 
 /** The direction (radians) from a point to the pin; 0 is straight up the course (+z), positive turns toward +x. */
@@ -96,12 +114,12 @@ export function strike(ball, hole, shot, rnd) {
 }
 
 /** Advance the ball one fixed step on a hole in the given wind. ball.state ends up 'flight', 'roll', 'rest', 'holed', 'water' or 'oob'. */
-export function stepBall(ball, hole, wind = { x: 0, z: 0 }) {
+export function stepBall(ball, hole, wind = { x: 0, z: 0 }, rules = null) {
   if (ball.state !== 'flight' && ball.state !== 'roll') return ball;
   const dt = STEP / SUB;
   for (let i = 0; i < SUB; i++) {
     if (ball.state === 'flight') flightStep(ball, hole, wind, dt);
-    else if (ball.state === 'roll') rollStep(ball, hole, dt);
+    else if (ball.state === 'roll') rollStep(ball, hole, dt, rules);
     if (ball.state !== 'flight' && ball.state !== 'roll') break;
   }
   ball.t += STEP;
@@ -152,11 +170,11 @@ function flightStep(b, hole, wind, dt) {
   if (b.vy < 0.3) b.vy = 0.3;
 }
 
-function rollStep(b, hole, dt) {
+function rollStep(b, hole, dt, rules) {
   const s = surfaceAt(hole, b.x, b.z);
   b.surface = s;
   if (s === 'water' || s === 'oob') { b.state = s; b.vx = b.vz = 0; return; }
-  const m = SURFACES[s], [gx, gz] = slopeAt(hole, b.x, b.z);
+  const m0 = SURFACES[s], m = s === 'green' && rules ? { ...m0, roll: m0.roll * rules.greenK } : m0, [gx, gz] = slopeAt(hole, b.x, b.z);
   const ax = -G * gx, az = -G * gz;
   b.vx += ax * dt; b.vz += az * dt;
   const sp = Math.hypot(b.vx, b.vz);
@@ -173,12 +191,12 @@ function rollStep(b, hole, dt) {
  * Fly a copy of the ball for one shot (no wind unless given, no dispersion) and report where it goes.
  * Returns { path: [[x, y, z], ...], carry: [x, z] | null, end: { x, z, y, surface, state }, dist, treeHits }.
  */
-export function predictShot(hole, ball, shot, { wind = { x: 0, z: 0 }, maxSteps = 1500, every = 3 } = {}) {
+export function predictShot(hole, ball, shot, { wind = { x: 0, z: 0 }, maxSteps = 1500, every = 3, rules = null } = {}) {
   const b = { ...ball };
   strike(b, hole, shot, () => 0.5);
   const path = [[b.x, b.y, b.z]]; let carry = null, n = 0;
   while ((b.state === 'flight' || b.state === 'roll') && n++ < maxSteps) {
-    stepBall(b, hole, wind);
+    stepBall(b, hole, wind, rules);
     if (carry === null && b.bounces > 0) carry = [b.x, b.z];
     if (n % every === 0) path.push([b.x, b.y, b.z]);
   }
@@ -227,8 +245,8 @@ export function scoreName(strokes, par) {
 }
 
 /** A round on a course: { course, seed, hole, strokes[], ball, lie, wind, phase, rng, last }. phase is 'aim', 'flying', 'holed' or 'done'. */
-export function newRound(course, seed = 1) {
-  const r = { course, seed: seed >>> 0, hole: 0, strokes: course.holes.map(() => 0), phase: 'aim', rng: null, ball: null, lie: null, wind: null, last: null, penalties: course.holes.map(() => 0), log: [], treeSeen: 0 };
+export function newRound(course, seed = 1, diff = 'standard') {
+  const r = { course, seed: seed >>> 0, diff: diffById(diff).id, rules: diffById(diff), hole: 0, strokes: course.holes.map(() => 0), phase: 'aim', rng: null, ball: null, lie: null, wind: null, last: null, penalties: course.holes.map(() => 0), log: [], treeSeen: 0 };
   startHole(r, 0);
   return r;
 }
@@ -237,7 +255,8 @@ export function startHole(r, i) {
   const h = r.course.hole(i);
   r.hole = i; r.phase = 'aim';
   r.rng = forkRng(r.seed, 'shots' + i);
-  r.wind = windFor(r.seed, i, r.course.theme.wind);
+  const w = windFor(r.seed, i, r.course.theme.wind), k = (r.rules || DIFFS.standard).windK;
+  r.wind = k === 1 ? w : { x: Math.round(w.x * k * 10) / 10, z: Math.round(w.z * k * 10) / 10 };
   r.ball = newBall(h);
   r.lie = [h.tee[0], h.tee[1]];
   r.last = null; r.treeSeen = 0;
@@ -274,7 +293,7 @@ export function takeShot(r, shot) {
 export function stepRound(r) {
   if (r.phase !== 'flying') return null;
   const b = r.ball, h = holeOf(r);
-  stepBall(b, h, r.wind);
+  stepBall(b, h, gustAt(r.wind, b.t, r.rules, r.seed + r.hole), r.rules);
   if (b.state === 'holed') { r.phase = 'holed'; return 'holed'; }
   if (b.state === 'water' || b.state === 'oob') {
     const ev = b.state;
@@ -354,7 +373,7 @@ export function caddie(r) {
   for (const club of ids) for (const c of cands) {
     if ((club === 'wedge' || club === 'sand' || club === 'iron9') && c.travel > 110) continue;
     const power = powerToTravel(h, b, club, c.aim, c.travel);
-    const p = predictShot(h, b, { club, power, aim: c.aim }, { maxSteps: 1500, every: 99 });
+    const p = predictShot(h, b, { club, power, aim: c.aim }, { maxSteps: 1500, every: 99, rules: r.rules });
     const near = p.end.surface === 'green' || p.end.surface === 'fringe' || onGreen;
     const dp = near ? d2(p.end.x, p.end.z, h.pin[0], h.pin[1]) : remaining(h, p.end.x, p.end.z);
     const score = (p.end.state === 'holed' ? -5 : dp) + (PENALTY[p.end.surface] || 0) + (p.end.state === 'water' || p.end.state === 'oob' ? 400 : 0) + p.treeHits * 18;

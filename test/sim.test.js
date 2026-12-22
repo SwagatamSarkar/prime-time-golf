@@ -23,15 +23,15 @@ test('polygons: point tests, area, and blobs and ribbons make sensible shapes', 
 });
 
 // ---------------------------------------------------------------- the courses
-test('three courses of six holes, each hole is designed the same way every time', () => {
-  assert.equal(COURSES.length, 3);
+test('four courses of six holes, each hole is designed the same way every time', () => {
+  assert.equal(COURSES.length, 4);
   for (const c of COURSES) assert.equal(c.holes.length, 6);
   assert.equal(courseById('nope').id, 'links');
   const again = courseById('desert');
   assert.equal(again.hole(2), again.hole(2));
   const a = courseById('parkland').hole(1), c2 = new (Object.getPrototypeOf(courseById('parkland')).constructor)();
   assert.ok(a.height(10, 50) === a.height(10, 50));
-  assert.deepEqual(COURSES.map(parOf), [23, 23, 23]);
+  assert.deepEqual(COURSES.map(parOf), [23, 23, 23, 23]);
 });
 
 test('every designed hole passes its checks (surfaces, slopes, trees, size)', () => {
@@ -246,4 +246,35 @@ test('the putter ignores timing, and a wedge curves less than a driver', () => {
 test('a timed shot is logged and replays the same', () => {
   const c = courseById('links'), once = () => { const r = S.newRound(c, 9); S.takeShot(r, { club: 'driver', power: 0.8, aim: 0, timing: 0.5 }); for (let k = 0; k < 4000 && r.phase === 'flying'; k++) S.stepRound(r); return [r.log, r.ball.x, r.ball.z]; };
   assert.deepEqual(once(), once()); assert.equal(once()[0][0].length, 5);
+});
+
+// ---------------------------------------------------------------- difficulty
+test('standard difficulty is the original game: same wind, same ball', () => {
+  const c = courseById('links'), a = S.newRound(c, 41), b = S.newRound(c, 41, 'standard'), z = S.newRound(c, 41, 'nope');
+  assert.deepEqual(a.wind, b.wind); assert.equal(z.diff, 'standard'); assert.equal(S.gustAt(a.wind, 3, a.rules, 5), a.wind);
+});
+
+test('easy has gentler wind, pro has stronger wind with gusts, and gusts are repeatable', () => {
+  const c = courseById('links'), e = S.newRound(c, 41, 'easy'), s = S.newRound(c, 41), p = S.newRound(c, 41, 'pro');
+  const sp = (r) => Math.hypot(r.wind.x, r.wind.z);
+  assert.ok(sp(e) <= sp(s) + 0.2 && sp(p) >= sp(s) - 0.2);
+  const g1 = S.gustAt(p.wind, 2.5, p.rules, 7), g2 = S.gustAt(p.wind, 2.5, p.rules, 7);
+  assert.deepEqual(g1, g2);
+  let lo = Infinity, hi = 0; for (let t = 0; t < 8; t += 0.1) { const g = S.gustAt({ x: 4, z: 0 }, t, p.rules, 7); lo = Math.min(lo, Math.hypot(g.x, g.z)); hi = Math.max(hi, Math.hypot(g.x, g.z)); }
+  assert.ok(hi - lo > 1, `${lo} ${hi}`);
+});
+
+test('pro greens are faster: the same putt rolls further', () => {
+  const g = flatHole({ surfaceAt: () => 'green' }), roll = (rules) => { const b = S.newBall(g, [0, 0]); S.strike(b, g, { club: 'putter', power: 0.5, aim: 0 }, rnd0); let n = 0; while ((b.state === 'roll') && n++ < 8000) S.stepBall(b, g, { x: 0, z: 0 }, rules); return Math.hypot(b.x, b.z); };
+  assert.ok(roll(S.DIFFS.pro) > roll(S.DIFFS.standard) * 1.2);
+  assert.equal(roll(null), roll(S.DIFFS.standard));
+});
+
+test('the sweet spot is wider on easy than on pro', () => {
+  assert.equal(S.tapTiming(0.18, S.DIFFS.easy.sweet), 0); assert.ok(S.tapTiming(0.18, S.DIFFS.pro.sweet) > 0);
+});
+
+test('a pro round plays out the same twice for one seed', () => {
+  const c = courseById('parkland'), once = () => { const r = S.newRound(c, 12, 'pro'); for (let g = 0; g < 40 && r.phase !== 'holed'; g++) { const cd = S.caddie(r); S.takeShot(r, { club: cd.club, power: cd.power, aim: cd.aim }); for (let k = 0; k < 4000 && r.phase === 'flying'; k++) S.stepRound(r); } return JSON.stringify([r.strokes, r.penalties, r.log]); };
+  assert.equal(once(), once());
 });

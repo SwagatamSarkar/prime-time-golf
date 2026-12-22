@@ -41,6 +41,17 @@ export const COURSE_DEFS = [
       { name: 'Sunset', par: 4, length: 330, seed: 36, relief: 'rolling', elev: -6, hazards: [{ type: 'pond', s: 262, side: 1, rx: 20, rz: 12, gap: 4 }], waste: 1, pin: 'left' },
     ],
   },
+  {
+    id: 'magnolia', name: 'Magnolia National', theme: 'magnolia',
+    holes: [
+      { name: 'Pine Avenue', par: 4, length: 315, seed: 43, legs: leg([0.6, 0], [0.4, -9]), relief: 'hilly', elev: -6, fwBunkers: 2, pin: 'back' },
+      { name: 'Azalea Bend', par: 5, length: 485, seed: 44, legs: leg([0.45, 0], [0.55, -34]), relief: 'hilly', elev: 4, hazards: [{ type: 'pond', s: 440, side: 1, rx: 22, rz: 14, gap: 3 }], green: { size: 'large' }, fwBunkers: 2 },
+      { name: 'Corner Creek', par: 3, length: 155, seed: 43, relief: 'rolling', hazards: [{ type: 'carry', back: 110, depth: 26, wide: 40 }], green: { size: 'small' }, greenBunkers: 3, pin: 'front' },
+      { name: 'Dogwood Rise', par: 4, length: 345, seed: 44, legs: leg([0.5, 0], [0.5, 30]), relief: 'hilly', elev: 8, hazards: [{ type: 'creek', s: 280 }], fwBunkers: 2, pin: 'mid' },
+      { name: 'Twin Ponds', par: 3, length: 135, seed: 45, relief: 'rolling', hazards: [{ type: 'pond', s: 100, side: -1, rx: 20, rz: 13, gap: 3 }], green: { size: 'small' }, greenBunkers: 2, pin: 'right' },
+      { name: 'Magnolia Home', par: 4, length: 360, seed: 47, legs: leg([0.4, 0], [0.35, 24], [0.25, -14]), relief: 'hilly', elev: -4, hazards: [{ type: 'pond', s: 300, side: 1, rx: 20, rz: 12, gap: 4 }], fwBunkers: 3, green: { size: 'large' } },
+    ],
+  },
 ];
 
 /** A course: { id, name, theme, holes (the descriptions), hole(i) (the designed hole, built on first use) }. */
