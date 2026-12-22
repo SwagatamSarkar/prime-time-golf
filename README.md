@@ -1,4 +1,4 @@
-# Prime Time Golf v0.14.0
+# Prime Time Golf v0.15.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -24,6 +24,8 @@
 - **Daily round:** the same for everyone on a given day.
 - **Share links:** copy a link that opens the same course and seed.
 - **Majors season:** four tournaments (Links Open, Parkland Classic, Desert Invitational, Magnolia Championship) against seven rivals, with leaderboards, season standings, saved progress and a save code to move a season to another device.
+- **Challenges:** closest to the pin, longest drive and a putting contest, with a best kept per course.
+- **Records and unlocks:** longest drive, holes in one, best hole and round per course, a daily streak, and outfits, ball tracer colours and a course to unlock. *Copy result* shares a short text.
 - **Easy, Standard and Pro** difficulty (wind, green speed, size of the tap sweet spot).
 
 ### Courses
@@ -55,6 +57,7 @@
 | G | Putting slope grid |
 | Enter / Space | Next hole, after holing out |
 | Esc | Cancel a swing in progress |
+| Menu button (two clicks) | Leave the round or challenge |
 | Any tap or key | Skip the hole intro, or open the home screen from the splash |
 
 **On a phone:** drag to aim, pick a club on the buttons, and use the Hold to swing button.

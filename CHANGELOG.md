@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.15.0: challenges, records and unlocks (rest of step 5; engine v0.10.0)
+- Challenges (home > Challenges): closest to the pin (five approach shots from about 60 to 150 m, lowest total distance, water and out of bounds count 40 m), longest drive (three drives on the course's longest holes, the longest counts, water and out of bounds count 0) and a putting contest (five putts from 2 to 12 m, holed 3 points, a leave within 1 m 1 point). One swing per attempt, a result card per attempt, a best kept per challenge and course. Attempts are planned from a seed (`src/challenges.js`, pure and tested); the putting contest locks the putter and the drive contest the driver.
+- Personal bests per hole (`★` on the round card when a hole improved), best round per course (as before), longest drive, holes in one.
+- Daily streak: finishing the daily round on consecutive days builds a streak, shown on home and on the card; a gap starts it again.
+- Unlocks (`src/records.js`): outfits (Navy, Tour white, Sunset, Champion green, Midnight), ball tracer colours (Yellow, Cyan, White, Gold) and Magnolia National (finish 2 rounds or tournaments). Home > Records and unlocks shows the profile, what each unlock needs, and lets you pick. Players with a saved best or season before this release start with Magnolia open.
+- Shareable result: "Copy result" on round and challenge cards copies a short text (course, score, a square per hole, the streak, the link).
+- In-game buttons now follow the game: the swing button reads Hold to swing, Release to set power, Tap now!, Ball in flight, Tap to skip intro, Next hole or Finish round; club and caddie buttons dim and disable while a swing or flight is under way; a new Menu button (two clicks, "Quit round?") leaves a round or challenge. The state table allows leaving to the menu from any playing state.
+- The profile is one key, `golf-profile-v1`; `golf-records-v1` from the earlier unreleased build is read once and kept.
+- **Not verified:** a hole in one, a won tournament and a finished season (so those unlocks and the streak across real days have only unit tests); the challenge distances and scoring (set by eye; the pin contest felt hard with a rough scripted player); the contests and new screens on a real phone and in portrait; outfit colours at evening light.
+- **Not done:** the profile is not in a save code (it lives in this browser only); no challenge sharing by seed; the roadmap's Release 3 (parity with cricket) is planned, not started.
+
+
 ## 0.14.0: splash, home screen, records (step 5 begins; engine v0.10.0)
 - Splash screen like cricket's: the title builds letter by letter over the course flyover, a line and tagline draw in, a bar fills, then "Press any key or click" (or "Tap to start" on touch) opens the menu. The game version shows at the bottom (`__APP_VERSION__`, read from `package.json` in `vite.config.js`). Reduced-motion users get no animation.
 - The menu is now two screens: a home screen (New round, Daily round, Majors season, difficulty, timed tap, camera, how to play) and a course picker with a Tee off button. Returning from a round or tournament lands on home. A shared link still starts straight from the New round button.

@@ -46,6 +46,9 @@
     #mini{top:92px;right:14px;width:170px;height:200px;border-radius:10px;background:#0006;border:1px solid #fff3}
     #mark{position:absolute;top:-3px;width:4px;height:20px;background:#f6d84e;border-radius:2px;box-shadow:0 0 4px #000}
     #caddieBtn{position:fixed;left:14px;bottom:16px}
+    #quitBtn{position:fixed;left:14px;bottom:62px;font-size:12px;padding:6px 11px;background:#0a1a12cc}
+    button:disabled,button.dim{opacity:.4;cursor:default}
+    #swing.idle{opacity:.55;background:#ffffff33;color:#fff}
     #dist small{opacity:.85}
     #courses{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
     #menu{background:linear-gradient(#06100acc,#06100a55 38%,#06100a55 62%,#06100acc);gap:14px}
@@ -58,7 +61,7 @@
     button.mode{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:170px;padding:12px 18px}
     button.mode small{font-weight:400;font-size:12px;opacity:.85}
     button.mode.primary{background:#f6d84e;color:#3a2c00}
-    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #swing{display:none !important}
+    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #quitBtn,body.inmenu #swing{display:none !important}
     details.how{max-width:520px;font-size:13px;opacity:.9;text-shadow:0 1px 4px #000a}
     details.how summary{cursor:pointer;opacity:.85}
     .opts button{font-size:12px;padding:6px 10px;background:#0a1a12cc}
@@ -75,7 +78,17 @@
     button.course.on{border-color:#7be0a0;background:#7be0a044;color:#fff}
     .hint{opacity:.7;font-size:13px;max-width:520px}
     #menu .scr{display:none;flex-direction:column;align-items:center;gap:14px}
-    #menu[data-screen="home"] .scr-home,#menu[data-screen="setup"] .scr-setup{display:flex}
+    #menu[data-screen="home"] .scr-home,#menu[data-screen="setup"] .scr-setup,#menu[data-screen="challenges"] .scr-challenges,#menu[data-screen="profile"] .scr-profile{display:flex}
+    #chList{display:flex;flex-direction:column;gap:10px;align-items:center}
+    #chList button.course{width:min(520px,92vw)}
+    .prof{display:flex;flex-direction:column;align-items:center;gap:10px}
+    .prof th{text-align:left;font-weight:600;opacity:.75}
+    .unl{max-width:640px}
+    .unl button{display:flex;flex-direction:column;align-items:center;font-size:12px;padding:7px 11px;background:#0a1a12cc}
+    .unl button.on{background:#7be0a0;color:#05301a}
+    .unl button.lock,button.course.lock{opacity:.5;cursor:default}
+    .unl button small{font-weight:400;font-size:10px;opacity:.85;max-width:130px}
+    .gold{color:#f6d84e;opacity:1}
     #menu .modes{margin-top:6px}
     #splash{background:radial-gradient(ellipse at center,#06100a55,#06100acc);gap:16px;cursor:default;z-index:5}
     #splash.ready{cursor:pointer}
@@ -115,6 +128,7 @@
       #clubs .short{display:inline}
       #clubs button{padding:9px 9px;min-width:38px}
       #caddieBtn,#swing{bottom:12px}
+      #quitBtn{bottom:54px}
     }
   </style>
 </head>
@@ -129,6 +143,7 @@
   <canvas class="hud" id="mini" width="340" height="400"></canvas>
   <div class="hud" id="clubs"></div>
   <div class="hud" id="toast"></div>
+  <button id="quitBtn" type="button">Menu</button>
   <button id="caddieBtn" type="button">Caddie (C)</button>
   <button id="swing" type="button">Hold to swing</button>
   <div class="panel" id="splash" aria-live="polite">
@@ -142,10 +157,21 @@
     <div class="scr scr-home">
       <h1>Prime Time Golf</h1>
       <div class="tag">Four courses. Wind, water and hills. One more hole.</div>
-      <div class="row modes"><button id="play" type="button" class="mode primary">New round<small>Pick a course, six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button><button id="majors" type="button" class="mode">Majors season<small>Four tournaments vs rivals</small></button></div>
-      <div class="row opts"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button></div>
+      <div class="row modes"><button id="play" type="button" class="mode primary">New round<small>Pick a course, six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button><button id="majors" type="button" class="mode">Majors season<small>Four tournaments vs rivals</small></button><button id="challengesBtn" type="button" class="mode">Challenges<small>Pin, drive, putting</small></button></div>
+      <div class="row opts"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button><button id="profileBtn" type="button">Records and unlocks</button></div>
       <details class="how"><summary>How to play</summary><div class="hint">Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, V switches the camera, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off above). Putts are not timed. C asks the caddie. The white line is your predicted shot.</div></details>
       <div class="hint" id="menuNote"></div>
+    </div>
+    <div class="scr scr-challenges">
+      <h1>Challenges</h1>
+      <div class="row opts"><span class="hint">Course</span><span id="chCourses" class="row"></span></div>
+      <div id="chList"></div>
+      <div class="row"><button id="chBackHome" type="button" class="mode">Back</button></div>
+    </div>
+    <div class="scr scr-profile">
+      <h1>Records and unlocks</h1>
+      <div id="profile" class="prof"></div>
+      <div class="row"><button id="profBackHome" type="button" class="mode">Back</button></div>
     </div>
     <div class="scr scr-setup">
       <h1>Choose a course</h1>
