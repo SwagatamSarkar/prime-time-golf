@@ -8,13 +8,13 @@ Each step ends with a hand play test. Start the next step only after it.
 
 ## Release 1: look like a game
 
-### Step 1: fixes, figure rig, golfer (built, play test owed)
+### Step 1: fixes, figure rig, golfer (done, published as v0.10.0)
 - [x] Shared figure rig in the engine (v0.10.0), copied from cricket
 - [x] Golfer: address, backswing on the power bar, downswing, follow-through, reaction after each hole
 - [x] "carry NaN" fixed; shot hint moved off the ball; phone layout
-- [ ] Play test on a phone, then publish
+- [x] Play tested on a laptop and published; a phone test is still owed
 
-### Step 2: visuals
+### Step 2: visuals (in progress; trees and backdrop wait on a CC0 tree pack)
 - [x] Trees in front of the ball drop their foliage
 - [x] Real sun shadows (golfer, flag, trees), off on the low tier
 - [x] Ground: textured grass, mowing patterns, defined bunkers, moving water (CC0 textures from ambientCG)

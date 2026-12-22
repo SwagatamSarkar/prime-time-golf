@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0: shadows, ground, sky, clubs (engine v0.10.0)
 - Trees between the camera and the ball drop their foliage and keep their trunks (`src/sightline.js`).
 - Roadmap: visuals first, then swing depth.
 - Real sun shadows from golfer, club, flag and trees onto the ground, in a box that follows the ball; off on the low quality tier.
@@ -17,7 +17,7 @@
 - The shot hint moved to the top left, so it no longer sits over the ball; narrow screens get a smaller map and stacked controls.
 - **Not verified:** how the swing looks in motion on a real device, touch, frame rate.
 
-## Unreleased: figure-size report (camera standard, phase 1)
+## 0.8.1: figure-size report (camera standard, phase 1)
 - New `test/figuresize.test.js`: prints how tall a golfer would appear (px at 1080p, 16:9 and portrait) for each camera framing, against cricket's Broadcast figure (110 to 130 px). Report only; `CAP` is `Infinity` until set by eye. **No game change, `main.js` untouched.**
 - Golf has no named shots and no golfer figure, so the framings (aim, first frame, flight, holed, menu) are copied by hand from the camera code in `src/main.js` and the subject is a 1.8 m golfer standing at the ball or the pin. If the camera code changes, the test's `FRAMINGS` must be updated by hand.
 - Pinned to engine v0.9.0 (`camera/figuresize.js`); the test now runs.
