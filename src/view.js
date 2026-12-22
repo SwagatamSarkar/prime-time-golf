@@ -118,7 +118,7 @@ function waterMesh(hole, i, color) {
 
 // trees: one InstancedMesh per part. `local` is where the part sits on the tree (and how big), `colors` varies the green.
 function parts(kind) {
-  const brown = new THREE.MeshLambertMaterial({ color: 0x5a3b22 }), green = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const brown = new THREE.MeshLambertMaterial({ color: 0x5a3b22 }), green = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.3 }); // a little self-light so the shaded side of a crown is green, not black
   const T = { // [geometry, material, localY (share of height), scale [x,y,z] in units of r and h]
     pine: [[new THREE.CylinderGeometry(0.4, 0.55, 1, 6), brown, 0.15, (r, h) => [1, h * 0.3, 1]], [new THREE.ConeGeometry(1, 1, 8), green(0x1d5a2c), 0.38, (r, h) => [r, h * 0.38, r]], [new THREE.ConeGeometry(1, 1, 8), green(0x226633), 0.6, (r, h) => [r * 0.8, h * 0.34, r * 0.8]], [new THREE.ConeGeometry(1, 1, 8), green(0x2a7a3a), 0.82, (r, h) => [r * 0.55, h * 0.3, r * 0.55]]],
     oak: [[new THREE.CylinderGeometry(0.6, 0.9, 1, 7), brown, 0.2, (r, h) => [1, h * 0.4, 1]], [new THREE.IcosahedronGeometry(1, 1), green(0x3b7d34), 0.68, (r, h) => [r, h * 0.3, r]], [new THREE.IcosahedronGeometry(1, 1), green(0x468a3a), 0.58, (r, h) => [r * 0.8, h * 0.22, r * 0.8], [0.35, 0, 0.2]]],
@@ -186,6 +186,10 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xe8453c, side: THREE.DoubleSide })); flag.castShadow = true;
   pin.add(pole, flag); group.add(pin);
   for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.18, z); group.add(mk); }
+  // the land beyond the painted ground, in the theme's outer colour, so the course does not end in fog at its edge
+  { const b = hole.bounds; let lo = Infinity; for (let i = 0; i <= 12; i++) for (const [x, z] of [[b.minX + ((b.maxX - b.minX) * i) / 12, b.minZ], [b.minX + ((b.maxX - b.minX) * i) / 12, b.maxZ], [b.minX, b.minZ + ((b.maxZ - b.minZ) * i) / 12], [b.maxX, b.minZ + ((b.maxZ - b.minZ) * i) / 12]]) lo = Math.min(lo, hole.height(x, z));
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: hex(hole.theme.palette.outer) }));
+    apron.position.set((b.minX + b.maxX) / 2, lo - 0.3, (b.minZ + b.maxZ) / 2); apron.receiveShadow = true; group.add(apron); }
   const trees = buildTrees(hole); group.add(trees);
   const slope = buildSlopeGrid(hole); group.add(slope);
   return {
