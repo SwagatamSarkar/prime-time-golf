@@ -5,7 +5,8 @@
 - Hole intro: each hole opens with a 4 s flight from the green back to the tee, with the hole name, par, length and wind; any tap or key skips it. The aim guide is hidden meanwhile.
 - Score bug: the top-left panel is now a broadcast-style strip (hole number, name, course, par, length, stroke, round to par).
 - Ball tracer: a trail of red beads follows the ball in flight and after it lands, until the next shot (`buildTracer` in `src/view.js`).
-- **Not verified:** how the intro and tracer look and run on a phone; the tracer colour is fixed (unlockable colours come with step 5); how the flyover looks and runs on a phone (it builds a hole for the menu, so the first load costs a little more); real touch.
+- Broadcast camera (default): while the ball is in the air a camera behind the tee follows it on a lens that zooms to keep it a steady size; at the first bounce it cuts to a camera ahead of the landing and watches the ball roll (`src/broadcast.js`). The old chase view is kept as Classic. Menu button "Camera" or V switches, saved as `golf-cam`.
+- **Not verified:** how the broadcast camera feels in real play (the cut, the zoom speed, the landing camera distance were set by eye; checked from burst frames in a headless browser only), and on a phone; how the intro and tracer look and run on a phone; the tracer colour is fixed (unlockable colours come with step 5); how the flyover looks and runs on a phone (it builds a hole for the menu, so the first load costs a little more); real touch.
 
 ## 0.11.0: swing depth (step 2b; engine v0.10.0)
 - A full bag: driver, fairway wood, 5, 7 and 9 iron, wedge, sand wedge and putter (`src/sim.js`). The sand wedge gets most of its power out of a bunker. The recommended club and the caddie use the whole bag. Buttons use short labels on phones.

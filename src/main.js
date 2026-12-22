@@ -15,6 +15,7 @@ import { buildHole, buildBallRig, buildSky, setPathLine, paintHole, buildTracer 
 import { loadSkyImage } from './skybox.js';
 import { damp } from './smooth.js';
 import { flyoverPose } from './flyover.js';
+import { towerCam, landingCam, zoomFov } from './broadcast.js';
 import { daylight } from './daylight.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import { dailyRound, randomRound, roundFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
@@ -47,6 +48,10 @@ const golfer = createGolfer(scene, { detail: tier !== 'low' }); golfer.setVisibl
 // the swing in progress (release to finish) and where the golfer stands; view only, the sim is struck at impact
 let swung = null, spot = null, mood = 'nod';
 // the timed tap: after the power is set a marker sweeps the bar; the second tap decides the curve. null when not waiting for it
+// camera: 'broadcast' follows the ball on a long lens and cuts to a landing camera; 'classic' chases it from behind
+const CAM_KEY = 'golf-cam';
+let camMode = (() => { try { return localStorage.getItem(CAM_KEY) === 'classic' ? 'classic' : 'broadcast'; } catch { return 'broadcast'; } })();
+let landCam = null, baseFov = 60, wantFov = 60, landSide = 1;
 let intro = null; const INTRO_S = 4.2; // the hole flyover before aiming; null when not playing it
 let showGrid = true; // G toggles the putting grid
 let tap = null; const TIMED_KEY = 'golf-timed';
@@ -279,6 +284,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowUp' || e.key === 'e' || e.key === 'E') clubStep(1);
   else if (e.key === 'ArrowDown' || e.key === 'q' || e.key === 'Q') clubStep(-1);
   else if (e.key === 'c' || e.key === 'C') askCaddie();
+  else if (e.key === 'v' || e.key === 'V') { setCam(camMode === 'broadcast' ? 'classic' : 'broadcast'); toast(`Camera: ${camMode}`, '', 900); }
   else if (e.key === 'g' || e.key === 'G') { showGrid = !showGrid; toast(`Putting grid ${showGrid ? 'on' : 'off'}`, '', 900); }
   else if (e.key === 'Escape' && (charging || tap)) { charging = false; charge = 0; tap = null; updateHud(); }
 });
@@ -288,6 +294,9 @@ swing.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state ===
 addEventListener('pointerup', () => { if (charging) swingRelease(); });
 $('caddieBtn').addEventListener('click', askCaddie);
 $('clubs').addEventListener('click', (e) => { const c = e.target.closest('[data-club]'); if (c && state === 'aim' && !committed()) { club = c.dataset.club; tipPower = null; dirty = true; updateHud(); } });
+const camBtn = $('camBtn'), showCam = () => { camBtn.textContent = `Camera: ${camMode}`; camBtn.classList.toggle('on', camMode === 'broadcast'); };
+const setCam = (m) => { camMode = m; try { localStorage.setItem(CAM_KEY, m); } catch { /* storage may be off */ } showCam(); };
+camBtn.addEventListener('click', () => setCam(camMode === 'broadcast' ? 'classic' : 'broadcast')); showCam();
 const timedBtn = $('timedBtn'), showTimed = () => { timedBtn.textContent = `Timed tap: ${timed ? 'on' : 'off'}`; timedBtn.classList.toggle('on', timed); };
 timedBtn.addEventListener('click', () => { setTimed(!timed); showTimed(); }); showTimed();
 $('courses').addEventListener('click', (e) => { const c = e.target.closest('[data-course]'); if (c) { menuCourse = c.dataset.course; renderMenu(); } });
@@ -300,7 +309,7 @@ $('play').onclick = () => { sound.init(); startRound({ ...randomRound(), course:
 $('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % COURSES.length].id }); };
 
 // ------------------------------------------------------------ frame
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = fovForAspect(camera.aspect, 85, 40, 70); camera.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; baseFov = fovForAspect(camera.aspect, 85, 40, 70); camera.fov = baseFov; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 function simStep() {
@@ -386,6 +395,15 @@ function render(now) {
     } else if (state === 'flight' && swung && swung.t < 0.9) {
       // hold the camera through the follow-through, watching the ball leave
       camLook.lerp(new THREE.Vector3(b.x, b.y, b.z), damp(0.08, dt));
+    } else if (state === 'flight' && camMode === 'broadcast') {
+      if (b.bounces === 0 && !landCam) { // the tower, on a long lens
+        camPos.lerp(new THREE.Vector3(...towerCam(round.lie, aim, gy)), damp(0.1, dt));
+      } else { // the ball has landed: cut to a camera ahead of it, and stay there
+        if (!landCam) { landSide = -landSide; landCam = new THREE.Vector3(...landingCam(b, aim, gy, { side: landSide })); camPos.copy(landCam); }
+        camPos.lerp(landCam, 0.5);
+      }
+      camLook.lerp(new THREE.Vector3(b.x, b.y, b.z), damp(landCam ? 0.25 : 0.16, dt));
+      wantFov = zoomFov(camPos.distanceTo(camLook), baseFov);
     } else if (state === 'flight') {
       const wx = b.x - Math.sin(aim) * 20, wz = b.z - Math.cos(aim) * 20;
       camPos.lerp(new THREE.Vector3(wx, Math.max(b.y * 0.6, gy(wx, wz)) + 6, wz), damp(0.06, dt)); camLook.lerp(new THREE.Vector3(b.x, b.y * 0.6 + gy(b.x, b.z) * 0.4, b.z), damp(0.1, dt));
@@ -393,6 +411,9 @@ function render(now) {
       const py = gy(h.pin[0], h.pin[1]);
       camPos.lerp(new THREE.Vector3(h.pin[0] + 6, py + 3.5, h.pin[1] - 9), damp(0.04, dt)); camLook.lerp(new THREE.Vector3(h.pin[0], py + 1, h.pin[1]), damp(0.1, dt));
     }
+    if (state !== 'flight') landCam = null;
+    if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * damp(0.12, dt); camera.updateProjectionMatrix(); }
+    wantFov = baseFov;
     if (intro) {
       intro.t += dt; const u = Math.min(1, intro.t / INTRO_S), e = u * u * (3 - 2 * u), f = flyoverPose(h, e, { back: true, height: 20, lead: 60, side: 12 });
       camPos.set(...f.pos); camLook.set(...f.look);
