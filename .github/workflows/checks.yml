@@ -100,7 +100,7 @@ jobs:
         run: |
           npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
           curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
-      - name: Phone pass (landscape and portrait: panels on screen, controls not overlapping, a touch round)
+      - name: Phone pass (landscape and portrait, panels on screen, controls not overlapping, a touch round)
         run: mkdir -p phone-shots && node tools/mobile.cjs
         env:
           OUT: phone-shots
