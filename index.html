@@ -58,11 +58,19 @@
     button.mode{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:170px;padding:12px 18px}
     button.mode small{font-weight:400;font-size:12px;opacity:.85}
     button.mode.primary{background:#f6d84e;color:#3a2c00}
-    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #swing{display:none}
+    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #swing{display:none !important}
     details.how{max-width:520px;font-size:13px;opacity:.9;text-shadow:0 1px 4px #000a}
     details.how summary{cursor:pointer;opacity:.85}
-    #opts button{font-size:12px;padding:6px 10px;background:#0a1a12cc}
-    #opts button.on{background:#7be0a0;color:#05301a}
+    .opts button{font-size:12px;padding:6px 10px;background:#0a1a12cc}
+    #season table,#card table{min-width:min(420px,92vw)}
+    #season .tcard{display:flex;gap:10px;align-items:center;text-align:left;width:min(420px,92vw);background:#0a1a12cc;border:2px solid transparent;border-radius:10px;padding:8px 12px}
+    #season .tcard.next{border-color:#f6d84e}
+    #season .tcard.lock{opacity:.5}
+    #season .tcard b{display:block}
+    #season .tcard small{opacity:.8}
+    #season .tcard .pts{margin-left:auto;font-weight:700;text-align:right}
+    tr.you td{background:#f6d84e33;font-weight:700}
+    .opts button.on{background:#7be0a0;color:#05301a}
     button.course small{font-weight:400;font-size:12px;opacity:.85}
     button.course.on{border-color:#7be0a0;background:#7be0a044;color:#fff}
     .hint{opacity:.7;font-size:13px;max-width:520px}
@@ -102,14 +110,15 @@
   <button id="swing" type="button">Hold to swing</button>
   <div class="panel" id="menu">
     <h1>Prime Time Golf</h1>
-    <div class="tag">Three courses. Wind, water and hills. One more hole.</div>
+    <div class="tag">Four courses. Wind, water and hills. One more hole.</div>
     <details class="how"><summary>How to play</summary><div class="hint">Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, V switches the camera, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off below). Putts are not timed. C asks the caddie. The white line is your predicted shot.</div></details>
     <div id="courses"></div>
-    <div class="row"><button id="play" type="button" class="mode primary">New round<small>A random six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button></div>
-    <div class="row" id="opts"><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button></div>
+    <div class="row"><button id="play" type="button" class="mode primary">New round<small>A random six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button><button id="majors" type="button" class="mode">Majors season<small>Four tournaments vs rivals</small></button></div>
+    <div class="row opts"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button></div>
     <div class="hint" id="menuNote"></div>
   </div>
   <div class="panel" id="card"></div>
+  <div class="panel" id="season"></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

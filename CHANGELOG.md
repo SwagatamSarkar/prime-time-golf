@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- Majors season: four tournaments (Links Open, Parkland Classic, Desert Invitational, Magnolia Championship), one per course, against seven computer rivals (`src/season.js`). You play your six holes; the rivals' rounds are settled from their skill, seeded so a season always plays out the same way and the rivals face the same wind as you. A leaderboard ranks all eight (ties share places and points), finishing places pay points (100 down to 10), and the points add up in season standings. Progress is saved (`golf-season-v1`), and a season can be moved to another device as a save code (`golfseason.…`, using the engine's `savecode`; "Copy save code" and "Load a code" on the season screen). Only your strokes are saved; the rest is replayed from the seed on load, so a forged code cannot invent results.
+- Difficulty: Easy, Standard (the original game) and Pro, chosen on the menu and used by new rounds and the season. Easy has gentler wind and a wider sweet spot on the tap bar; Pro has stronger, gusting wind, faster greens and a narrower sweet spot. Share links carry a non-standard difficulty. Daily rounds are always Standard.
+- A fourth course, Magnolia National (a manicured championship parkland: tall pines, flowering azalea bushes, white sand, water at the greens, and hills), with its own Championship theme. Its holes are new, not a copy of Cedar Ridge.
+- The in-game HUD is now hidden on the season and result screens.
+- **Not verified:** whether the rivals are the right strength (their skill spread was set by eye so that a casual player lands mid-table; the real test is play), the feel of Easy and Pro, how Magnolia National plays and looks beyond screenshots of its menu card and the caddie playing every hole, and everything on a real phone.
+- **Not done in step 4:** shot shape and spin, the mountain valley course, an ocean course (the season uses the desert in its place), and sharing the season and standings code with tennis through the engine (no engine change was made; the season code lives in this repo for now).
+
 ## 0.12.0: splash, menu, broadcast (step 3; engine v0.10.0)
 - Splash: the menu now flies a camera over the chosen course (each of its holes in turn) behind the panel (`src/flyover.js`). Course cards have a top-down picture drawn from the hole's painted ground, and the modes are cards with a line of explanation. The how-to text folds away; the game's HUD is hidden in the menu. The menu scrolls on small screens.
 - Hole intro: each hole opens with a 4 s flight from the green back to the tee, with the hole name, par, length and wind; any tap or key skips it. The aim guide is hidden meanwhile.

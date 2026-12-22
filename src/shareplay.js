@@ -6,11 +6,12 @@ import { dateKey, dailySeed, makeShareHash, readShareParams, shareNote } from '@
 export const SHARE_KEY = 'golf';
 export const dailyRound = (date, build) => ({ kind: 'daily', date, seed: dailySeed(date, build) });
 export const randomRound = () => ({ kind: 'random', seed: randomSeed() });
-export const linkFor = ({ seed, build, course }) => makeShareHash(SHARE_KEY, { c: course || '' }, seed, build);
+export const linkFor = ({ seed, build, course, diff }) => makeShareHash(SHARE_KEY, { c: course || '', d: diff && diff !== 'standard' ? diff : '' }, seed, build);
 export function roundFromLink(text) {
   const r = readShareParams(text, SHARE_KEY);
   if (!r) return null;
   const c = r.params && typeof r.params.get === 'function' ? r.params.get('c') : null;
-  return { kind: 'shared', seed: r.seed, build: r.build, course: c || null };
+  const d = r.params && typeof r.params.get === 'function' ? r.params.get('d') : null;
+  return { kind: 'shared', seed: r.seed, build: r.build, course: c || null, diff: d || 'standard' };
 }
 export { dateKey, shareNote };

@@ -15,6 +15,7 @@ import { buildHole, buildBallRig, buildSky, setPathLine, paintHole, buildTracer 
 import { loadSkyImage } from './skybox.js';
 import { damp } from './smooth.js';
 import { flyoverPose } from './flyover.js';
+import * as M from './season.js';
 import { towerCam, landingCam, zoomFov } from './broadcast.js';
 import { daylight } from './daylight.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
@@ -69,7 +70,7 @@ const bestKey = (id) => `golf-best-${id}`;
 const best = (id) => { try { return Number(localStorage.getItem(bestKey(id))) || null; } catch { return null; } };
 const setBest = (id, n) => { try { localStorage.setItem(bestKey(id), String(n)); } catch { /* storage may be off */ } };
 
-function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; document.body.classList.toggle('inmenu', state === 'menu'); return true; }
+function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; document.body.classList.toggle('inmenu', state === 'menu' || state === 'card'); return true; }
 
 // light: the theme's own, graded by the time of day for this hole (src/daylight.js); a loaded sky picture supplies the sun direction and the fog colour
 let theme = null, light = daylight(4, 9), skyImg = null; const baseSunDir = new THREE.Vector3(-70, 110, -50).normalize(), tintC = new THREE.Color();
@@ -117,7 +118,7 @@ function loadHole(i, withIntro = true) {
 function startRound(kind) {
   preview = null;
   session = kind; course = courseById(kind.course || menuCourse); session.course = course.id;
-  round = S.newRound(course, kind.seed);
+  round = S.newRound(course, kind.seed, kind.diff || 'standard');
   seedRandom(kind.seed);
   $('menu').style.display = 'none'; $('card').style.display = 'none';
   go('aim'); loadHole(0);
@@ -134,9 +135,9 @@ function updateHud() {
   if (!round) return;
   const h = S.holeOf(round), t = S.totals(round), b = round.ball;
   const strokes = S.strokesOn(round) + (state === 'aim' ? 1 : 0);
-  $('info').innerHTML = `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small>${esc(course.name)} · Par ${h.par} · ${Math.round(h.length)} m</small></span><span class="st"><i>STROKE</i>${strokes}</span><span class="st"><i>ROUND</i>${t.played ? S.toParText(t.toPar) : '–'}</span></div>`;
+  $('info').innerHTML = `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small>${esc(course.name)} · Par ${h.par} · ${Math.round(h.length)} m${round.diff !== 'standard' ? ' · ' + round.rules.label : ''}</small></span><span class="st"><i>STROKE</i>${strokes}</span><span class="st"><i>ROUND</i>${t.played ? S.toParText(t.toPar) : '–'}</span></div>`;
   const w = round.wind, sp = Math.hypot(w.x, w.z), arrow = Math.atan2(w.x, w.z) - aim;
-  $('wind').innerHTML = `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${sp.toFixed(1)} m/s`;
+  $('wind').innerHTML = `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${sp.toFixed(1)} m/s${round.rules.gust ? '<br>gusts' : ''}`;
   $('clubs').innerHTML = S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" title="${c.label}" class="${c.id === club ? 'on' : ''}"><span class="full">${c.label}</span><span class="short">${c.short}</span></button>`).join('');
   if (state === 'aim') {
     const rise = S.pinRise(round), l = S.lieInfo(h, b, aim), p = charge || 0.7;
@@ -171,20 +172,75 @@ function drawMini() {
 }
 function showCard() {
   go('card');
+  if (session && session.season) { showTournamentCard(); return; }
   const t = S.totals(round), prev = best(course.id);
   if (!prev || t.strokes < prev) setBest(course.id, t.strokes);
   const rows = course.holes.map((hs, i) => `<tr><td>${i + 1}</td><td>${esc(hs.name)}</td><td>${hs.par}</td><td>${S.cardScore(round, i)}</td><td>${esc(S.scoreName(S.cardScore(round, i), hs.par))}</td></tr>`).join('');
-  const link = location.origin + location.pathname + linkFor({ seed: session.seed, build: BUILD, course: course.id });
+  const link = location.origin + location.pathname + linkFor({ seed: session.seed, build: BUILD, course: course.id, diff: round.diff });
   $('card').style.display = 'flex';
   $('card').innerHTML = `<h1>${S.toParText(t.toPar)} · ${t.strokes} strokes</h1><div class="hint">${esc(course.name)}</div><table><tr><th>#</th><th>Hole</th><th>Par</th><th>Score</th><th></th></tr>${rows}</table>
     <div class="hint">Par ${parOf(course)} · best ${Math.min(prev || 999, t.strokes)}</div>
     <div class="row"><button id="again" type="button">New round</button><button id="same" type="button">Same round again</button><button id="copy" type="button">Copy round link</button><button id="tomenu" type="button">Menu</button></div>
     <div class="hint" id="cardNote"></div>`;
-  $('again').onclick = () => startRound({ ...randomRound(), course: course.id });
+  $('again').onclick = () => startRound({ ...randomRound(), course: course.id, diff: session.diff });
   $('same').onclick = () => startRound({ ...session });
   $('tomenu').onclick = () => { go('menu'); preview = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); };
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('cardNote').textContent = 'Link copied. It opens this round (same course and seed).'; } catch { $('cardNote').textContent = link; } };
 }
+// ------------------------------------------------------------ difficulty and the Majors season
+const DIFF_KEY = 'golf-diff', SEASON_KEY = 'golf-season-v1';
+let menuDiff = (() => { try { const d = localStorage.getItem(DIFF_KEY); return S.DIFFS[d] ? d : 'standard'; } catch { return 'standard'; } })();
+function renderDiffs() { $('diffs').innerHTML = Object.values(S.DIFFS).map((d) => `<button type="button" data-diff="${d.id}" class="${d.id === menuDiff ? 'on' : ''}" title="${d.id === 'easy' ? 'Gentler wind, a wider sweet spot' : d.id === 'pro' ? 'Gusting wind, faster greens, a narrow sweet spot' : 'The original game'}">${d.label}</button>`).join(''); }
+$('diffs').addEventListener('click', (e) => { const b = e.target.closest('[data-diff]'); if (!b) return; menuDiff = b.dataset.diff; try { localStorage.setItem(DIFF_KEY, menuDiff); } catch { /* storage may be off */ } renderDiffs(); });
+const slim = (s) => ({ v: s.v, seed: s.seed, diff: s.diff, results: s.results.map((r) => ({ strokes: r.strokes })) });
+function loadSeason() { try { const raw = localStorage.getItem(SEASON_KEY); return raw ? M.cleanSeason(JSON.parse(raw)) : null; } catch { return null; } }
+function saveSeason() { try { localStorage.setItem(SEASON_KEY, JSON.stringify(slim(season))); } catch { /* storage may be off */ } }
+let season = loadSeason();
+const ord = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10 < 4 ? n % 10 : 0]);
+const sumOf = (a) => a.reduce((n, v) => n + v, 0);
+function renderMajorsCard() {
+  const el = $('majors'); if (!el) return;
+  const sub = !season ? 'Four tournaments vs rivals' : M.isDone(season) ? 'Season complete: see the results' : `Continue: tournament ${M.nextIndex(season) + 1} of 4`;
+  el.innerHTML = `Majors season<small>${sub}</small>`;
+}
+function showSeason(note = '') {
+  $('menu').style.display = 'none'; $('card').style.display = 'none'; $('season').style.display = 'flex';
+  const st = M.standings(season), next = M.nextIndex(season), done = M.isDone(season), res = M.seasonResult(season), df = S.diffById(season.diff);
+  const cards = M.TOURNAMENTS.map((t, i) => {
+    const r = season.results[i], c = courseById(t.course), cls = r ? '' : i === next ? 'next' : 'lock';
+    const right = r ? `${ord(r.place)}${M.leaderboard(season, i).find((x) => x.you).tied ? '=' : ''}<br><small>${S.toParText(sumOf(r.strokes) - parOf(c))} · ${r.points} pts</small>` : i === next ? 'Next' : '';
+    return `<div class="tcard ${cls}"><div><b>${i + 1}. ${esc(t.name)}</b><small>${esc(c.name)} · par ${parOf(c)}</small></div><div class="pts">${right}</div></div>`;
+  }).join('');
+  const rows = st.map((e) => `<tr class="${e.you ? 'you' : ''}"><td>${e.place}</td><td>${esc(e.name)}</td><td>${e.points}</td><td>${e.wins}</td></tr>`).join('');
+  const banner = done ? { champion: 'Season champion!', podium: 'On the podium', finished: 'Season complete' }[res] : '';
+  const nt = M.TOURNAMENTS[Math.min(next, 3)];
+  $('season').innerHTML = `<h1>Majors season · ${esc(df.label)}</h1>${banner ? `<div class="hint"><b>${banner}</b> · ${st.find((e) => e.you).points} points</div>` : ''}
+    ${cards}
+    <div class="row">${done ? '' : `<button id="sPlay" type="button" class="mode primary">Play ${esc(nt.name)}<small>${esc(courseById(nt.course).name)} · ${esc(df.label)}</small></button>`}</div>
+    <table><tr><th>#</th><th>Player</th><th>Points</th><th>Wins</th></tr>${rows}</table>
+    <div class="row opts"><button id="sCopy" type="button">Copy save code</button><button id="sLoad" type="button">Load a code</button><button id="sNew" type="button">New season</button><button id="sMenu" type="button">Menu</button></div>
+    <div class="hint" id="sNote">${esc(note)}</div>`;
+  if (!done) $('sPlay').onclick = () => { sound.init(); $('season').style.display = 'none'; startRound({ kind: 'season', seed: M.tournamentSeed(season, next), course: nt.course, diff: season.diff, season: true, tIndex: next }); };
+  $('sCopy').onclick = async () => { const code = M.seasonCode(season); try { await navigator.clipboard.writeText(code); $('sNote').textContent = 'Save code copied. Paste it with "Load a code" on another device.'; } catch { $('sNote').textContent = code; } };
+  $('sLoad').onclick = () => { const text = prompt('Paste your season code'); if (!text) return; const r = M.seasonFromCode(text); if (!r.ok) { $('sNote').textContent = r.error; return; } season = r.season; saveSeason(); showSeason('Season loaded.'); };
+  $('sNew').onclick = () => { if (season.results.length && !done && !confirm('Start a new season? This one will be lost.')) return; season = M.newSeason({ seed: randomRound().seed, diff: menuDiff }); saveSeason(); showSeason('New season started.'); };
+  $('sMenu').onclick = () => { $('season').style.display = 'none'; go('menu'); preview = null; $('menu').style.display = 'flex'; renderMenu(); };
+}
+function showTournamentCard() {
+  go('card');
+  const strokes = course.holes.map((_, i) => S.cardScore(round, i));
+  if (season && season.results.length === session.tIndex) { season = M.finishTournament(season, strokes); saveSeason(); }
+  const lb = M.leaderboard(season, session.tIndex), t = M.TOURNAMENTS[session.tIndex], mine = lb.find((r) => r.you);
+  const rows = lb.map((r) => `<tr class="${r.you ? 'you' : ''}"><td>${r.place}${r.tied ? '=' : ''}</td><td>${esc(r.name)}</td><td>${S.toParText(r.toPar)}</td><td>${r.total}</td><td>${r.points}</td></tr>`).join('');
+  $('card').style.display = 'flex';
+  $('card').innerHTML = `<h1>${esc(t.name)}</h1><div class="hint">${esc(course.name)} · you finished ${ord(mine.place)}${mine.tied ? ' (tied)' : ''} · ${mine.points} points</div>
+    <table><tr><th>Pos</th><th>Player</th><th>To par</th><th>Strokes</th><th>Pts</th></tr>${rows}</table>
+    <div class="row"><button id="toSeason" type="button" class="mode primary">${M.isDone(season) ? 'Season results' : 'Standings and next tournament'}</button><button id="tomenu" type="button">Menu</button></div>`;
+  $('toSeason').onclick = () => showSeason();
+  $('tomenu').onclick = () => { go('menu'); preview = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); };
+}
+$('majors').onclick = () => { sound.init(); if (!season) { season = M.newSeason({ seed: randomRound().seed, diff: menuDiff }); saveSeason(); } showSeason(); };
+
 const thumbs = new Map();
 /** A small top-down picture of a course's first hole, from the same painted ground the game uses (tee at the bottom). */
 function thumb(c) {
@@ -200,6 +256,7 @@ function thumb(c) {
 }
 function renderMenu() {
   $('courses').innerHTML = COURSES.map((c) => `<button type="button" data-course="${c.id}" class="course ${c.id === menuCourse ? 'on' : ''}">${thumb(c) ? `<img alt="" src="${thumb(c)}" width="84" height="128">` : ''}<span class="ct"><b>${esc(c.name)}</b><small>${esc(c.theme.label)} · par ${parOf(c)}</small><small>${esc(c.theme.blurb)}</small></span></button>`).join('');
+  renderDiffs(); renderMajorsCard();
   showPreview();
 }
 
@@ -305,7 +362,7 @@ canvas.addEventListener('pointerdown', (e) => { if (skipIntro()) return; drag = 
 addEventListener('pointermove', (e) => { if (drag && state === 'aim' && !committed()) { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
 addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { if (state === 'aim') clubStep(e.deltaY > 0 ? -1 : 1); }, { passive: true });
-$('play').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse }); };
+$('play').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
 $('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % COURSES.length].id }); };
 
 // ------------------------------------------------------------ frame
