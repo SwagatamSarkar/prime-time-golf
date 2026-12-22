@@ -11,7 +11,7 @@ import { COURSES, courseById, parOf } from './courses.js';
 import * as S from './sim.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
-import { buildHole, buildBallRig, buildSky, setPathLine, paintHole } from './view.js';
+import { buildHole, buildBallRig, buildSky, setPathLine, paintHole, buildTracer } from './view.js';
 import { loadSkyImage } from './skybox.js';
 import { damp } from './smooth.js';
 import { flyoverPose } from './flyover.js';
@@ -27,7 +27,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch {
 const params = new URLSearchParams(location.search);
 const tier = normalizeTier(params.get('quality') || (startsLowUa(navigator.userAgent) ? 'low' : 'standard'));
 renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio, startsLowUa(navigator.userAgent)));
-const guard = createGlGuard(canvas, { onRestored() { if (round) loadHole(round.hole); } });
+const guard = createGlGuard(canvas, { onRestored() { if (round) loadHole(round.hole, false); } });
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2500);
@@ -42,10 +42,12 @@ if (SHADOWS) {
 }
 function aimSun(x, y, z) { sun.target.position.set(x, y, z); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1); sun.target.updateMatrixWorld(); }
 const rig = buildBallRig(); scene.add(rig.group);
+const tracer = buildTracer(); scene.add(tracer.mesh);
 const golfer = createGolfer(scene, { detail: tier !== 'low' }); golfer.setVisible(false);
 // the swing in progress (release to finish) and where the golfer stands; view only, the sim is struck at impact
 let swung = null, spot = null, mood = 'nod';
 // the timed tap: after the power is set a marker sweeps the bar; the second tap decides the curve. null when not waiting for it
+let intro = null; const INTRO_S = 4.2; // the hole flyover before aiming; null when not playing it
 let showGrid = true; // G toggles the putting grid
 let tap = null; const TIMED_KEY = 'golf-timed';
 let timed = (() => { try { return localStorage.getItem(TIMED_KEY) !== '0'; } catch { return true; } })();
@@ -93,7 +95,8 @@ function applyTheme(next, lightFor = daylight(4, 9)) {
 }
 const SKY_FOLLOW = () => { if (sky) sky.group.position.set(camera.position.x, 0, camera.position.z); };
 
-function loadHole(i) {
+/** `withIntro`: fly over the hole from the green back to the tee first (any tap or key skips it). */
+function loadHole(i, withIntro = true) {
   if (holeView) { scene.remove(holeView.group); holeView.dispose(); }
   const h = course.hole(i), r = round;
   applyTheme(course.theme, params.has('time') ? daylight({ morning: 0, midday: 4, evening: 8 }[params.get('time')] ?? 4, 9) : daylight(i, course.holes.length)); // ?time= previews the light
@@ -101,6 +104,8 @@ function loadHole(i) {
   swung = null; spot = null;
   aim = S.aimToPin(h, h.tee[0], h.tee[1]); club = S.recommendClub(r); charge = 0; charging = false; tip = null; dirty = true;
   camPos.set(h.tee[0] - Math.sin(aim) * 16, h.height(h.tee[0], h.tee[1]) + 9, h.tee[1] - Math.cos(aim) * 16); camLook.set(h.pin[0], h.height(h.pin[0], h.pin[1]), h.pin[1]);
+  tracer.clear();
+  intro = withIntro ? { t: 0, hole: i } : null; showIntro(h, r);
   updateHud();
 }
 
@@ -123,7 +128,8 @@ function slopeText(l) {
 function updateHud() {
   if (!round) return;
   const h = S.holeOf(round), t = S.totals(round), b = round.ball;
-  $('info').innerHTML = `<b>Hole ${round.hole + 1} · ${esc(h.name)}</b>${esc(course.name)} · Par ${h.par} · ${Math.round(h.length)} m · Stroke ${S.strokesOn(round) + (state === 'aim' ? 1 : 0)}<br>${t.played ? `Round ${S.toParText(t.toPar)} through ${t.played}` : ''}`;
+  const strokes = S.strokesOn(round) + (state === 'aim' ? 1 : 0);
+  $('info').innerHTML = `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small>${esc(course.name)} · Par ${h.par} · ${Math.round(h.length)} m</small></span><span class="st"><i>STROKE</i>${strokes}</span><span class="st"><i>ROUND</i>${t.played ? S.toParText(t.toPar) : '–'}</span></div>`;
   const w = round.wind, sp = Math.hypot(w.x, w.z), arrow = Math.atan2(w.x, w.z) - aim;
   $('wind').innerHTML = `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${sp.toFixed(1)} m/s`;
   $('clubs').innerHTML = S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" title="${c.label}" class="${c.id === club ? 'on' : ''}"><span class="full">${c.label}</span><span class="short">${c.short}</span></button>`).join('');
@@ -219,7 +225,15 @@ function previewFrame(dt, now) {
 }
 
 // ------------------------------------------------------------ input
+function showIntro(h, r) {
+  const el = $('intro'); if (!intro) { el.classList.remove('show'); return; }
+  const w = r.wind, sp = Math.hypot(w.x, w.z);
+  el.innerHTML = `<small>HOLE ${r.hole + 1} · PAR ${h.par}</small><b>${esc(h.name)}</b><span>${Math.round(h.length)} m · wind ${sp.toFixed(1)} m/s</span>`;
+  el.classList.add('show');
+}
+function skipIntro() { if (!intro) return false; intro = null; $('intro').classList.remove('show'); return true; }
 function swingStart() {
+  if (skipIntro()) return;
   if (state === 'aim' && tap) { resolveTap(); return; }
   if (state !== 'aim' || charging || (swung && !swung.struck)) return; sound.init(); charging = true; charge = 0;
 }
@@ -246,7 +260,7 @@ function nextAfterHole() {
   go('aim'); loadHole(round.hole);
 }
 // while the club is coming down, the shot is fixed
-const committed = () => (!!swung && !swung.struck) || !!tap;
+const committed = () => (!!swung && !swung.struck) || !!tap || !!intro;
 const clubStep = (d) => { if (committed()) return; const i = S.CLUBS.findIndex((c) => c.id === club); club = S.CLUBS[(i + d + S.CLUBS.length) % S.CLUBS.length].id; sound.ui(); tipPower = null; dirty = true; updateHud(); };
 function askCaddie() {
   if (state !== 'aim' || !round || committed()) return;
@@ -256,6 +270,7 @@ function askCaddie() {
   updateHud();
 }
 addEventListener('keydown', (e) => {
+  if (state === 'aim' && intro && !e.repeat) { skipIntro(); return; }
   if (e.repeat && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   keys.add(e.key);
   if (guard.blocked) return;
@@ -277,7 +292,7 @@ const timedBtn = $('timedBtn'), showTimed = () => { timedBtn.textContent = `Time
 timedBtn.addEventListener('click', () => { setTimed(!timed); showTimed(); }); showTimed();
 $('courses').addEventListener('click', (e) => { const c = e.target.closest('[data-course]'); if (c) { menuCourse = c.dataset.course; renderMenu(); } });
 let drag = null;
-canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, aim }; });
+canvas.addEventListener('pointerdown', (e) => { if (skipIntro()) return; drag = { x: e.clientX, aim }; });
 addEventListener('pointermove', (e) => { if (drag && state === 'aim' && !committed()) { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
 addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { if (state === 'aim') clubStep(e.deltaY > 0 ? -1 : 1); }, { passive: true });
@@ -295,7 +310,7 @@ function simStep() {
     swung.t += S.STEP;
     if (!swung.struck && swung.t >= DOWNSWING_S) {
       swung.struck = true;
-      if (state === 'aim' && S.takeShot(round, swung.shot)) { sound.strike(swung.shot.power, swung.shot.club); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
+      if (state === 'aim' && S.takeShot(round, swung.shot)) { tracer.clear(); sound.strike(swung.shot.power, swung.shot.club); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
     }
   }
   if (state === 'aim' && !committed()) {
@@ -359,7 +374,7 @@ function render(now) {
     const size = state === 'aim' ? 0.35 : 1; rig.ball.scale.setScalar(size); rig.shadow.visible = state !== 'aim';
     rig.ball.position.set(b.x, 0.28 * size + b.y, b.z); rig.shadow.position.set(b.x, gy(b.x, b.z) + 0.04, b.z); rig.shadow.scale.setScalar(Math.max(0.4, 1.2 - (b.y - gy(b.x, b.z)) * 0.04));
     const aiming = state === 'aim';
-    for (const m of [rig.line, rig.carry, rig.total]) m.visible = aiming && !!tip;
+    for (const m of [rig.line, rig.carry, rig.total]) m.visible = aiming && !!tip && !intro;
     drawGolfer(h, b, dt);
     if (SHADOWS) aimSun(b.x, gy(b.x, b.z), b.z);
     if (aiming) {
@@ -378,10 +393,17 @@ function render(now) {
       const py = gy(h.pin[0], h.pin[1]);
       camPos.lerp(new THREE.Vector3(h.pin[0] + 6, py + 3.5, h.pin[1] - 9), damp(0.04, dt)); camLook.lerp(new THREE.Vector3(h.pin[0], py + 1, h.pin[1]), damp(0.1, dt));
     }
+    if (intro) {
+      intro.t += dt; const u = Math.min(1, intro.t / INTRO_S), e = u * u * (3 - 2 * u), f = flyoverPose(h, e, { back: true, height: 20, lead: 60, side: 12 });
+      camPos.set(...f.pos); camLook.set(...f.look);
+      if (intro.t >= INTRO_S) skipIntro();
+    }
     const floor = gy(camPos.x, camPos.z) + 1.2; if (camPos.y < floor) camPos.y = floor;
     camera.position.copy(camPos); camera.lookAt(camLook);
     // keep the golfer, the ball and the next stretch of the line in sight
     if (holeView) holeView.clearView(camPos, { x: b.x + Math.sin(aim) * (aiming ? 25 : 0), z: b.z + Math.cos(aim) * (aiming ? 25 : 0) });
+    tracer.mesh.visible = state === 'flight' || state === 'holed';
+    if (tracer.mesh.visible) { tracer.push(b.x, b.y + 0.3, b.z); tracer.update(camera.position); }
     if (holeView) { holeView.update(now); holeView.slope.visible = showGrid && aiming && club === 'putter'; }
     if (holeView) holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3;
     if (now - miniT > 100) { miniT = now; drawMini(); }

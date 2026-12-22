@@ -248,6 +248,29 @@ export function buildBallRig() {
   group.add(ball, shadow, line, carry, total);
   return { group, ball, shadow, line, carry, total };
 }
+/** The ball tracer: a trail of small bright beads along where the ball has been, larger with distance so it stays visible far away. */
+export const TRACER_MAX = 320;
+export function buildTracer(color = 0xff5a3c) {
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({ color, fog: false }), TRACER_MAX);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 3;
+  const pts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  return {
+    mesh,
+    clear() { pts.length = 0; mesh.count = 0; },
+    /** Add the ball's position if it has moved far enough from the last bead. */
+    push(x, y, z) {
+      const l = pts[pts.length - 1];
+      if (l && (x - l[0]) ** 2 + (y - l[1]) ** 2 + (z - l[2]) ** 2 < 0.8) return;
+      if (pts.length < TRACER_MAX) pts.push([x, y, z]);
+    },
+    /** Place the beads for the camera at `cam` (a Vector3). Call every frame while visible. */
+    update(cam) {
+      for (let i = 0; i < pts.length; i++) { const p = pts[i], d = Math.hypot(p[0] - cam.x, p[1] - cam.y, p[2] - cam.z), r = 0.05 + Math.min(d, 400) * 0.0032; mesh.setMatrixAt(i, m.compose(v.set(p[0], p[1], p[2]), q, sc.set(r, r, r))); }
+      mesh.count = pts.length; mesh.instanceMatrix.needsUpdate = true;
+    },
+    get length() { return pts.length; },
+  };
+}
 /** Put a predicted path into the aim line (at most PATH_POINTS points), lifted a little so it stays above the grass. */
 export function setPathLine(line, path) {
   const a = line.geometry.attributes.position, n = Math.min(PATH_POINTS, path.length);

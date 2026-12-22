@@ -37,7 +37,7 @@ Each step ends with a hand play test. Start the next step only after it.
 ### Step 3: splash, menu, broadcast
 - [x] Splash screen with a course flyover
 - [x] Picture cards for courses and modes
-- [ ] Hole intro with yardage, ball tracer, score bug
+- [x] Hole intro with yardage, ball tracer, score bug
 - [ ] Crowd stands and reactions, replay of great shots
 - [ ] Broadcast camera that follows the ball (current view kept as Classic)
 
