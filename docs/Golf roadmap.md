@@ -71,7 +71,7 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 - [x] Reduced motion (no flyover, no effects). [x] Colour-blind cues: palette, marks on the timing and power bars, scorecard already in words, slope arrows by length (v0.19.0; no colour-blind player has tried them)
 
 ### Step 7: automated checks like cricket's CI
-**Golf freezes after this step (decision Dec 22, 2026): once the CI checks below are done, no more golf features until tennis has been upgraded.** Bug fixes and the hand play test stay allowed.
+**Golf freezes after this step (decision Dec 22, 2026): once the CI checks below are done, no more golf features until tennis has been upgraded.** Bug fixes and the hand play test stay allowed. **Under review:** an independent review the same day (`docs/Independent review (Dec 22, 2026).md`) recommends not freezing yet; see "Release 1.5" below. The freeze stands until Sego decides.
 
 - [x] Smoke run through the splash, a hole, a swing, both cameras and a lost and restored WebGL context (`tools/smoke.cjs`; software GL, runs clean)
 - [x] Determinism check: every course and difficulty over many seeds repeats exactly, replays from a bug-report log to the same card and shots, and does not depend on order (`tools/determinism.mjs`, about 40 s, no browser)
@@ -132,6 +132,37 @@ Landing and cup effects, weather, tone mapping, a sun glow and distant backdrops
 - [ ] Ball: a dimple look, a better shadow, a contact flash on the strike, a bounce trail, a roll-out line on the green
 - [ ] Camera: gentle shake on a big strike, a push-in on a putt, an eagle-eye shot for replays, and a lens flare that follows the sun glow
 - [ ] A look test: a frame tool like cricket's contact sheets, so each course and each weather can be compared before and after a change
+
+## Release 1.5: make it a game (proposed from the independent review, Dec 22, 2026; not started, needs Sego's go-ahead)
+The review's finding: the aim guide solves every shot (a scripted player that follows it scores about -1.3 on Standard and -0.9 on Pro; without it, +1.7 on Standard and +1.2 on Pro), so the Majors are easy to win and Pro is not a challenge. Its recommendation is to fix that and the swing feel before the freeze. I checked the claims that can be read from the code (a full putt is 52.6 m and the bar fills in 1.25 s; the preview runs the real physics and wind live while charging, `main.js:214`; Esc is the only cancel; `BUILD` is `0.4.0`; the phone button says "Caddie (C)"); the scores come from the review's scripted player and have not been re-run here.
+
+Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie's putt power ignores the faster greens (a 1 m putt at 17% runs 5.2 m past), so a caddie-following player picks up on most Pro holes; the guide itself is right, so the review's Pro numbers stand.
+
+### Step R1: make it a game
+- [ ] **Pro without the guide:** full shots show club distances only, putts show slope arrows only. Easy and Standard keep the full preview. Then check the Pro rivals (about 0.6 better per round than Standard) in play.
+- [ ] Caddie putt power allows for the green speed on Pro (a fix to advice, found by the balance run)
+- [ ] Putting bar scaled to the distance (a full bar is 52.6 m; a 2 m putt is a 0.25 s hold), target near two thirds
+- [ ] Slide-off-to-cancel on a phone; the bar travels back down after 100%; the panel shows the caddie's power (or nothing) before you touch anything
+- [ ] Check the charge loop for a phone stutter (the prediction and HUD rebuild every step); time it on a device
+- [ ] Pins drawn from the round seed (tees later); the daily round and the season draw from all ten courses (the season needs a version bump)
+- [ ] Small fixes: par and hole length in portrait, "Caddie" on the phone button, `BUILD` (see the conflict below)
+- [ ] Done when: three rounds on phone and laptop and Pro feels hard but fair
+
+### Step R2: one visual pass, fixed scope (merges the scenery plan agreed Dec 22)
+- [ ] A look-test contact-sheet tool first (so every change is judged on frames)
+- [ ] A low putting camera; HUD kept off the ball on a landscape phone; smaller tee markers
+- [ ] The desktop grade on Cedar Ridge (compare with `?post=0`); a per-theme horizon colour instead of the overcast-photo fog
+- [ ] Backdrops from the engine's `scenery/terrain.js` heightfields (the hills, mesas and mountains), keeping the land belt and city skylines
+- [ ] Trees: the CC0 tree pack, the biggest single gain (needs Sego's go-ahead for a new asset, credited in `public/assets/CREDITS.md`)
+- [ ] One grandstand and gallery at the last green
+- [ ] Open Graph tags and image; haptics on the strike and the cup
+- [ ] Done when: before and after frames approved by eye and a real phone checked
+
+### Conflicts and open questions for Sego
+- **The freeze.** The review says do R1 and R2 before it. Step 7 is nearly done and its baselines can be re-recorded with `--update`, so doing Step 7 first costs a re-run, not rework.
+- **`BUILD`.** The review says to bump it so old share links can warn; the standing rule says never bump `BUILD = '0.4.0'`. Which wins?
+- **Order.** My suggestion: merge Step 7 now, then R1, then R2, then tag v0.21.0 at the freeze.
+- **After the freeze (review):** holes that force a choice (a risky carry against a safe layup). Parked by the review: gamepad, commentary, night, match play, localisation, online, and the women's game.
 
 ## Later, not scheduled
 Women's game (LPGA): female golfers, an LPGA-style tour and season, women's tees and distances. Backlog, frozen with the rest until tennis is upgraded (asked Dec 22, 2026). Also: caddie figure, golf glove, walking between shots, sandbelt course (Royal Melbourne style), island-green stadium course.

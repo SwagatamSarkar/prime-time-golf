@@ -3,7 +3,7 @@
 **Current version:** v0.20.0 on `main` (tagged `v0.20.0`; the backdrop haze fix, PR #2, is on `main` after it, unreleased). Step 7 (automated checks and docs) is on `feature/step7-ci-checks`. Working rules and what to do next are in `HANDOFF.md`; steps are in `docs/Golf roadmap.md`; every change is in `CHANGELOG.md`.
 **Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.10.0).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Courses and players are fictional; no real names or logos.
-**Freeze:** golf stops after Step 7 (decision Dec 22, 2026). No features until tennis is upgraded; bug fixes and the hand play test stay allowed. Backlog: LPGA (women's game), shot shape and spin, a CC0 tree pack, weather that changes play, the daily round drawing from all courses.
+**Freeze (under review):** golf stops after Step 7 (decision Dec 22, 2026); an independent review the same day recommends Release 1.5 first (`docs/Golf roadmap.md`). No features until tennis is upgraded; bug fixes and the hand play test stay allowed. Backlog: LPGA (women's game), shot shape and spin, a CC0 tree pack, weather that changes play, the daily round drawing from all courses.
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, `QUICKSTART.md`, `CLAUDE.md` and the top of `CHANGELOG.md`.

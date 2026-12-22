@@ -3,7 +3,7 @@
 Last updated Dec 22, 2026. Read this first, then `PROJECT_STATE.md` and `QUICKSTART.md`.
 
 ## Decisions (Sego)
-- **Freeze:** golf stops after Step 7 and the scenery fixes below. No golf features until tennis is upgraded. Bug fixes and hand play stay allowed. LPGA is in the roadmap backlog.
+- **Freeze (under review):** golf stops after Step 7 and the scenery fixes below, but an independent review (`docs/Independent review (Dec 22, 2026).md`) says to make Pro a real challenge and fix the swing first. `docs/Golf roadmap.md` has the proposed Release 1.5 (steps R1 and R2); wait for Sego's decision on order. No golf features until tennis is upgraded. Bug fixes and hand play stay allowed. LPGA is in the roadmap backlog.
 - **Branches:** feature branch, push, PR, wait for checks, merge. Never push to `main`. Tag from `main`. Docs-only commits in the other repos (engine, tennis, baseball) also go through a branch and PR.
 - **Docs first:** before any version commit, bring the CHANGELOG, README, roadmap and the plan Status in all four repos up to date; the plan file is identical in all four.
 - Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Ask before changing the sim in any way. Say plainly what you could not verify.
