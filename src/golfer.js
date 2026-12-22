@@ -42,15 +42,21 @@ export const newPose = () => ({ hipsY: 0.84, pitch: 0.42, yaw: 0, roll: 0, handR
 /** Reaction for a finished hole, `d` strokes against par: 'cheer', 'sad' or 'nod'. */
 export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
 
-function reactionPose(p, mood, t) {
+/** The pose `t` seconds into a reaction. Cheer: hops with both arms up. Nod: a hop and a wave. Sad: head down. Writes into `p`. */
+export function reactionPose(p, mood, t) {
   const k = ease(clamp(t / 0.35, 0, 1));
   p.hipsY = 0.9; p.yaw = 0; p.roll = 0; p.pitch = mood === 'sad' ? 0.35 * k : 0.04;
   p.footR.set(-0.17, 0, 0); p.footL.set(0.17, 0, 0);
   if (mood === 'cheer') {
-    const pump = Math.sin(Math.min(t, 1.8) * 9) * 0.07;
-    p.handR.set(-0.34, 0.8 + (1.1 + pump) * k, 0.12); p.handL.set(0.34, 0.8 + 0.12 * k, 0.12);
+    const hop = t < 2.6 ? Math.abs(Math.sin(t * 6.5)) * 0.2 : 0, pump = Math.sin(Math.min(t, 2.6) * 11) * 0.12;
+    p.hipsY += hop; p.footR.y = hop * 0.9; p.footL.y = hop * 0.9; p.roll = Math.sin(t * 6.5) * 0.08 * (t < 2.6 ? 1 : 0);
+    p.handR.set(-0.34, 0.8 + (1.15 + pump) * k, 0.1); p.handL.set(0.34, 0.8 + (1.15 - pump) * k, 0.1);
+  } else if (mood === 'nod') {
+    const hop = t > 0.15 && t < 0.55 ? Math.sin((t - 0.15) / 0.4 * Math.PI) * 0.1 : 0, wave = Math.sin(t * 8) * 0.12 * (t < 2 ? 1 : 0);
+    p.hipsY += hop; p.footR.y = hop; p.footL.y = hop;
+    p.handR.set(-0.3 + wave, 0.8 + 0.95 * k, 0.1); p.handL.set(0.3, 0.78, 0.08); // the right arm raised, a wave
   } else {
-    p.handR.set(-0.3, 0.78, mood === 'sad' ? 0.16 : 0.08); p.handL.set(0.3, 0.78, mood === 'sad' ? 0.16 : 0.08);
+    p.handR.set(-0.3, 0.78, 0.16); p.handL.set(0.3, 0.78, 0.16);
   }
 }
 
@@ -100,7 +106,7 @@ export function createGolfer(scene, { detail = true } = {}) {
       t += dt; reactionPose(pose, mood, t); pose.dt = dt; pose.lookAt = null;
       // the club hangs from the left hand
       setClub(V(pose.handL.x + 0.12, 0.05, pose.handL.z + 0.35), pose.handL);
-      fig.setFace(mood === 'cheer' ? 'joy' : mood === 'sad' ? 'sad' : 'neutral'); fig.update(pose);
+      fig.setFace(mood === 'sad' ? 'sad' : 'joy'); fig.update(pose);
     },
     /** Which club is in hand: 'driver', 'iron', 'wedge' or 'putter'. */
     setClub(id) { const next = headFor(id); if (next === kind) return; heads[kind].visible = false; kind = next; heads[kind].visible = true; },

@@ -30,8 +30,8 @@ Each step ends with a hand play test. Start the next step only after it.
 - [x] Slope grid on the green (putter, G to toggle)
 
 ### Step 2c: ocean course and conditions
-- [x] Ocean cliff course (inspired by Pebble Beach): sea, cliffs, carries over water (Sea Cliffs, unreleased; not yet in the season)
-- [x] Rain, overcast and mist (look and sound only; the ball is unchanged), plus the existing morning, midday, evening and wind (unreleased)
+- [x] Ocean cliff course (inspired by Pebble Beach): sea, cliffs, carries over water (Sea Cliffs, v0.16.0; not yet in the season)
+- [x] Rain, overcast and mist (look and sound only; the ball is unchanged), plus the existing morning, midday, evening and wind (published as v0.16.0)
 - [ ] 18-hole rounds mixed from three courses
 
 ### Step 3: splash, menu, broadcast (published as v0.12.0, except crowd stands and replays)
@@ -48,7 +48,7 @@ Each step ends with a hand play test. Start the next step only after it.
 - [x] Four tournaments against computer rivals, with a leaderboard and saved progress (links, parkland, desert and Magnolia; the ocean course is step 2c, not built, so the desert stands in)
 - [x] Easy, Standard and Pro settings: gusting wind, faster greens, tap sweet spot
 - [ ] Shot shape and spin
-- [x] Mountain valley course (Alpine Meadows, unreleased)
+- [x] Mountain valley course (Alpine Meadows, v0.16.0)
 - [ ] Share the season and standings code with tennis's tour through the engine
 
 ### Step 5: challenges and records (published as v0.15.0; hand play test owed)
@@ -65,8 +65,8 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 - [ ] (not done) Real phone pass: touch aiming, a Hold-to-swing button that works with thumbs, portrait and landscape layouts, safe-area insets, frame rate and the 4 MB download (cricket has `tools/mobile.cjs` with bounding-box overlap checks at 844x390, 932x430 and 667x375; golf has nothing)
 - [~] Quality tiers: Auto, Low and Standard in Settings (applies on reload) and shown in the bug report; auto-picking from frame time and a High tier are not done
 - [x] Bug report: Help > Copy bug report (version, browser, window, frame time, quality, touch or pad, errors, shot log). [ ] The tool that replays a pasted report is not built
-- [x] Pause and help panel (H): every key, how the timed tap works; pausing stops the sim (unreleased)
-- [x] First-run tutorial: five short cards with a skip (unreleased)
+- [x] Pause and help panel (H): every key, how the timed tap works; pausing stops the sim (published as v0.16.0)
+- [x] First-run tutorial: five short cards with a skip (published as v0.16.0)
 - [~] Settings screen: sound and volume, reduced motion, weather and graphics are done; music, units (metres or yards), left-handed golfer and colour-blind cues are not
 - [~] Reduced motion is done (no flyover, no effects). [ ] Colour-blind cues (the tap bar, the putting grid and the scorecard must not rely on colour alone)
 
@@ -98,7 +98,7 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 - [ ] Dusk and night per round (T key and a setting), floodlit or lit-by-the-moon holes with warm windows and landmark glows (morning, midday and evening already run through a round)
 - [~] Weather: rain, overcast and mist are in as look and sound, named on the hole intro. [ ] Rain that changes play (wet ball, slower grass, shorter roll) needs a sim change, balance run and fingerprints first
 - [~] More venues (cricket has 80 grounds): eight courses now, four of them new with their own themes and backdrops. [ ] A library generated from a seed and a theme, and a landmark per hole
-- [x] The ocean cliff course and the mountain valley (unreleased). [ ] The sandbelt and the island-green stadium course (from "Later")
+- [x] The ocean cliff course and the mountain valley (published as v0.16.0). [ ] The sandbelt and the island-green stadium course (from "Later")
 - [~] Distant backdrops per theme (mountains, headlands, a lighthouse, islands, a barn, mesas, a clubhouse) are in. [ ] Living scenery: birds, boats, aircraft or a blimp, flags and bunting, other golfers in the distance
 - [ ] Varied trees, bushes and a distant backdrop (waits on a CC0 tree pack), then a golfer shading pass
 
@@ -118,7 +118,7 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 - [ ] Localisation of the strings and units
 
 ### Step 13: visual polish (the look of a broadcast)
-Landing and cup effects, weather, tone mapping, a sun glow and distant backdrops are in (unreleased). What is still plain:
+Landing and cup effects, weather, tone mapping, a sun glow and distant backdrops are in (published as v0.16.0). What is still plain:
 - [ ] Ground: grass blades near the camera with wind sway, mown-line shading that follows the slope, wet-look ground in rain, divots and ball marks, footprints in sand
 - [ ] Water: a shader with reflections of the sky and the backdrop, a shoreline with foam, depth colour, and ripples where the ball crosses
 - [ ] Weather: ground splashes and puddles in rain, a cloud layer that thickens, lightning, wind that bends the flag and the trees together, snow for a winter course

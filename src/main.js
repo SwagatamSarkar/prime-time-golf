@@ -673,8 +673,8 @@ function finishHole() {
 function drawGolfer(h, b, dt) {
   golfer.setVisible(true);
   if (state === 'holed') {
-    const x = h.pin[0] - 1.3, z = h.pin[1] - 0.4;
-    golfer.figure.root.position.set(x, h.height(x, z), z); golfer.figure.root.rotation.y = 2.55; // toward the holed camera
+    const x = h.pin[0] - 1.3, z = h.pin[1] - 1.0;
+    golfer.figure.root.position.set(x, h.height(x, z), z); golfer.figure.root.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z); // faces the camera
     golfer.react(mood, dt); return;
   }
   if (state === 'aim') spot = { x: b.x, z: b.z, aim: swung ? swung.shot.aim : aim };
@@ -755,7 +755,7 @@ function render(now) {
       camPos.lerp(new THREE.Vector3(wx, Math.max(b.y * 0.6, gy(wx, wz)) + 6, wz), damp(0.06, dt)); camLook.lerp(new THREE.Vector3(b.x, b.y * 0.6 + gy(b.x, b.z) * 0.4, b.z), damp(0.1, dt));
     } else if (state === 'holed') {
       const py = gy(h.pin[0], h.pin[1]);
-      camPos.lerp(new THREE.Vector3(h.pin[0] + 6, py + 3.5, h.pin[1] - 9), damp(0.04, dt)); camLook.lerp(new THREE.Vector3(h.pin[0], py + 1, h.pin[1]), damp(0.1, dt));
+      camPos.lerp(new THREE.Vector3(h.pin[0] + 4, py + 2.4, h.pin[1] - 6.5), damp(0.06, dt)); camLook.lerp(new THREE.Vector3(h.pin[0] - 0.6, py + 2.6, h.pin[1] - 0.5), damp(0.1, dt)); // the golfer sits low in frame, under the score toast
     }
     if (state !== 'flight') landCam = null;
     if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * damp(0.12, dt); camera.updateProjectionMatrix(); }
@@ -804,5 +804,5 @@ if (linked) {
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
-window.__golf = { fx, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES };
+window.__golf = { fx, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);
