@@ -67,9 +67,10 @@ test('surfaces on a real hole: tee, green, water, sand, trees only in the deep r
 function centroid(poly) { let x = 0, z = 0; for (const p of poly.pts) { x += p[0]; z += p[1]; } return [x / poly.pts.length, z / poly.pts.length]; }
 
 // ---------------------------------------------------------------- the ball
-test('clubs go further in order: driver > iron > wedge > putter, and more power goes further', () => {
-  const d = (c, p) => S.flatShot(c, p).total;
-  assert.ok(d('driver', 1) > d('iron', 1) && d('iron', 1) > d('wedge', 1) && d('wedge', 1) > d('putter', 1));
+test('clubs go further in bag order, and more power goes further', () => {
+  const d = (c, p) => S.flatShot(c, p).total, ids = S.CLUBS.map((c) => c.id);
+  assert.deepEqual(ids, ['driver', 'wood', 'iron5', 'iron', 'iron9', 'wedge', 'sand', 'putter']);
+  for (let i = 0; i + 1 < ids.length; i++) assert.ok(d(ids[i], 1) > d(ids[i + 1], 1), `${ids[i]} should out-hit ${ids[i + 1]}`);
   assert.ok(d('iron', 0.8) > d('iron', 0.5));
   assert.ok(d('driver', 1) > 190 && d('driver', 1) < 260);
 });
@@ -201,4 +202,16 @@ test('a shot is only taken while aiming; a hole moves on only once holed', () =>
 test('lie info: uphill and downhill are told apart', () => {
   const h = flatHole({ height: (x, z) => 0.1 * z }), b = S.newBall(h, [0, 0]);
   assert.ok(S.lieInfo(h, b, 0).along > 0.09); assert.ok(S.lieInfo(h, b, Math.PI).along < -0.09);
+});
+
+test('the sand wedge gets out of a bunker better than a wedge; other clubs are not helped', () => {
+  const h = flatHole(), speed = (club, surface) => { const b = S.newBall(h); b.surface = surface; S.strike(b, h, { club, power: 1, aim: 0 }, rnd0); return Math.hypot(b.vx, b.vy, b.vz); };
+  assert.ok(speed('sand', 'sand') / speed('sand', 'fairway') > 0.85);
+  assert.ok(speed('wedge', 'sand') / speed('wedge', 'fairway') < 0.6);
+});
+
+test('the recommended club shortens with the distance', () => {
+  const c = courseById('links'), r = S.newRound(c, 5), order = S.CLUBS.map((x) => x.id), h = S.holeOf(r), seen = [];
+  for (const dist of [250, 170, 140, 110, 80, 40]) { r.ball = S.newBall(h, [h.pin[0], h.pin[1] - dist]); r.ball.surface = 'fairway'; seen.push(order.indexOf(S.recommendClub(r))); }
+  for (let i = 0; i + 1 < seen.length; i++) assert.ok(seen[i] <= seen[i + 1], seen.join());
 });

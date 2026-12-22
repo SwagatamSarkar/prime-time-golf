@@ -119,7 +119,7 @@ function updateHud() {
   $('info').innerHTML = `<b>Hole ${round.hole + 1} · ${esc(h.name)}</b>${esc(course.name)} · Par ${h.par} · ${Math.round(h.length)} m · Stroke ${S.strokesOn(round) + (state === 'aim' ? 1 : 0)}<br>${t.played ? `Round ${S.toParText(t.toPar)} through ${t.played}` : ''}`;
   const w = round.wind, sp = Math.hypot(w.x, w.z), arrow = Math.atan2(w.x, w.z) - aim;
   $('wind').innerHTML = `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${sp.toFixed(1)} m/s`;
-  $('clubs').innerHTML = S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" class="${c.id === club ? 'on' : ''}">${c.label}</button>`).join('');
+  $('clubs').innerHTML = S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" title="${c.label}" class="${c.id === club ? 'on' : ''}"><span class="full">${c.label}</span><span class="short">${c.short}</span></button>`).join('');
   if (state === 'aim') {
     const rise = S.pinRise(round), l = S.lieInfo(h, b, aim), p = charge || 0.7;
     const est = tip || null;

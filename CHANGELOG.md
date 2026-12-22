@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- A full bag: driver, fairway wood, 5, 7 and 9 iron, wedge, sand wedge and putter (`src/sim.js`). The sand wedge gets most of its power out of a bunker. The recommended club and the caddie use the whole bag. Buttons use short labels on phones.
+- The ball flights of the old clubs are unchanged; the 7 iron keeps the id `iron`.
+- **Not verified:** how the bag feels to play on a phone; the distance gaps between clubs were set by eye, not tuned in play.
+
 ## 0.10.0: shadows, ground, sky, clubs (engine v0.10.0)
 - Trees between the camera and the ball drop their foliage and keep their trunks (`src/sightline.js`).
 - Roadmap: visuals first, then swing depth.

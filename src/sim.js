@@ -14,12 +14,17 @@ export const REST_SPEED = 0.07;
 export const MAX_ROLL_S = 40;      // a ball that is still creeping after this long is called at rest
 const D2R = Math.PI / 180;
 
-/** vmax is the launch speed at full power in m/s, loft in degrees, spread is the shot dispersion in degrees (1 sigma-ish). */
+/** vmax is the launch speed at full power in m/s, loft in degrees, spread is the shot dispersion in degrees (1 sigma-ish),
+ * curve is how fast a fully mistimed swing turns the ball's heading in flight (rad/s; see the timed tap). `short` is the button label. */
 export const CLUBS = [
-  { id: 'driver', label: 'Driver', vmax: 67, loft: 12, spread: 2.4 },
-  { id: 'iron', label: 'Iron', vmax: 38, loft: 30, spread: 1.6 },
-  { id: 'wedge', label: 'Wedge', vmax: 27, loft: 52, spread: 1.0 },
-  { id: 'putter', label: 'Putter', vmax: 11, loft: 0, spread: 0 },
+  { id: 'driver', label: 'Driver', short: 'Dr', vmax: 67, loft: 12, spread: 2.4, curve: 0.075 },
+  { id: 'wood', label: 'Fairway wood', short: '3W', vmax: 58, loft: 15, spread: 2.1, curve: 0.07 },
+  { id: 'iron5', label: '5 iron', short: '5i', vmax: 47, loft: 23, spread: 1.8, curve: 0.06 },
+  { id: 'iron', label: '7 iron', short: '7i', vmax: 38, loft: 30, spread: 1.6, curve: 0.055 },
+  { id: 'iron9', label: '9 iron', short: '9i', vmax: 31, loft: 40, spread: 1.3, curve: 0.05 },
+  { id: 'wedge', label: 'Wedge', short: 'Wd', vmax: 27, loft: 52, spread: 1.0, curve: 0.035 },
+  { id: 'sand', label: 'Sand wedge', short: 'SW', vmax: 22, loft: 58, spread: 1.0, curve: 0.03 },
+  { id: 'putter', label: 'Putter', short: 'Pt', vmax: 11, loft: 0, spread: 0, curve: 0 },
 ];
 export const clubById = (id) => CLUBS.find((c) => c.id === id) || CLUBS[0];
 
@@ -65,9 +70,11 @@ export function strike(ball, hole, shot, rnd) {
   const lie = SURFACES[ball.surface] || SURFACES.rough;
   const power = Math.max(0.03, Math.min(1, shot.power));
   const putt = club.id === 'putter';
+  // the sand wedge is made for bunkers: it gets most of its power through, and scatters less
+  const bunker = club.id === 'sand' && ball.surface === 'sand', lp = bunker ? Math.max(lie.power, 0.9) : lie.power, ls = bunker ? Math.min(lie.spread, 1.1) : lie.spread;
   const bell = (rnd() + rnd() + rnd() - 1.5) / 0.5; // about -3..3, centred on 0
-  const aim = shot.aim + (bell * club.spread * (putt ? 1 : lie.spread) * D2R) / 2.2;
-  const v = club.vmax * power * (putt ? 1 : lie.power);
+  const aim = shot.aim + (bell * club.spread * (putt ? 1 : ls) * D2R) / 2.2;
+  const v = club.vmax * power * (putt ? 1 : lp);
   const loft = club.loft * D2R, h = Math.cos(loft) * v;
   ball.vx = Math.sin(aim) * h; ball.vz = Math.cos(aim) * h; ball.vy = Math.sin(loft) * v;
   ball.y = heightAt(hole, ball.x, ball.z);
@@ -233,7 +240,9 @@ export const pinRise = (r) => heightAt(holeOf(r), holeOf(r).pin[0], holeOf(r).pi
 export const recommendClub = (r) => {
   const d = distToPin(r), s = r.ball.surface;
   if (s === 'green' || (s === 'fringe' && d < 28)) return 'putter';
-  return d > 150 ? 'driver' : d > 80 ? 'iron' : 'wedge';
+  if (s === 'sand') return d > 110 ? 'iron' : 'sand';
+  const off = s === 'tee' || s === 'fairway';
+  return d > 190 ? (off ? 'driver' : 'wood') : d > 155 ? 'wood' : d > 125 ? 'iron5' : d > 95 ? 'iron' : d > 65 ? 'iron9' : 'wedge';
 };
 
 /** Take a shot. Only while aiming. Returns false if it was ignored. */
@@ -314,7 +323,7 @@ function remaining(h, x, z) {
 export function caddie(r) {
   const h = holeOf(r), b = r.ball, d = distToPin(r), base = aimToPin(h, b.x, b.z);
   const club0 = recommendClub(r), onGreen = club0 === 'putter';
-  const order = ['driver', 'iron', 'wedge'], k = order.indexOf(club0);
+  const order = ['driver', 'wood', 'iron5', 'iron', 'iron9', 'wedge', 'sand'], k = order.indexOf(club0);
   const ids = onGreen ? ['putter'] : order.filter((id, i) => Math.abs(i - k) <= 1);
   const cands = [];
   if (onGreen) for (const m of [-3, -2, -1, 0, 1, 2, 3]) cands.push({ aim: base + Math.atan2(m * Math.min(1, d / 6), Math.max(d, 3)), travel: d + 0.35 });
@@ -331,7 +340,7 @@ export function caddie(r) {
   }
   let best = null;
   for (const club of ids) for (const c of cands) {
-    if (club === 'wedge' && c.travel > 100) continue;
+    if ((club === 'wedge' || club === 'sand' || club === 'iron9') && c.travel > 110) continue;
     const power = powerToTravel(h, b, club, c.aim, c.travel);
     const p = predictShot(h, b, { club, power, aim: c.aim }, { maxSteps: 1500, every: 99 });
     const near = p.end.surface === 'green' || p.end.surface === 'fringe' || onGreen;

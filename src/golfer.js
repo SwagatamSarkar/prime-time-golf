@@ -70,6 +70,7 @@ export function createGolfer(scene, { detail = true } = {}) {
     putter: new THREE.Group().add(bit(new THREE.BoxGeometry(0.035, 0.04, 0.12), steel, 0.005, -0.02, 0.05), bit(new THREE.BoxGeometry(0.01, 0.012, 0.1), dark, 0.026, -0.02, 0.05)),
   };
   for (const h of Object.values(heads)) { h.visible = false; club.add(h); }
+  const headFor = (id) => ({ driver: 'driver', wood: 'driver', iron5: 'iron', iron: 'iron', iron9: 'iron', wedge: 'wedge', sand: 'wedge', putter: 'putter' }[id] || 'iron');
   let kind = 'driver'; heads.driver.visible = true;
   shaft.castShadow = true; club.add(shaft, grip); fig.root.add(club);
   const pose = newPose(), UP = V(0, 1, 0), dir = V();
@@ -102,7 +103,7 @@ export function createGolfer(scene, { detail = true } = {}) {
       fig.setFace(mood === 'cheer' ? 'joy' : mood === 'sad' ? 'sad' : 'neutral'); fig.update(pose);
     },
     /** Which club is in hand: 'driver', 'iron', 'wedge' or 'putter'. */
-    setClub(id) { const next = heads[id] ? id : 'iron'; if (next === kind) return; heads[kind].visible = false; kind = next; heads[kind].visible = true; },
+    setClub(id) { const next = headFor(id); if (next === kind) return; heads[kind].visible = false; kind = next; heads[kind].visible = true; },
     setVisible: (on) => fig.setVisible(on),
   };
 }
