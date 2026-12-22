@@ -1,4 +1,4 @@
-# Prime Time Golf v0.19.0
+# Prime Time Golf v0.20.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -46,6 +46,7 @@
 - **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
 - **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
 - **Hole intro, score bug, ball tracer,** photographed skies, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
+- **Look:** backdrops are faceted and lit with windows on the towers, and on a desktop the Standard tier adds cricket's screen finish (a light bloom, contrast, saturation, a vignette) and a rim light. Graphics on Auto steps the look down if the frame rate drops.
 - **A living sky:** clouds drift, the flag ripples harder in a stronger wind, and now and then a flock of birds or a far-off plane with a contrail crosses the sky (not in rain or with reduced motion).
 - **Weather:** clear, overcast, mist and rain (Settings, or `?weather=rain`), with rain streaks and sound. It changes how the course looks, not how the ball flies.
 - **Landing effects:** sand and grass kicked up, a water splash, and a sparkle, a sinking ball and a shaking flag in the cup.

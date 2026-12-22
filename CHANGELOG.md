@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: visual polish from the cricket game, finishing step 6 (engine v0.10.0)
+## 0.20.0: visual polish from the cricket game, finishing step 6 (engine v0.10.0)
 - **Backdrops (play note: silhouettes, washed out):** every backdrop shape is now faceted (flat shading) with a floor of self-light so faces turned away from the sun no longer go black, a lit gradient up each shape, and haze that gathers at its foot (aerial perspective, as in cricket's scenery). Skyline towers, old-town houses, the church and the clubhouses have rows of windows (a procedural pattern in the shader, no texture files). The whole-shape haze is weaker than before (it was what washed them out).
 - **Screen finish (cricket's post chain, from the engine's `render/post.js`):** HDR scene, a light bloom, then contrast 1.06, saturation 1.14 and a vignette before the tone map. Standard tier on a desktop only (not phones, not Low); `?post=0` turns it off. The post chain draws at no more than 1x pixel ratio, as in cricket, so a retina screen is a little softer than with it off.
 - **Rim light:** cricket's soft warm light from beyond the golfer toward the camera, outlining the golfer and the ball line (no shadow). Standard tier only.

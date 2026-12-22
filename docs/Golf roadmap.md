@@ -71,6 +71,8 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 - [x] Reduced motion (no flyover, no effects). [x] Colour-blind cues: palette, marks on the timing and power bars, scorecard already in words, slope arrows by length (v0.19.0; no colour-blind player has tried them)
 
 ### Step 7: automated checks like cricket's CI
+**Golf freezes after this step (decision Dec 22, 2026): once the CI checks below are done, no more golf features until tennis has been upgraded.** Bug fixes and the hand play test stay allowed.
+
 - [ ] Smoke run through the splash, a hole, both cameras and a lost WebGL context (`tools/smoke.cjs`)
 - [ ] Determinism check: a logged round replays to the same strokes (`tools/determinism.cjs`)
 - [ ] Sim fingerprints: hashes of fixed rounds so a physics change cannot slip in unseen (`tools/fingerprints.cjs`)
