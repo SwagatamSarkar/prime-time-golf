@@ -6,7 +6,8 @@
 - Timed second tap: after you set the power a marker sweeps a bar for 1.1 s; tap as it crosses the green middle for a straight shot, early for a hook, late for a slice (`tapTiming`, `shot.timing` in `src/sim.js`; the sideways turn is in flight only). No tap counts as the latest. Putts are not timed. Menu button "Timed tap" turns it off (saved as `golf-timed`). Shots with no timing fly exactly as before; the log gets a fifth value only when a shot was timed.
 - The swing button keeps a fixed width, so the thumb stays on it when its label changes to "Tap now!".
 - Fixed: the shadow filter was `PCFSoftShadowMap`, which three.js has removed; it now asks for `PCFShadowMap` (what it was already falling back to).
-- **Not verified:** the feel of the timing window (1.1 s, sweet spot 14%) and how big the curve is; both were set by eye. Headless browser runs only; no real touch.
+- Putting grid: with the putter, flat arrows on the green point the way a ball rolls, longer and warmer where it is steeper (`src/slopegrid.js`). G turns it off and on.
+- **Not verified:** whether the grid is clear enough on a phone and on very lumpy greens (a few arrows sit low in the ground); the feel of the timing window (1.1 s, sweet spot 14%) and how big the curve is; both were set by eye. Headless browser runs only; no real touch.
 - **Not verified:** how the bag feels to play on a phone; the distance gaps between clubs were set by eye, not tuned in play.
 
 ## 0.10.0: shadows, ground, sky, clubs (engine v0.10.0)

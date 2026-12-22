@@ -45,6 +45,7 @@ const golfer = createGolfer(scene, { detail: tier !== 'low' }); golfer.setVisibl
 // the swing in progress (release to finish) and where the golfer stands; view only, the sim is struck at impact
 let swung = null, spot = null, mood = 'nod';
 // the timed tap: after the power is set a marker sweeps the bar; the second tap decides the curve. null when not waiting for it
+let showGrid = true; // G toggles the putting grid
 let tap = null; const TIMED_KEY = 'golf-timed';
 let timed = (() => { try { return localStorage.getItem(TIMED_KEY) !== '0'; } catch { return true; } })();
 const setTimed = (on) => { timed = on; try { localStorage.setItem(TIMED_KEY, on ? '1' : '0'); } catch { /* storage may be off */ } };
@@ -221,6 +222,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowUp' || e.key === 'e' || e.key === 'E') clubStep(1);
   else if (e.key === 'ArrowDown' || e.key === 'q' || e.key === 'Q') clubStep(-1);
   else if (e.key === 'c' || e.key === 'C') askCaddie();
+  else if (e.key === 'g' || e.key === 'G') { showGrid = !showGrid; toast(`Putting grid ${showGrid ? 'on' : 'off'}`, '', 900); }
   else if (e.key === 'Escape' && (charging || tap)) { charging = false; charge = 0; tap = null; updateHud(); }
 });
 addEventListener('keyup', (e) => { keys.delete(e.key); if (e.key === ' ' && state === 'aim') swingRelease(); });
@@ -335,7 +337,7 @@ function render(now) {
     camera.position.copy(camPos); camera.lookAt(camLook);
     // keep the golfer, the ball and the next stretch of the line in sight
     if (holeView) holeView.clearView(camPos, { x: b.x + Math.sin(aim) * (aiming ? 25 : 0), z: b.z + Math.cos(aim) * (aiming ? 25 : 0) });
-    if (holeView) holeView.update(now);
+    if (holeView) { holeView.update(now); holeView.slope.visible = showGrid && aiming && club === 'putter'; }
     if (holeView) holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3;
     if (now - miniT > 100) { miniT = now; drawMini(); }
   } else { camera.position.set(0, 14, -30); camera.lookAt(0, 2, 60); }

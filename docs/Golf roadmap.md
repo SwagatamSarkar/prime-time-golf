@@ -27,7 +27,7 @@ Each step ends with a hand play test. Start the next step only after it.
 ### Step 2b: swing and putting depth
 - [x] Timed second tap for accuracy: early hooks, late slices (tune the window and curve in play)
 - [x] More clubs: fairway wood, 5, 7 and 9 iron, sand wedge
-- [ ] Slope grid on the green
+- [x] Slope grid on the green (putter, G to toggle)
 
 ### Step 2c: ocean course and conditions
 - [ ] Ocean cliff course (inspired by Pebble Beach): sea, cliffs, carries over water

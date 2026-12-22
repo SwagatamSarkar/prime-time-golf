@@ -6,6 +6,7 @@ import { forkRng } from '@prime-time/engine/core/rng.js';
 import { TREE_KINDS } from './themes.js';
 import { blocksView } from './sightline.js';
 import { addDetail } from './surface.js';
+import { arrows } from './slopegrid.js';
 
 const PX = 3; // texture pixels per metre
 
@@ -186,12 +187,30 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   pin.add(pole, flag); group.add(pin);
   for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.18, z); group.add(mk); }
   const trees = buildTrees(hole); group.add(trees);
+  const slope = buildSlopeGrid(hole); group.add(slope);
   return {
-    group, flag, canvas, clearView: trees.userData.clearView,
+    group, flag, canvas, slope, clearView: trees.userData.clearView,
     /** Slide the ripples; call every frame with the time in ms. */
     update(now) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose(); m.dispose(); } }); },
   };
+}
+
+/** The slope grid on the green: flat arrows pointing downhill, as one instanced mesh. Hidden until asked for. */
+export function buildSlopeGrid(hole) {
+  const list = arrows(hole), shape = new THREE.Shape();
+  // an arrow pointing along +y in shape space: a tail and a head; laid flat it points along +z
+  shape.moveTo(-0.09, 0); shape.lineTo(0.09, 0); shape.lineTo(0.09, 0.55); shape.lineTo(0.3, 0.55); shape.lineTo(0, 1); shape.lineTo(-0.3, 0.55); shape.lineTo(-0.09, 0.55); shape.closePath();
+  const geo = new THREE.ShapeGeometry(shape); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -0.5);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }), Math.max(1, list.length));
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), cool = new THREE.Color(0xdff6ff), warm = new THREE.Color(0xff8a3c);
+  list.forEach((a, i) => {
+    q.setFromAxisAngle(up, Math.atan2(a.dx, a.dz));
+    m.compose(new THREE.Vector3(a.x, hole.height(a.x, a.z) + 0.14, a.z), q, new THREE.Vector3(1, 1, a.len));
+    mesh.setMatrixAt(i, m); mesh.setColorAt(i, col.copy(cool).lerp(warm, a.steep));
+  });
+  mesh.count = list.length; mesh.renderOrder = 2; mesh.visible = false; mesh.frustumCulled = false;
+  return mesh;
 }
 
 /** Sky dome with a gradient, a sun, and soft clouds. Returns { group, update(t) }. */
