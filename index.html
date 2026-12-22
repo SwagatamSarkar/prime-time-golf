@@ -44,10 +44,10 @@
     .panel .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
     table{border-collapse:collapse;font-variant-numeric:tabular-nums}
     td,th{padding:4px 10px;border-bottom:1px solid #fff2}
-    #mini{top:92px;right:14px;width:170px;height:200px;border-radius:10px;background:#0006;border:1px solid #fff3}
+    #mini{top:104px;right:14px;width:170px;height:200px;border-radius:10px;background:#0006;border:1px solid #fff3}
     #mark{position:absolute;top:-3px;width:4px;height:20px;background:#f6d84e;border-radius:2px;box-shadow:0 0 4px #000}
     #caddieBtn{position:fixed;left:14px;bottom:16px}
-    #helpBtn{position:fixed;left:76px;bottom:62px;font-size:12px;padding:6px 11px;background:#0a1a12cc}
+    #helpBtn{position:fixed;left:82px;bottom:62px;font-size:13px;padding:9px 13px;min-height:36px;background:#0a1a12cc}
     #help,#tut{z-index:20;background:#08140ef0}
     #help table,#tut table{min-width:min(520px,92vw);text-align:left}
     #help td:first-child{white-space:nowrap;font-weight:700;color:#f6d84e}
@@ -57,12 +57,14 @@
     .set{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
     .set input[type=range]{width:160px}
     body.reduce-motion .sp-l,body.reduce-motion .sp-line i,body.reduce-motion .sp-tag{transition:none;animation-duration:.01s;animation-delay:0s}
-    #quitBtn{position:fixed;left:14px;bottom:62px;font-size:12px;padding:6px 11px;background:#0a1a12cc}
+    #quitBtn{position:fixed;left:14px;bottom:62px;font-size:13px;padding:9px 13px;min-height:36px;background:#0a1a12cc}
+    #quitBtn.on{background:#f6d84e;color:#3a2c00} /* "Quit round?": the id rule above keeps a dark background, so .on needs its own readable colours */
     button:disabled,button.dim{opacity:.4;cursor:default}
     #swing.idle{opacity:.55;background:#ffffff33;color:#fff}
     #dist small{opacity:.85}
     #courses{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
     #menu{touch-action:pan-y}
+    #menu .scr-setup > .row:last-child{position:sticky;bottom:0;z-index:2;padding:10px 0 4px;width:100%;background:linear-gradient(#08140e00,#08140ef0 45%)}
     #menu{background:linear-gradient(#06100acc,#06100a55 38%,#06100a55 62%,#06100acc);gap:14px}
     #menu h1{font-size:46px;letter-spacing:.5px;text-shadow:0 2px 12px #000a;margin:0}
     #menu .tag{opacity:.9;text-shadow:0 1px 6px #000a;margin-top:-8px}
@@ -133,15 +135,39 @@
       #info .ht small{display:none}
       #info .st{min-width:46px;font-size:17px}
       #intro b{font-size:32px}
-      #bar{bottom:136px}
-      #tapbar{bottom:158px}
-      #clubs{bottom:82px;gap:4px;white-space:nowrap}
+      #bar{bottom:150px}
+      #tapbar{bottom:172px}
+      #info{transform:scale(.9);transform-origin:left top}
+      #wind{right:8px}
+      #clubs{bottom:96px;gap:4px;white-space:nowrap}
       #clubs .full{display:none}
       #clubs .short{display:inline}
       #clubs button{padding:9px 9px;min-width:38px}
       #caddieBtn,#swing{bottom:12px}
       #quitBtn{bottom:54px}
       #helpBtn{bottom:54px}
+    }
+    /* short landscape phones (844x390, 932x430, 667x375): the club row sits between the caddie and swing buttons, the bar and map clear the side controls */
+    @media (max-height:480px) and (orientation:landscape){
+      #menu h1{font-size:30px}
+      #menu{gap:8px;padding:12px}
+      button.course{width:min(270px,44vw);padding:6px 10px 6px 6px}
+      button.course img{width:38px;height:58px}
+      button.course small:last-child{display:none}
+      #mini{top:104px;width:120px;height:141px}
+      #dist{top:96px;max-width:calc(100vw - 180px)}
+      #bar{bottom:58px;width:min(360px,calc(100vw - 330px))}
+      #tapbar{bottom:80px;width:min(360px,calc(100vw - 330px))}
+      #clubs{left:104px;right:166px;bottom:8px;transform:none;justify-content:center;gap:4px}
+      #clubs .full{display:none}
+      #clubs .short{display:inline}
+      #clubs button{padding:8px 7px;min-width:36px;min-height:36px}
+      #caddieBtn{left:8px;bottom:8px;min-height:36px;padding:8px 10px;font-size:12px}
+      #swing{right:8px;bottom:8px;width:148px;padding:13px 0}
+      #quitBtn{left:8px;bottom:54px}
+      #helpBtn{left:72px;bottom:54px}
+      #intro{bottom:30%}
+      #intro b{font-size:30px}
     }
   </style>
 </head>

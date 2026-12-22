@@ -1,6 +1,6 @@
 // Distant scenery beyond the course: mountains, headlands, a lighthouse, islands, hills with a barn, mesas, a clubhouse, a glass skyline, an old town with spires and a castle.
 // Code-drawn low-poly shapes in a ring around the player, far beyond the fog, tinted toward the fog colour so they read as
-// distant. The group follows the camera (like the sky) so it never gets closer. View only.
+// distant. Lambert-lit (fog off) like cricket's scenery, so walls and roofs shade with the sun instead of reading as flat silhouettes. The group follows the camera (like the sky) so it never gets closer. View only.
 import * as THREE from 'three';
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -14,7 +14,7 @@ export function buildBackdrop(theme) {
   const kind = theme.backdrop || 'hills', rnd = rng(hashStr(theme.id) + 11), group = new THREE.Group(), tints = [];
   const base = new THREE.Color(theme.palette.outer);
   const add = (geo, color, x, y, z, depth, sx = 1, sy = 1, sz = 1, ry = 0) => {
-    const mat = new THREE.MeshBasicMaterial({ color, fog: false }), m = new THREE.Mesh(geo, mat);
+    const mat = new THREE.MeshLambertMaterial({ color, fog: false }), m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.y = ry; m.frustumCulled = false; group.add(m); tints.push({ mat, c: new THREE.Color(color), depth }); return m;
   };
   const ring = (n, f) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + (rnd() - 0.5) * (Math.PI * 2 / n) * 0.8; f(a, i); } };
@@ -47,13 +47,13 @@ export function buildBackdrop(theme) {
     const a = FWD + (rnd() - 0.5) * 1.4; clubhouse(a, 760, 1);
     ring(26, (aa) => { if (Math.abs(((aa - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > 2.9) return; const [tx, tz] = at(aa, 700 + rnd() * 120), h = 28 + rnd() * 18; add(cone(7), 0x1f4a2c, tx, h / 2 - 5, tz, 0.3, 9, h, 9, 0); });
   } else if (kind === 'skyline') { // a US downtown: glass towers of every height along one side, a needle tower, a stadium, low sprawl around
-    const a0 = FWD + (rnd() - 0.5) * 1.4, glass = [0x6f86a0, 0x5f7a96, 0x8aa0b4, 0x4f6a86, 0x7d96ac];
+    const a0 = FWD + (rnd() - 0.5) * 1.4, glass = [0x8aa2bd, 0x7a96b4, 0xa2b6c8, 0x6a86a4, 0x94acc2];
     const arc = (n, span, f) => { for (let i = 0; i < n; i++) f(a0 + (i / (n - 1) - 0.5) * span + (rnd() - 0.5) * (span / n) * 0.7, i); };
     arc(64, 3.6, (a, i) => { const [x, z] = at(a, 950 + rnd() * 260), w = 28 + rnd() * 40, h = 70 + rnd() * 150 * (1 - Math.abs(a - a0) / 2.4 + 0.3), c = glass[i % glass.length], face = -a + Math.PI / 2;
       add(box(), c, x, h / 2 - 10, z, 0.5, w, h, w * 0.8, face);
       if (i % 3 === 0) add(box(), c, x, h - 10 + 14, z, 0.5, w * 0.55, 28, w * 0.45, face); // a stepped crown
       if (i % 5 === 2) add(cyl(10), c, x, h / 2 - 10, z, 0.5, w * 0.6, h * 1.15, w * 0.6, 0); }); // a round tower
-    { const [x, z] = at(a0 + 0.08, 1000); add(box(), 0x5f7a96, x, 150, z, 0.5, 44, 320, 44, a0); add(cone(4), 0xb9c4cf, x, 320 + 40, z, 0.5, 8, 90, 8, a0); } // the tallest tower with a spire
+    { const [x, z] = at(a0 + 0.08, 1000); add(box(), 0x7a96b4, x, 150, z, 0.5, 44, 320, 44, a0); add(cone(4), 0xb9c4cf, x, 320 + 40, z, 0.5, 8, 90, 8, a0); } // the tallest tower with a spire
     { const [x, z] = at(a0 - 0.75, 830); add(cyl(18), 0x9aa2aa, x, 14, z, 0.35, 120, 38, 120, 0); add(cyl(18), 0x3f6a46, x, 34, z, 0.35, 96, 4, 96, 0); } // a stadium bowl
     ring(22, (a) => { const [x, z] = at(a, 820 + rnd() * 300), h = 14 + rnd() * 22, w = 40 + rnd() * 60; add(box(), [0xb6aea2, 0xa4a8ae, 0xc2b8a4][Math.floor(rnd() * 3)], x, h / 2 - 8, z, 0.35, w, h, w * 0.8, rnd() * 3); });
   } else if (kind === 'oldtown') { // a European old town: crowded pitched roofs, a twin-towered church, a clock tower, a castle on a hill

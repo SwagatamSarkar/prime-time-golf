@@ -1,10 +1,19 @@
 # Changelog
 
+## 0.18.0: phone layout pass, lit backdrops, Menu button fix (engine v0.10.0)
+- Phone layout (`index.html`): a compact layout for short landscape screens (`max-height: 480px`): the club row (short names) sits between the Caddie and swing buttons, the power and timing bars and the minimap clear the side controls, Menu and Help are thumb-sized (36 px tall) and the minimap sits below the wind readout. Portrait: the info bar is slightly smaller, the club row sits above Menu and Help. On the setup screen the Tee off and Back buttons stay at the bottom while the course list scrolls.
+- `tools/mobile.cjs` now counts only real problems (menu panels scroll, so only sideways overflow counts there; the setup actions must show without scrolling). Last run, 844x390, 932x430, 667x375 and 390x844: no overlaps, no small targets, no errors. It checks boxes, not feel.
+- Backdrops are lit (Lambert, fog off) like cricket's scenery, with a small emissive lift, so towers, roofs, mountains and mesas shade with the sun instead of reading as flat pale silhouettes. Skyline glass colours lightened to suit.
+- Fixed: the Menu button turned dark text on a dark background after the first click ("Quit round?"). It is now dark text on yellow.
+- The home screen flies over Kingsbridge Old Town (not Sea Cliffs) and the splash over Palm Cove, so the README's first two screenshots differ; both retaken.
+- **Not verified:** any of this on a real phone (touch, notches and safe-area insets, frame rate); landscape-short layout with a tutorial card or the season screens open; the lit backdrops on every course and weather; the old town and skyline play balance and look on a real GPU.
+- **Not done in step 6:** colour-blind cues, units in yards, left-handed golfer, frame-rate-based auto quality, the tool that replays a pasted bug report, and a real-phone test.
+
 ## 0.17.0: two city courses, backdrops ahead, less haze, phone-pass tool (engine v0.10.0)
 - Two city courses, taking the count to ten: Liberty Heights (US downtown park: wide avenues, reservoir lakes, a glass skyline with a needle tower and a stadium) and Kingsbridge Old Town (European: narrower and hedged, a canal, crowded pitched roofs, a twin-towered church, a clock tower and a castle on a hill). Two new themes (`metro`, `oldtown`) and two new backdrops (`skyline`, `oldtown`). Every hole passes the validator, each course is par 23. The daily round and the season are unchanged.
 - Backdrop landmarks (lighthouse, clubhouse, barn, volcanoes, the two new towns) now stand ahead of the golfer, where the camera looks (every hole runs toward +z), instead of at a random angle that was often behind you.
 - Less haze: far scenery is tinted less toward the fog colour on clear days (more in mist and rain), and the fog starts further out (near x1.15, far x1.45). Look only.
-- The splash flies over Palm Cove and the home screen over Sea Cliffs, so the two no longer show the same course; the splash overlay is lighter. Setup and challenges still follow the chosen course. README screenshots retaken. The home tagline said "Four courses"; it now says ten.
+- The splash flies over Palm Cove and the home screen over Kingsbridge Old Town, so the two no longer show the same course; the splash overlay is lighter. Setup and challenges still follow the chosen course. README screenshots retaken. The home tagline said "Four courses"; it now says ten.
 - Phone pass begun: `tools/mobile.cjs` (touch phone at 844x390, 932x430, 667x375 and 390x844; walks the menus, starts a round, checks panels and in-play controls are on screen and do not overlap, and tap-target size). First run found 98 problems, most of them control overlaps and small buttons in landscape on the smallest phone and clipped menus in portrait; not yet fixed. Fixed so far: `viewport-fit=cover`, `overscroll-behavior: none`, canvas `touch-action: none`, menu `touch-action: pan-y`.
 
 ## 0.16.0: step 6 begins (confidence), four new courses, landing effects, weather, lighting, backdrops (engine v0.10.0)

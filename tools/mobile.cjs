@@ -24,12 +24,12 @@ async function run(browser, sz) {
   await page.addInitScript(() => localStorage.setItem('golf-settings', '{"tut":true}'));
   const shot = (n) => page.screenshot({ path: path.join(OUT, `${sz.name}-${n}.png`) });
   // is a box (by selector) fully on screen; `.scr` panels may scroll on purpose
-  const fits = async (label, sels) => {
-    const bad = await page.evaluate((ss) => ss.flatMap((s) => [...document.querySelectorAll(s)]).filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map((e) => {
+  const fits = async (label, sels, { vertical = false } = {}) => { // menu panels scroll, so only sideways overflow counts unless `vertical`
+    const bad = await page.evaluate(([ss, v]) => ss.flatMap((s) => [...document.querySelectorAll(s)]).filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map((e) => {
       const r = e.getBoundingClientRect(); if (!r.width) return null;
-      const scrolls = e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY);
-      return (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) && !scrolls ? `${e.id || e.className} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}` : null;
-    }).filter(Boolean), sels);
+      const side = r.left < -1 || r.right > innerWidth + 1, vert = v && (r.top < -1 || r.bottom > innerHeight + 1);
+      return side || vert ? `${e.id || e.className} ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}` : null;
+    }).filter(Boolean), [sels, vertical]);
     for (const b of bad) note(`${label}: ${b} is outside ${sz.width}x${sz.height}`);
   };
   // the in-play controls: visible ones must be on screen and must not overlap each other
@@ -71,7 +71,7 @@ async function run(browser, sz) {
     await click(back);
   }
   // setup, then a round
-  await click('#play'); await shot('menu-setup'); await fits('menu setup', ['#courses > *', '#start']);
+  await click('#play'); await shot('menu-setup'); await fits('menu setup', ['#courses > *']); await fits('menu setup', ['#start', '#setupBack'], { vertical: true }); // the actions must show without scrolling
   await click('#courses button >> nth=0'); await click('#start'); await page.waitForTimeout(2500);
   await shot('play-intro'); await overlaps('intro');
   await page.touchscreen.tap(sz.width / 2, sz.height / 2); await page.waitForTimeout(1500); // skip the flyover

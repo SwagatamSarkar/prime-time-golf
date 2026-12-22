@@ -1,4 +1,4 @@
-# Prime Time Golf v0.17.0
+# Prime Time Golf v0.18.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -9,7 +9,7 @@
 | | |
 | --- | --- |
 | ![Home screen](docs/screenshots/menu.jpg) | ![Aiming a drive on Meridian Links](docs/screenshots/aim.jpg) |
-| Home screen, over a flight above Sea Cliffs: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
+| Home screen, over a flight above Kingsbridge Old Town: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
 
 ## Highlights
 
