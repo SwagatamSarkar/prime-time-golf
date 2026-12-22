@@ -14,10 +14,22 @@ Each step ends with a hand play test. Start the next step only after it.
 - [x] "carry NaN" fixed; shot hint moved off the ball; phone layout
 - [ ] Play test on a phone, then publish
 
-### Step 2: landscape and ocean course
+### Step 2: visuals
+- [x] Trees in front of the ball drop their foliage
 - [ ] Real sun shadows (golfer, flag, trees), off on the low tier
-- [ ] Richer grass and water, varied trees, distant backdrop
+- [ ] Ground: textured grass, mowing patterns, defined bunkers, moving water
+- [ ] Varied trees and bushes, distant backdrop, sky and light by time of day
+- [ ] Better golfer shading and club, smoother camera
+
+### Step 2b: swing and putting depth
+- [ ] Timed second tap for accuracy: early hooks, late slices
+- [ ] More clubs: fairway wood, two or three irons, sand wedge
+- [ ] Slope grid on the green
+
+### Step 2c: ocean course and conditions
 - [ ] Ocean cliff course (inspired by Pebble Beach): sea, cliffs, carries over water
+- [ ] Morning, sunset, rain and wind variations
+- [ ] 18-hole rounds mixed from three courses
 
 ### Step 3: splash, menu, broadcast
 - [ ] Splash screen with a course flyover
@@ -31,7 +43,9 @@ Each step ends with a hand play test. Start the next step only after it.
 ### Step 4: Majors season
 - [ ] Augusta-style course (reworked from Cedar Ridge)
 - [ ] Four tournaments against computer rivals, with a leaderboard and saved progress. The fourth course is this one, alongside links, ocean and parkland
-- [ ] Harder setting: gusting wind, faster greens
+- [ ] Easy and Pro settings: gusting wind, faster greens
+- [ ] Shot shape and spin
+- [ ] Mountain valley course
 - [ ] Share the season and standings code with tennis's tour through the engine
 
 ### Step 5: challenges and records
@@ -41,7 +55,7 @@ Each step ends with a hand play test. Start the next step only after it.
 - [ ] Daily round streak and a result to share
 
 ## Later, not scheduled
-Caddie figure, golf glove, mountain course (Banff style), sandbelt course (Royal Melbourne style).
+Caddie figure, golf glove, walking between shots, sandbelt course (Royal Melbourne style), island-green stadium course.
 
 ## Rules
 - Courses are inspired by real venues: fictional names, own hole layouts, no logos.

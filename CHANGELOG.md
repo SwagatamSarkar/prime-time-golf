@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+- Trees between the camera and the ball drop their foliage and keep their trunks (`src/sightline.js`).
+- Roadmap: visuals first, then swing depth.
+- **Not verified:** how the change looks on a device.
+
+## Unreleased
+- Trees between the camera and the ball drop their foliage and keep their trunks (`src/sightline.js`).
+- Roadmap: visuals first, then swing depth.
+- **Not verified:** how the change looks on a device.
+
 ## 0.9.0: a golfer
 - A golfer on the engine's figure rig (`src/golfer.js`, needs engine 0.10.0): address, backswing that follows the power bar, downswing, follow-through, and a reaction when the hole is finished. The ball is now struck 0.22 s after release, at impact; the sim is unchanged.
 - Fixed: the shot hint read "carry NaN".

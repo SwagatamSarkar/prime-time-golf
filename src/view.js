@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { forkRng } from '@prime-time/engine/core/rng.js';
 import { TREE_KINDS } from './themes.js';
+import { blocksView } from './sightline.js';
 
 const PX = 3; // texture pixels per metre
 
@@ -104,21 +105,24 @@ function parts(kind) {
 }
 
 function buildTrees(hole) {
-  const group = new THREE.Group(), by = {};
+  const group = new THREE.Group(), by = {}, crowns = [];
   for (const t of hole.trees) (by[t.kind] = by[t.kind] || []).push(t);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
   for (const [kind, list] of Object.entries(by)) {
     for (const part of parts(kind)) {
       const [geo, mat, ly, sc, off] = part, mesh = new THREE.InstancedMesh(geo, mat.clone(), list.length);
+      const full = [];
       list.forEach((t, i) => {
         const k = TREE_KINDS[kind], s = sc(t.r, t.h), spin = (i * 2.399) % 6.28, tilt = kind === 'palm' ? 0.12 * Math.sin(i * 1.7) : 0;
         e.set(tilt, spin, tilt * 0.5); q.setFromEuler(e);
         const ox = off ? off[0] * t.r : 0, oz = off ? off[2] * t.r : 0;
         m.compose(new THREE.Vector3(t.x + ox, t.y + ly * t.h, t.z + oz), q, new THREE.Vector3(s[0], s[1], s[2]));
-        mesh.setMatrixAt(i, m);
+        mesh.setMatrixAt(i, m); full.push(m.clone());
         if (kind !== 'rock' && kind !== 'palm' && mat.color.getHex() !== 0x5a3b22) mesh.setColorAt(i, col.setHex(mat.color.getHex()).offsetHSL((((i * 37) % 11) - 5) * 0.004, 0, (((i * 53) % 9) - 4) * 0.012));
         void k;
       });
+      // trunks stay, so a tree you have to play round can still be seen
+      if (mat.color.getHex() !== 0x5a3b22) crowns.push({ mesh, list, full });
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       group.add(mesh);
     }
@@ -127,6 +131,18 @@ function buildTrees(hole) {
   const shadows = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }), Math.max(1, hole.trees.length));
   hole.trees.forEach((t, i) => { e.set(-Math.PI / 2, 0, 0); q.setFromEuler(e); const r = Math.max(0.8, t.r * 0.95); m.compose(new THREE.Vector3(t.x + 1.5, t.y + 0.06, t.z - 1), q, new THREE.Vector3(r, r, 1)); shadows.setMatrixAt(i, m); });
   shadows.count = hole.trees.length; shadows.instanceMatrix.needsUpdate = true; group.add(shadows);
+  const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+  /** Drop the foliage of trees between the camera and what it is looking at; call with no arguments to show all. */
+  group.userData.clearView = (from, to) => {
+    for (const { mesh, list, full } of crowns) {
+      let changed = false;
+      list.forEach((t, i) => {
+        const hide = !!from && blocksView(t, from, to), was = !!full[i].hidden;
+        if (hide !== was) { full[i].hidden = hide; mesh.setMatrixAt(i, hide ? gone : full[i]); changed = true; }
+      });
+      if (changed) mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
   return group;
 }
 
@@ -144,9 +160,9 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xe8453c, side: THREE.DoubleSide }));
   pin.add(pole, flag); group.add(pin);
   for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.18, z); group.add(mk); }
-  group.add(buildTrees(hole));
+  const trees = buildTrees(hole); group.add(trees);
   return {
-    group, flag, canvas,
+    group, flag, canvas, clearView: trees.userData.clearView,
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose(); m.dispose(); } }); },
   };
 }

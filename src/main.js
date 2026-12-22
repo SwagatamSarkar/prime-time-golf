@@ -274,6 +274,8 @@ function render(now) {
     }
     const floor = gy(camPos.x, camPos.z) + 1.2; if (camPos.y < floor) camPos.y = floor;
     camera.position.copy(camPos); camera.lookAt(camLook);
+    // keep the golfer, the ball and the next stretch of the line in sight
+    if (holeView) holeView.clearView(camPos, { x: b.x + Math.sin(aim) * (aiming ? 25 : 0), z: b.z + Math.cos(aim) * (aiming ? 25 : 0) });
     if (holeView) holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3;
     if (now - miniT > 100) { miniT = now; drawMini(); }
   } else { camera.position.set(0, 14, -30); camera.lookAt(0, 2, 60); }
