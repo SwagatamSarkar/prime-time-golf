@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.0: splash, home screen, records (step 5 begins; engine v0.10.0)
+- Splash screen like cricket's: the title builds letter by letter over the course flyover, a line and tagline draw in, a bar fills, then "Press any key or click" (or "Tap to start" on touch) opens the menu. The game version shows at the bottom (`__APP_VERSION__`, read from `package.json` in `vite.config.js`). Reduced-motion users get no animation.
+- The menu is now two screens: a home screen (New round, Daily round, Majors season, difficulty, timed tap, camera, how to play) and a course picker with a Tee off button. Returning from a round or tournament lands on home. A shared link still starts straight from the New round button.
+- README rewritten in the shape of cricket's (screenshots, highlights, modes, courses, controls, run from source, code map, docs, not yet checked).
+- Records, first part of step 5: longest drive (driver shots, metres from where it was hit to where it rests) and holes in one, saved as `golf-records-v1`, shown on the home screen and the round card, with a "new best" mark on the card.
+- **Not verified:** the splash and menus on a real phone and in portrait; reduced-motion; the records beyond one scripted drive (a hole in one has not been triggered, and the drive counts roll after a bounce, by design); the bar is a timed intro, not a real load meter.
+- **Not done in step 5:** closest to the pin, putting contest, personal best per hole, unlocks, daily streak, shareable result.
+
 ## 0.13.0: Majors season (step 4; engine v0.10.0)
 - Majors season: four tournaments (Links Open, Parkland Classic, Desert Invitational, Magnolia Championship), one per course, against seven computer rivals (`src/season.js`). You play your six holes; the rivals' rounds are settled from their skill, seeded so a season always plays out the same way and the rivals face the same wind as you. A leaderboard ranks all eight (ties share places and points), finishing places pay points (100 down to 10), and the points add up in season standings. Progress is saved (`golf-season-v1`), and a season can be moved to another device as a save code (`golfseason.…`, using the engine's `savecode`; "Copy save code" and "Load a code" on the season screen). Only your strokes are saved; the rest is replayed from the seed on load, so a forged code cannot invent results.
 - Difficulty: Easy, Standard (the original game) and Pro, chosen on the menu and used by new rounds and the season. Easy has gentler wind and a wider sweet spot on the tap bar; Pro has stronger, gusting wind, faster greens and a narrower sweet spot. Share links carry a non-standard difficulty. Daily rounds are always Standard.

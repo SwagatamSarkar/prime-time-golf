@@ -1,6 +1,6 @@
 # Prime Time Golf roadmap
 
-Updated Dec 21, 2026. Golf goes through release 2 before tennis. This replaces the Golf section and the game order in `Prime Time finer output plan.md`; the engine and camera rules there still apply.
+Updated Dec 22, 2026. Golf goes through release 2 before tennis. This replaces the Golf section and the game order in `Prime Time finer output plan.md`; the engine and camera rules there still apply.
 
 Order of games: golf, then tennis, then a small soccer (5v5) prototype. Baseball is parked apart from obvious bugs.
 
@@ -51,9 +51,10 @@ Each step ends with a hand play test. Start the next step only after it.
 - [ ] Mountain valley course
 - [ ] Share the season and standings code with tennis's tour through the engine
 
-### Step 5: challenges and records
+### Step 5: challenges and records (started in v0.14.0: longest drive and holes in one, plus a cricket-style splash and two-screen menu)
 - [ ] Closest to the pin, longest drive, putting contest
-- [ ] Personal bests per course, longest drive, holes-in-one
+- [x] Longest drive and holes-in-one (saved, shown on home and the round card); best round per course already existed
+- [ ] Personal bests per hole
 - [ ] Unlocks: courses, outfits, tracer colours
 - [ ] Daily round streak and a result to share
 

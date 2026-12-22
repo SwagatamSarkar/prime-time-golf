@@ -1,30 +1,91 @@
-# Prime Time Golf
+# Prime Time Golf v0.14.0
 
-Three courses of six holes, with real terrain, trees, water, wind and a caddie. Built on `@prime-time/engine`; no image or model files, everything is drawn in code.
+**Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
-Run it from the repo root: `npm run dev
+**Golf in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four courses, wind, water and hills, a caddie, and a Majors season against computer rivals. Nothing to install, no account, nothing sent anywhere.
 
-## Courses
+![Splash: the title builds over a flight above the course](docs/screenshots/splash.jpg)
+
+| | |
+| --- | --- |
+| ![Home screen](docs/screenshots/menu.jpg) | ![Aiming a drive on Meridian Links](docs/screenshots/aim.jpg) |
+| Home screen: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
+
+## Highlights
+
+### Play
+- **A full bag:** driver, fairway wood, 5, 7 and 9 iron, wedge, sand wedge and putter, each with its own distance and curve.
+- **Hold, release, then time it:** hold to charge the power, release to set it, and tap again as the marker crosses the green middle. Early hooks, late slices (switch it off on the home screen). Putts are not timed.
+- **Putting slope grid** on the green (G), and a **caddie** (C) who picks the club, aim and power.
+- **Wind and terrain:** drag, gusts, slopes, bunkers, water, trees and out of bounds, all in a deterministic sim.
+
+### Modes
+- **New round:** pick a course, six holes.
+- **Daily round:** the same for everyone on a given day.
+- **Share links:** copy a link that opens the same course and seed.
+- **Majors season:** four tournaments (Links Open, Parkland Classic, Desert Invitational, Magnolia Championship) against seven rivals, with leaderboards, season standings, saved progress and a save code to move a season to another device.
+- **Easy, Standard and Pro** difficulty (wind, green speed, size of the tap sweet spot).
+
+### Courses
 | Course | Setting | Wind | Par |
 |---|---|---|---|
 | Meridian Links | links: dunes, pot bunkers, a creek | strong | 23 |
 | Cedar Ridge | parkland: oaks and pines, lakes, an island green | light | 23 |
 | Mesa Verde | desert: cacti, rock, big drops, an oasis carry | medium | 23 |
+| Magnolia National | championship parkland: pines, azaleas, white sand | medium | 23 |
+
+### Presentation
+- **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
+- **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
+- **Hole intro, score bug, ball tracer,** photographed skies, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
+
+### Made from code
+- The golfer, clubs, courses and sound are drawn or synthesised in code. The only third-party files are CC0 skies and ground textures, listed in `public/assets/CREDITS.md`.
+- Every round is seeded and replays exactly.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Space (hold, release, tap) | Charge, set power, time the swing |
+| Left / Right, or drag | Aim |
+| Up / Down, Q / E, mouse wheel | Choose a club |
+| C | Ask the caddie |
+| V | Camera: Broadcast or Classic |
+| G | Putting slope grid |
+| Enter / Space | Next hole, after holing out |
+| Esc | Cancel a swing in progress |
+| Any tap or key | Skip the hole intro, or open the home screen from the splash |
+
+**On a phone:** drag to aim, pick a club on the buttons, and use the Hold to swing button.
+
+## Run it from source
+You only need this to work on the code. Install the engine from git, then run:
+```
+npm install --allow-git=all
+npm run dev
+npm test
+npm run build
+```
 
 ## Code map (`src/`)
-- `geom.js`: paths, ribbons, blobs, polygons.
-- `terrain.js`: the height function (fall, rolling hills, mounds, bunker bowls, lakes, green tilt).
-- `design.js`: turns a short hole spec into shapes, a surface grid, trees and a validator.
-- `themes.js`, `courses.js`: looks, tree kinds, wind, and the 18 hole specs. To add a hole, add a spec; the validator tells you if slopes or surfaces are off.
-- `sim.js`: pure, tested physics and rules (flight with drag and wind, slope rolling, trees, scoring, predicted shots, the caddie).
-- `view.js`: 3D terrain mesh, painted ground texture, trees, water, sky.
-- `main.js`, `index.html`: input, HUD, minimap, menu. `shareplay.js`: seeds, daily round, share links (they carry the course).
-- `test/figuresize.test.js` prints how tall a golfer appears (px at 1080p, 16:9 and portrait) for each camera framing against cricket's Broadcast figure (110 to 130 px). Report only until the cap is set; needs engine 0.9.0.
+- `geom.js`: paths, ribbons, blobs, polygons. `terrain.js`: the height function.
+- `design.js`, `themes.js`, `courses.js`: a short hole spec becomes shapes, a surface grid, trees and a validator. To add a hole, add a spec.
+- `sim.js`: pure, tested physics and rules (flight, wind and gusts, slope rolling, trees, scoring, the caddie). `season.js`: the Majors season.
+- `view.js`, `surface.js`, `skyimage.js`, `skybox.js`: the 3D terrain, painted ground, trees, water and sky.
+- `flyover.js`, `broadcast.js`: cameras. `golfer.js`: the golfer and clubs.
+- `main.js`, `index.html`: input, HUD, minimap, splash and menus. `shareplay.js`: seeds, daily round, share links.
 
 The sim is deterministic: the same seed and the same shots give the same round.
 
-## Not yet checked
-The 3D look and the feel of the controls have not been verified in a real browser.
+## Docs
+- `docs/Golf roadmap.md`: the steps and what is done.
+- `docs/Prime Time finer output plan.md`: engine and camera rules shared with the other games.
+- `CHANGELOG.md`: version history, newest first. `CLAUDE.md`: working rules. `DEPLOY.md`: publishing.
+- `public/assets/CREDITS.md`: every third-party asset and its licence.
 
-## Repo
-This game lives in its own repo and uses the shared engine, pinned to a tagged release in `package.json` (`@prime-time/engine`, repo [prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). Live site: https://swagatamsarkar.github.io/prime-time-golf/. See `DEPLOY.md`, and `docs/` for the work plan. History before 0.8.0 is in the monorepo changelog copied below.
+## Not yet checked
+A real phone (touch, frame rate, download size of about 4 MB of skies and textures), the feel of the timing window and club gaps, and how strong the rivals are.
+
+## Repo and licence
+Uses the shared engine, pinned to a tagged release in `package.json` ([prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). The build is published to GitHub Pages from `main`. Licence: [all rights reserved](LICENSE); you may play the published game.

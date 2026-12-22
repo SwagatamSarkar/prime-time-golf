@@ -116,6 +116,7 @@ function loadHole(i, withIntro = true) {
 }
 
 function startRound(kind) {
+  driveNote = '';
   preview = null;
   session = kind; course = courseById(kind.course || menuCourse); session.course = course.id;
   round = S.newRound(course, kind.seed, kind.diff || 'standard');
@@ -179,14 +180,26 @@ function showCard() {
   const link = location.origin + location.pathname + linkFor({ seed: session.seed, build: BUILD, course: course.id, diff: round.diff });
   $('card').style.display = 'flex';
   $('card').innerHTML = `<h1>${S.toParText(t.toPar)} · ${t.strokes} strokes</h1><div class="hint">${esc(course.name)}</div><table><tr><th>#</th><th>Hole</th><th>Par</th><th>Score</th><th></th></tr>${rows}</table>
-    <div class="hint">Par ${parOf(course)} · best ${Math.min(prev || 999, t.strokes)}</div>
+    <div class="hint">Par ${parOf(course)} · best ${Math.min(prev || 999, t.strokes)}${!prev || t.strokes < prev ? ' (new best)' : ''}</div><div class="hint">${esc(driveNote)}${driveNote ? ' · ' : ''}${esc(recordsLine())}</div>
     <div class="row"><button id="again" type="button">New round</button><button id="same" type="button">Same round again</button><button id="copy" type="button">Copy round link</button><button id="tomenu" type="button">Menu</button></div>
     <div class="hint" id="cardNote"></div>`;
   $('again').onclick = () => startRound({ ...randomRound(), course: course.id, diff: session.diff });
   $('same').onclick = () => startRound({ ...session });
-  $('tomenu').onclick = () => { go('menu'); preview = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); };
+  $('tomenu').onclick = () => { go('menu'); preview = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; setScreen('home'); renderMenu(); };
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('cardNote').textContent = 'Link copied. It opens this round (same course and seed).'; } catch { $('cardNote').textContent = link; } };
 }
+// ------------------------------------------------------------ personal records (step 5, first part)
+const REC_KEY = 'golf-records-v1';
+const records = (() => { try { const r = JSON.parse(localStorage.getItem(REC_KEY) || '{}'); return { drive: Math.max(0, +r.drive || 0), aces: Math.max(0, Math.floor(+r.aces || 0)) }; } catch { return { drive: 0, aces: 0 }; } })();
+function saveRecords() { try { localStorage.setItem(REC_KEY, JSON.stringify(records)); } catch { /* storage may be off */ } }
+let driveNote = '';
+/** A driver shot that came to rest: how far it went from where it was hit. Putts, chips and penalty drops do not count. */
+function noteDrive(b) {
+  const l = round && round.last; if (!l || l.club !== 'driver') return;
+  const m = Math.round(Math.hypot(b.x - l.from[0], b.z - l.from[1]));
+  if (m > records.drive) { records.drive = m; saveRecords(); driveNote = `New longest drive: ${m} m`; toast('Longest drive', `${m} m`, 1800); }
+}
+const recordsLine = () => records.drive || records.aces ? `Records: longest drive ${records.drive} m · holes in one ${records.aces}` : '';
 // ------------------------------------------------------------ difficulty and the Majors season
 const DIFF_KEY = 'golf-diff', SEASON_KEY = 'golf-season-v1';
 let menuDiff = (() => { try { const d = localStorage.getItem(DIFF_KEY); return S.DIFFS[d] ? d : 'standard'; } catch { return 'standard'; } })();
@@ -224,7 +237,7 @@ function showSeason(note = '') {
   $('sCopy').onclick = async () => { const code = M.seasonCode(season); try { await navigator.clipboard.writeText(code); $('sNote').textContent = 'Save code copied. Paste it with "Load a code" on another device.'; } catch { $('sNote').textContent = code; } };
   $('sLoad').onclick = () => { const text = prompt('Paste your season code'); if (!text) return; const r = M.seasonFromCode(text); if (!r.ok) { $('sNote').textContent = r.error; return; } season = r.season; saveSeason(); showSeason('Season loaded.'); };
   $('sNew').onclick = () => { if (season.results.length && !done && !confirm('Start a new season? This one will be lost.')) return; season = M.newSeason({ seed: randomRound().seed, diff: menuDiff }); saveSeason(); showSeason('New season started.'); };
-  $('sMenu').onclick = () => { $('season').style.display = 'none'; go('menu'); preview = null; $('menu').style.display = 'flex'; renderMenu(); };
+  $('sMenu').onclick = () => { $('season').style.display = 'none'; go('menu'); preview = null; $('menu').style.display = 'flex'; setScreen('home'); renderMenu(); };
 }
 function showTournamentCard() {
   go('card');
@@ -237,7 +250,7 @@ function showTournamentCard() {
     <table><tr><th>Pos</th><th>Player</th><th>To par</th><th>Strokes</th><th>Pts</th></tr>${rows}</table>
     <div class="row"><button id="toSeason" type="button" class="mode primary">${M.isDone(season) ? 'Season results' : 'Standings and next tournament'}</button><button id="tomenu" type="button">Menu</button></div>`;
   $('toSeason').onclick = () => showSeason();
-  $('tomenu').onclick = () => { go('menu'); preview = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); };
+  $('tomenu').onclick = () => { go('menu'); preview = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; setScreen('home'); renderMenu(); };
 }
 $('majors').onclick = () => { sound.init(); if (!season) { season = M.newSeason({ seed: randomRound().seed, diff: menuDiff }); saveSeason(); } showSeason(); };
 
@@ -356,13 +369,16 @@ const setCam = (m) => { camMode = m; try { localStorage.setItem(CAM_KEY, m); } c
 camBtn.addEventListener('click', () => setCam(camMode === 'broadcast' ? 'classic' : 'broadcast')); showCam();
 const timedBtn = $('timedBtn'), showTimed = () => { timedBtn.textContent = `Timed tap: ${timed ? 'on' : 'off'}`; timedBtn.classList.toggle('on', timed); };
 timedBtn.addEventListener('click', () => { setTimed(!timed); showTimed(); }); showTimed();
-$('courses').addEventListener('click', (e) => { const c = e.target.closest('[data-course]'); if (c) { menuCourse = c.dataset.course; renderMenu(); } });
+$('courses').addEventListener('click', (e) => { const c = e.target.closest('[data-course]'); if (c) { menuCourse = c.dataset.course; renderMenu(); $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; } });
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => { if (skipIntro()) return; drag = { x: e.clientX, aim }; });
 addEventListener('pointermove', (e) => { if (drag && state === 'aim' && !committed()) { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
 addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { if (state === 'aim') clubStep(e.deltaY > 0 ? -1 : 1); }, { passive: true });
-$('play').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
+const setScreen = (n) => { $('menu').dataset.screen = n; if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
+$('play').onclick = () => setScreen('setup');
+$('start').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
+$('setupBack').onclick = () => setScreen('home');
 $('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % COURSES.length].id }); };
 
 // ------------------------------------------------------------ frame
@@ -391,11 +407,12 @@ function simStep() {
     else if (b.bounces > wasBounces) sound.thud(Math.min(1, 0.3 + (b.bounces < 2 ? 0.7 : 0.2)));
     if (ev === 'holed' || round.phase === 'holed') { sound.cup(); finishHole(); }
     else if (ev === 'water' || ev === 'oob') { swung = null; sound.splash(); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
-    else if (ev === 'rest') { swung = null; go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud(); }
+    else if (ev === 'rest') { noteDrive(b); swung = null; go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud(); }
   }
 }
 function finishHole() {
   go('holed'); swung = null;
+  if (round.strokes[round.hole] === 1 && !round.penalties[round.hole]) { records.aces++; saveRecords(); setTimeout(() => toast('Hole in one!', `${records.aces} in total`, 2200), 900); }
   const i = round.hole, h = S.holeOf(round), n = S.cardScore(round, i), name = S.scoreName(n, h.par), d = n - h.par;
   mood = moodFor(d);
   toast(name, `${n} stroke${n === 1 ? '' : 's'} · Space for the next hole`, 6000);
@@ -498,8 +515,20 @@ function render(now) {
 }
 document.body.classList.add('inmenu');
 const linked = roundFromLink(location.hash);
-const note = $('menuNote');
-$('menu').style.display = 'flex'; renderMenu(); applyTheme(COURSES[0].theme);
+const note = $('menuNote'); note.textContent = recordsLine();
+renderMenu(); applyTheme(COURSES[0].theme);
+// Splash: the title builds over the course flyover; the menu opens on a tap or key once the bar is full.
+{
+  const sp = $('splash'), t = $('spTitle'); $('menu').style.display = 'none'; sp.style.display = 'flex';
+  let n = 0; t.innerHTML = ['PRIME TIME', 'GOLF'].map((w, wi) => `<span class="sp-w${wi ? ' gold' : ''}">${[...w].map((ch) => `<span class="sp-l" style="transition-delay:${(n++ * 0.05).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</span>`).join('');
+  $('spVer').textContent = `v${__APP_VERSION__}`;
+  requestAnimationFrame(() => requestAnimationFrame(() => t.querySelectorAll('.sp-l').forEach((l) => l.classList.add('in'))));
+  const t0 = performance.now(); let ready = false;
+  const tick = () => { const u = Math.min(1, (performance.now() - t0) / 1800); $('spBar').style.width = `${Math.round(u * 100)}%`; if (u < 1) setTimeout(tick, 60); else { ready = true; sp.classList.add('ready'); $('spPrompt').textContent = matchMedia('(pointer:coarse)').matches ? 'Tap to start' : 'Press any key or click'; } };
+  tick();
+  const open = () => { if (!ready || sp.style.display === 'none') return; sp.style.display = 'none'; $('menu').style.display = 'flex'; setScreen('home'); sound.init(); };
+  sp.addEventListener('pointerdown', open); addEventListener('keydown', open);
+}
 if (linked) {
   const c = courseById(linked.course);
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
