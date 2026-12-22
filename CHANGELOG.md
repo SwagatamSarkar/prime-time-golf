@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0: swing depth (step 2b; engine v0.10.0)
 - A full bag: driver, fairway wood, 5, 7 and 9 iron, wedge, sand wedge and putter (`src/sim.js`). The sand wedge gets most of its power out of a bunker. The recommended club and the caddie use the whole bag. Buttons use short labels on phones.
 - The ball flights of the old clubs are unchanged; the 7 iron keeps the id `iron`.
 - Timed second tap: after you set the power a marker sweeps a bar for 1.1 s; tap as it crosses the green middle for a straight shot, early for a hook, late for a slice (`tapTiming`, `shot.timing` in `src/sim.js`; the sideways turn is in flight only). No tap counts as the latest. Putts are not timed. Menu button "Timed tap" turns it off (saved as `golf-timed`). Shots with no timing fly exactly as before; the log gets a fifth value only when a shot was timed.

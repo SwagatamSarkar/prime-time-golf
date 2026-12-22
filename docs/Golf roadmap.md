@@ -24,7 +24,7 @@ Each step ends with a hand play test. Start the next step only after it.
 - [x] Light by time of day: a round runs morning, midday, evening (warmer, lower sun, longer shadows)
 - [ ] Golfer shading beyond the shadows already cast (not started)
 
-### Step 2b: swing and putting depth
+### Step 2b: swing and putting depth (done, published as v0.11.0; tune the timing window in play)
 - [x] Timed second tap for accuracy: early hooks, late slices (tune the window and curve in play)
 - [x] More clubs: fairway wood, 5, 7 and 9 iron, sand wedge
 - [x] Slope grid on the green (putter, G to toggle)
