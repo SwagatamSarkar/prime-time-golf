@@ -104,6 +104,7 @@ jobs:
         run: mkdir -p phone-shots && node tools/mobile.cjs
         env:
           OUT: phone-shots
+          SLOW: 45000
           PLAYWRIGHT: ${{ github.workspace }}/node_modules/playwright
       - uses: actions/upload-artifact@v7
         if: failure()

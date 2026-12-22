@@ -4,7 +4,7 @@
 // It does NOT cover touch feel, real frame rate, memory or a real phone's browser chrome.
 // Needs the dev server or `npm run build && npx vite preview --port 5199`. Playwright is not a golf dependency: set PLAYWRIGHT to its folder
 // (default: the cricket repo's copy, used read-only).
-// Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT)
+// Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT, SLOW=ms a tap may wait)
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
 const path = require('path');
 const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&weather=clear&time=midday`;
@@ -14,6 +14,7 @@ const SIZES = [
   { name: 'land-667x375', width: 667, height: 375 }, { name: 'portrait-390x844', width: 390, height: 844 },
 ].filter((s) => !process.env.ONLY || (process.env.ONLY === 'portrait') === s.name.startsWith('portrait'));
 const PLAY = ['#info', '#wind', '#dist', '#mini', '#clubs', '#bar', '#tapbar', '#quitBtn', '#helpBtn', '#caddieBtn', '#swing'];
+const SLOW = Number(process.env.SLOW || 8000); // ms a tap may wait; CI's software GL is several times slower, so it sets SLOW=45000
 const problems = [];
 
 async function run(browser, sz) {
@@ -43,9 +44,9 @@ async function run(browser, sz) {
     // thumb targets: tappable controls should be at least 36 px each way
     for (const s of ['#swing', '#quitBtn', '#helpBtn', '#caddieBtn']) { const b = boxes.find((x) => x.s === s); if (b && (b.r - b.l < 36 || b.b - b.t < 30)) note(`${label}: ${s} is small (${Math.round(b.r - b.l)}x${Math.round(b.b - b.t)})`); }
   };
-  const click = async (sel) => { await page.locator(sel).first().tap({ timeout: 8000 }); await page.waitForTimeout(400); };
+  const click = async (sel) => { await page.locator(sel).first().tap({ timeout: SLOW }); await page.waitForTimeout(400); };
 
-  await page.goto(BASE);
+  await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction(() => window.__golf, null, { timeout: 120000 });
   const meta = await page.evaluate(() => document.querySelector('meta[name=viewport]').content);
   if (!/viewport-fit=cover/.test(meta)) note(`viewport meta has no viewport-fit=cover: ${meta}`);
