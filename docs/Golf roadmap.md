@@ -34,7 +34,7 @@ Each step ends with a hand play test. Start the next step only after it.
 - [ ] Morning, sunset, rain and wind variations
 - [ ] 18-hole rounds mixed from three courses
 
-### Step 3: splash, menu, broadcast
+### Step 3: splash, menu, broadcast (published as v0.12.0, except crowd stands and replays)
 - [x] Splash screen with a course flyover
 - [x] Picture cards for courses and modes
 - [x] Hole intro with yardage, ball tracer, score bug

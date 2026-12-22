@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0: splash, menu, broadcast (step 3; engine v0.10.0)
 - Splash: the menu now flies a camera over the chosen course (each of its holes in turn) behind the panel (`src/flyover.js`). Course cards have a top-down picture drawn from the hole's painted ground, and the modes are cards with a line of explanation. The how-to text folds away; the game's HUD is hidden in the menu. The menu scrolls on small screens.
 - Hole intro: each hole opens with a 4 s flight from the green back to the tee, with the hole name, par, length and wind; any tap or key skips it. The aim guide is hidden meanwhile.
 - Score bug: the top-left panel is now a broadcast-style strip (hole number, name, course, par, length, stroke, round to par).
