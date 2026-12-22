@@ -15,7 +15,7 @@ export function buildBackdrop(theme) {
   const base = new THREE.Color(theme.palette.outer);
   // What every backdrop material shares: the haze colour and how much of it sits at the foot of a shape (aerial perspective).
   const air = { uHaze: { value: new THREE.Color() }, uLowFog: { value: 0.4 } };
-  const EMIS = 0.34; // a floor of self-light: the sun is often behind the scenery, and a Lambert face turned away from it would go black
+  const EMIS = 0.22; // a floor of self-light: the sun is often behind the scenery, and a Lambert face turned away from it would go black
   const add = (geo, color, x, y, z, depth, sx = 1, sy = 1, sz = 1, ry = 0) => {
     geo.computeBoundingBox(); const y0 = geo.boundingBox.min.y, y1 = geo.boundingBox.max.y;
     const mat = new THREE.MeshLambertMaterial({ color, fog: false, flatShading: true, emissive: new THREE.Color(color).multiplyScalar(EMIS) }), m = new THREE.Mesh(geo, mat);
@@ -96,11 +96,16 @@ outgoingLight = mix(outgoingLight, uHaze, (1.0 - smoothstep(0.0, 0.42, vT)) * uL
     if (theme.id === 'autumn') { add(box(), 0xa5382c, x, 8, z, 0.3, 30, 16, 18, face); add(cone(4), 0x4a3a34, x, 20, z, 0.3, 24, 10, 17, face + Math.PI / 4); }
     else { add(box(), 0xe8e2d4, x, 9, z, 0.3, 14, 18, 14, face); add(cone(4), 0x555d66, x, 34, z, 0.3, 10, 30, 10, face + Math.PI / 4); }
   }
+  // a low belt of land and treeline just beyond the course, hiding the feet of everything behind it (cricket's stands do the same): without it the far shapes end in a hazy seam. Not for sea backdrops.
+  if (kind !== 'coast' && kind !== 'island') {
+    const belt = base.clone().lerp(new THREE.Color(theme.palette.deep), 0.55).multiplyScalar(0.82);
+    ring(34, (a) => { const [x, z] = at(a, 740 + rnd() * 90), h = 22 + rnd() * 18, r = 110 + rnd() * 90; add(sph(), belt, x, h * 0.2 - 4, z, 0.2, r, h, r * 0.7, rnd() * 3); });
+  }
   if (kind !== 'clubhouse') clubhouse(FWD + (rnd() - 0.5) * 1.4, 640 + rnd() * 120, 0.9, kind === 'mesas' ? 0x8a4a34 : kind === 'island' ? 0x2f6f7a : 0x4a5560);
   return {
     group, kind,
     /** Tint toward the fog colour: far shapes more than near ones. `amount` 0..1 (weather raises it). */
-    setFog(color, amount = 0.5) { air.uHaze.value.copy(color); air.uLowFog.value = 0.3 + 0.5 * amount; for (const t of tints) { t.mat.color.copy(t.c).lerp(color, Math.min(1, amount * 0.45 * (0.5 + t.depth * 0.5))); t.mat.emissive.copy(t.mat.color).multiplyScalar(EMIS); } },
+    setFog(color, amount = 0.5) { air.uHaze.value.copy(color); air.uLowFog.value = 0.1 + 0.3 * amount; for (const t of tints) { t.mat.color.copy(t.c).lerp(color, Math.min(1, amount * 0.22 * (0.5 + t.depth * 0.5))); t.mat.emissive.copy(t.mat.color).multiplyScalar(EMIS); } },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
   };
 }
