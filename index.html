@@ -27,6 +27,10 @@
     #bar{overflow:visible;left:50%;bottom:78px;transform:translateX(-50%);width:min(420px,80vw);height:14px;border-radius:8px;background:#0008;border:1px solid #fff4}
     #tapbar{display:none;left:50%;bottom:100px;transform:translateX(-50%);width:min(420px,80vw);height:16px;border-radius:8px;background:linear-gradient(90deg,#ef6a4c88,#f6d84e55 40%,#7be0a0cc 50%,#f6d84e55 60%,#ef6a4c88);border:1px solid #fff6;overflow:visible}
     #tapbar small{position:absolute;top:-17px;font-size:11px;opacity:.85}
+    #tapbar .edge{position:absolute;top:-3px;width:3px;height:22px;margin-left:-1px;background:#fff;border-radius:2px;box-shadow:0 0 3px #000} /* the sweet zone's edges: a cue that does not depend on colour */
+    #bar::after{content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#fffa calc(25% - 1px) 25%)} /* quarter ticks on the power bar */
+    body.cb #fill{background:linear-gradient(90deg,#2f80ed,#e9edf2,#ff9a1f)}
+    body.cb #tapmark{background:#ff9a1f;border:1px solid #fff}
     #tapmark{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 6px #000}
     #fill{height:100%;border-radius:8px;width:0;background:linear-gradient(90deg,#7be0a0,#f6d84e,#ef6a4c)}
     #dist{left:14px;top:96px;max-width:min(460px,calc(100vw - 220px));font-size:14px;background:#0007;border-radius:8px;padding:5px 9px}
@@ -178,7 +182,7 @@
   <div class="hud" id="intro"></div>
   <div class="hud" id="wind"></div>
   <div class="hud" id="dist"></div>
-  <div class="hud" id="tapbar"><small style="left:0">early: hook</small><small style="right:0">late: slice</small><div id="tapmark"></div></div>
+  <div class="hud" id="tapbar"><small style="left:0">early: hook</small><small style="right:0">late: slice</small><small id="tapmid" style="left:50%;transform:translateX(-50%)">sweet</small><i class="edge" id="edgeA"></i><i class="edge" id="edgeB"></i><div id="tapmark"></div></div>
   <div class="hud" id="bar"><div id="fill"></div><div id="mark"></div></div>
   <canvas class="hud" id="mini" width="340" height="400"></canvas>
   <div class="hud" id="clubs"></div>

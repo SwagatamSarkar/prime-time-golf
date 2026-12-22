@@ -1,11 +1,12 @@
 // Three short challenges played on a course's holes: closest to the pin, longest drive, putting contest. Pure: this file picks
 // where each attempt starts and scores the result; main.js runs the shots. Same seed and course give the same attempts.
 import { atS } from './geom.js';
+import { dist } from './units.js';
 
 export const CHALLENGES = {
-  pin: { id: 'pin', name: 'Closest to the pin', blurb: 'Five approach shots from 60 to 150 m, one swing each. The lowest total distance wins.', attempts: 5, higher: false, unit: 'm' },
+  pin: { id: 'pin', name: 'Closest to the pin', blurb: 'Five approach shots from 60 m to 150 m, one swing each. The lowest total distance wins.', attempts: 5, higher: false, unit: 'm' },
   drive: { id: 'drive', name: 'Longest drive', blurb: 'Three drives, one swing each. Your longest counts; water and out of bounds count for nothing.', attempts: 3, higher: true, unit: 'm' },
-  putt: { id: 'putt', name: 'Putting contest', blurb: 'Five putts from 2 to 12 m. A holed putt is 3 points, a tap-in leave (within 1 m) is 1.', attempts: 5, higher: true, unit: 'pts' },
+  putt: { id: 'putt', name: 'Putting contest', blurb: 'Five putts from 2 m to 12 m. A holed putt is 3 points, a tap-in leave (within 1 m) is 1.', attempts: 5, higher: true, unit: 'pts' },
 };
 export const ORDER = ['pin', 'drive', 'putt'];
 export const PIN_DISTANCES = [60, 90, 120, 150, 100], PUTT_DISTANCES = [2, 4, 6, 9, 12];
@@ -60,5 +61,5 @@ export function total(id, scores) {
   const s = scores.reduce((a, v) => a + v, 0); return id === 'pin' ? Math.round(s * 10) / 10 : s;
 }
 export const isBetter = (id, a, b) => (CHALLENGES[id].higher ? a > b : a < b);
-export const format = (id, v) => (id === 'putt' ? `${v} pts` : `${v} m`);
+export const format = (id, v) => (id === 'putt' ? `${v} pts` : dist(v));
 export const maxScore = (id) => (id === 'putt' ? CHALLENGES.putt.attempts * 3 : null);

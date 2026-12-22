@@ -67,8 +67,8 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 - [x] Bug report: Help > Copy bug report (version, browser, window, frame time, quality, touch or pad, errors, shot log). [ ] The tool that replays a pasted report is not built
 - [x] Pause and help panel (H): every key, how the timed tap works; pausing stops the sim (published as v0.16.0)
 - [x] First-run tutorial: five short cards with a skip (published as v0.16.0)
-- [~] Settings screen: sound and volume, reduced motion, weather and graphics are done; music, units (metres or yards), left-handed golfer and colour-blind cues are not
-- [~] Reduced motion is done (no flyover, no effects). [ ] Colour-blind cues (the tap bar, the putting grid and the scorecard must not rely on colour alone)
+- [~] Settings screen: sound and volume, reduced motion, weather, graphics, units (metres or yards), left-handed golfer and a colour-blind palette are done (v0.19.0, not yet hand-played); music is not
+- [x] Reduced motion (no flyover, no effects). [x] Colour-blind cues: palette, marks on the timing and power bars, scorecard already in words, slope arrows by length (v0.19.0; no colour-blind player has tried them)
 
 ### Step 7: automated checks like cricket's CI
 - [ ] Smoke run through the splash, a hole, both cameras and a lost WebGL context (`tools/smoke.cjs`)

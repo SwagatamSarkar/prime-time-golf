@@ -18,9 +18,11 @@ import { createFx, sinkAmount, flagShake, landingKind } from './fx.js';
 import { loadSkyImage } from './skybox.js';
 import { damp } from './smooth.js';
 import { flyoverPose } from './flyover.js';
+import { buildLife } from './life.js';
 import * as M from './season.js';
 import { towerCam, landingCam, zoomFov } from './broadcast.js';
 import { daylight } from './daylight.js';
+import { dist, distNum, speed, setYards } from './units.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import * as R from './records.js';
 import * as C from './challenges.js';
@@ -35,7 +37,10 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
 const SET_KEY = 'golf-settings';
-const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto' }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto' }; } catch { return d; } })();
+const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb }; } catch { return d; } })();
+setYards(settings.yards);
+document.body.classList.toggle('cb', settings.cb);
+const needText = (t) => t.replace(/(\d+) m\b/g, (_, n) => dist(+n)); // unlock texts are written in metres
 const saveSettings = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch { /* storage may be off */ } };
 const autoTier = startsLowUa(navigator.userAgent) ? 'low' : 'standard';
 const tier = normalizeTier(params.get('quality') || (settings.quality === 'auto' ? autoTier : settings.quality));
@@ -59,6 +64,7 @@ function aimSun(x, y, z) { sun.target.position.set(x, y, z); sun.position.copy(s
 const rig = buildBallRig(); scene.add(rig.group);
 const tracer = buildTracer(); scene.add(tracer.mesh);
 const fx = createFx(7), fxView = buildFxView(fx); scene.add(fxView.group);
+const life = buildLife(); scene.add(life.group);
 const rainDrops = makeRain(), rain = buildRain(rainDrops); scene.add(rain.mesh); let rainOn = false;
 fx.enabled = !settings.reduce;
 let holedAt = -1, ballHide = 0; // when the ball dropped into the cup (ms), and how long the ball stays hidden after a splash (s)
@@ -174,14 +180,14 @@ function updateHud() {
   if (!round) return;
   const h = S.holeOf(round), t = S.totals(round), b = round.ball;
   const strokes = S.strokesOn(round) + (state === 'aim' ? 1 : 0);
-  $('info').innerHTML = `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small>${esc(course.name)} · Par ${h.par} · ${Math.round(h.length)} m${round.diff !== 'standard' ? ' · ' + round.rules.label : ''}</small></span><span class="st"><i>${challenge ? 'ATTEMPT' : 'STROKE'}</i>${challenge ? `${challenge.k + 1}/${challenge.plan.length}` : strokes}</span><span class="st"><i>${challenge ? 'SCORE' : 'ROUND'}</i>${challenge ? (challenge.scores.length ? C.format(challenge.id, C.total(challenge.id, challenge.scores)) : '–') : t.played ? S.toParText(t.toPar) : '–'}</span></div>`;
+  $('info').innerHTML = `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small>${esc(course.name)} · Par ${h.par} · ${dist(h.length)}${round.diff !== 'standard' ? ' · ' + round.rules.label : ''}</small></span><span class="st"><i>${challenge ? 'ATTEMPT' : 'STROKE'}</i>${challenge ? `${challenge.k + 1}/${challenge.plan.length}` : strokes}</span><span class="st"><i>${challenge ? 'SCORE' : 'ROUND'}</i>${challenge ? (challenge.scores.length ? C.format(challenge.id, C.total(challenge.id, challenge.scores)) : '–') : t.played ? S.toParText(t.toPar) : '–'}</span></div>`;
   const w = round.wind, sp = Math.hypot(w.x, w.z), arrow = Math.atan2(w.x, w.z) - aim;
-  $('wind').innerHTML = `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${sp.toFixed(1)} m/s${round.rules.gust ? '<br>gusts' : ''}`;
+  $('wind').innerHTML = `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${speed(sp)}${round.rules.gust ? '<br>gusts' : ''}`;
   $('clubs').innerHTML = S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" title="${c.label}" class="${c.id === club ? 'on' : ''}"><span class="full">${c.label}</span><span class="short">${c.short}</span></button>`).join('');
   if (state === 'aim') {
     const rise = S.pinRise(round), l = S.lieInfo(h, b, aim), p = charge || 0.7;
     const est = tip || null;
-    $('dist').innerHTML = `To pin ${Math.round(S.distToPin(round))} m · pin ${Math.abs(rise) < 0.5 ? 'level' : Math.abs(Math.round(rise)) + ' m ' + (rise > 0 ? 'above' : 'below')} · ${esc(SURFACE_LABEL[b.surface] || b.surface)}<br><small>${esc(slopeText(l))}${est ? ` · ${club !== 'putter' && est.carry ? 'carry ' + Math.round(Math.hypot(est.carry[0] - b.x, est.carry[1] - b.z)) + ' m · ' : ''}ends ~${Math.round(est.dist)} m at ${Math.round(p * 100)}%${est.treeHits ? ' · TREES in the way' : ''}${est.end.state === 'water' ? ' · WATER' : ''}` : ''}</small>`;
+    $('dist').innerHTML = `To pin ${dist(S.distToPin(round))} · pin ${Math.abs(rise) < 0.5 ? 'level' : dist(Math.abs(rise)) + ' ' + (rise > 0 ? 'above' : 'below')} · ${esc(SURFACE_LABEL[b.surface] || b.surface)}<br><small>${esc(slopeText(l))}${est ? ` · ${club !== 'putter' && est.carry ? 'carry ' + dist(Math.hypot(est.carry[0] - b.x, est.carry[1] - b.z)) + ' · ' : ''}ends ~${dist(est.dist)} at ${Math.round(p * 100)}%${est.treeHits ? ' · TREES in the way' : ''}${est.end.state === 'water' ? ' · WATER' : ''}` : ''}</small>`;
   } else $('dist').textContent = '';
   btnKey = ''; $('fill').style.width = `${Math.round(charge * 100)}%`;
   $('mark').style.left = tipPower === null ? '-10px' : `${Math.round(tipPower * 100)}%`;
@@ -257,11 +263,11 @@ let driveNote = '';
 function noteDrive(b) {
   const l = round && round.last; if (!l || l.club !== 'driver') return;
   const m = Math.round(Math.hypot(b.x - l.from[0], b.z - l.from[1]));
-  if (m > profile.drive) { profile.drive = m; saveProfile(); driveNote = `New longest drive: ${m} m`; if (!challenge) toast('Longest drive', `${m} m`, 1800); }
+  if (m > profile.drive) { profile.drive = m; saveProfile(); driveNote = `New longest drive: ${dist(m)}`; if (!challenge) toast('Longest drive', dist(m), 1800); }
 }
 function recordsLine() {
   const bits = [];
-  if (profile.drive) bits.push(`longest drive ${profile.drive} m`);
+  if (profile.drive) bits.push(`longest drive ${dist(profile.drive)}`);
   if (profile.aces) bits.push(`holes in one ${profile.aces}`);
   const st = R.liveStreak(profile, dateKey()); if (st > 0) bits.push(`daily streak ${st}`);
   return bits.length ? `Records: ${bits.join(' · ')}` : '';
@@ -345,7 +351,7 @@ function loadAttempt() {
   loadHole(a.hole, false);
   club = challenge.id === 'putt' ? 'putter' : challenge.id === 'drive' ? 'driver' : S.recommendClub(round);
   tipPower = null; dirty = true;
-  toast(ch.name, `Attempt ${challenge.k + 1} of ${ch.attempts}${a.dist ? ` · ${a.dist} m to the pin` : ''}`, 2400); updateHud();
+  toast(ch.name, `Attempt ${challenge.k + 1} of ${ch.attempts}${a.dist ? ` · ${dist(a.dist)} to the pin` : ''}`, 2400); updateHud();
 }
 function attemptDone(ev) {
   const b = round.ball, h = S.holeOf(round), a = challenge.plan[challenge.k], id = challenge.id;
@@ -353,10 +359,10 @@ function attemptDone(ev) {
   const res = { holed, penalty, toPin: Math.hypot(b.x - h.pin[0], b.z - h.pin[1]), carried: Math.hypot(b.x - a.lie[0], b.z - a.lie[1]) };
   const sc = C.scoreAttempt(id, res); challenge.scores.push(sc);
   if (ev === 'rest') noteDrive(b);
-  const note = holed ? 'Holed' : penalty ? (ev === 'water' ? 'Water' : 'Out of bounds') : id === 'drive' ? `${sc} m` : `${res.toPin.toFixed(1)} m from the pin`;
+  const note = holed ? 'Holed' : penalty ? (ev === 'water' ? 'Water' : 'Out of bounds') : id === 'drive' ? dist(sc) : `${dist(res.toPin, 1)} from the pin`;
   challenge.notes.push(note); swung = null; challenge.wait = 2.2;
   if (holed) sound.cup(); else if (penalty) sound.splash();
-  toast(holed ? 'Holed!' : penalty ? (ev === 'water' ? 'Splash!' : 'Out of bounds') : id === 'drive' ? `${sc} m` : id === 'putt' && sc ? 'Tap-in leave: 1 point' : `${res.toPin.toFixed(1)} m from the pin`, `Score ${C.format(id, C.total(id, challenge.scores))}`, 2000);
+  toast(holed ? 'Holed!' : penalty ? (ev === 'water' ? 'Splash!' : 'Out of bounds') : id === 'drive' ? dist(sc) : id === 'putt' && sc ? 'Tap-in leave: 1 point' : `${dist(res.toPin, 1)} from the pin`, `Score ${C.format(id, C.total(id, challenge.scores))}`, 2000);
   updateHud();
 }
 function nextAttempt() {
@@ -369,7 +375,7 @@ function finishChallenge() {
   const isBest = R.noteChallenge(profile, id, course.id, tot, ch.higher);
   const fresh = R.claim(profile); saveProfile(); applyLook();
   go('holed'); go('card');
-  const rows = challenge.scores.map((v, i) => `<tr><td>${i + 1}</td><td>${challenge.plan[i].dist ? challenge.plan[i].dist + ' m' : esc(courseById(course.id).hole(challenge.plan[i].hole).name)}</td><td>${esc(challenge.notes[i])}</td><td>${C.format(id, v)}</td></tr>`).join('');
+  const rows = challenge.scores.map((v, i) => `<tr><td>${i + 1}</td><td>${challenge.plan[i].dist ? dist(challenge.plan[i].dist) : esc(courseById(course.id).hole(challenge.plan[i].hole).name)}</td><td>${esc(challenge.notes[i])}</td><td>${C.format(id, v)}</td></tr>`).join('');
   const text = `Prime Time Golf · ${ch.name}\n${course.name}${round.diff !== 'standard' ? ' (' + round.rules.label + ')' : ''}: ${C.format(id, tot)}${isBest ? ' (new best)' : prevBest !== null ? ` (best ${C.format(id, prevBest)})` : ''}\n${location.origin + location.pathname}`;
   $('card').style.display = 'flex';
   $('card').innerHTML = `<h1>${esc(ch.name)}: ${C.format(id, tot)}</h1><div class="hint">${esc(course.name)} · ${isBest ? (prevBest === null ? 'first score on this course' : 'new best, was ' + C.format(id, prevBest)) : 'best ' + C.format(id, prevBest)}</div>
@@ -388,9 +394,9 @@ function renderChallenges() {
 }
 function renderProfile() {
   const today = dateKey(), hb = COURSES.map((c) => `<tr><td>${esc(c.name)}</td><td>${best(c.id) || '–'}</td><td>${course_aces(c.id)}</td></tr>`).join('');
-  const item = (kind, list, cur) => list.map((x) => { const id = `${kind}:${x.id}`, ok = R.isEarned(profile, id); return `<button type="button" data-pick="${id}" class="${x.id === cur ? 'on' : ''} ${ok ? '' : 'lock'}" ${ok ? '' : 'disabled'} title="${esc(x.need)}">${esc(x.label)}${ok ? '' : `<small>${esc(x.need)}</small>`}</button>`; }).join('');
+  const item = (kind, list, cur) => list.map((x) => { const id = `${kind}:${x.id}`, ok = R.isEarned(profile, id); return `<button type="button" data-pick="${id}" class="${x.id === cur ? 'on' : ''} ${ok ? '' : 'lock'}" ${ok ? '' : 'disabled'} title="${esc(needText(x.need))}">${esc(x.label)}${ok ? '' : `<small>${esc(needText(x.need))}</small>`}</button>`; }).join('');
   const mag = R.courseOpen(profile, 'magnolia');
-  $('profile').innerHTML = `<table><tr><th>Longest drive</th><td>${profile.drive ? profile.drive + ' m' : '–'}</td><th>Holes in one</th><td>${profile.aces}</td></tr>
+  $('profile').innerHTML = `<table><tr><th>Longest drive</th><td>${profile.drive ? dist(profile.drive) : '–'}</td><th>Holes in one</th><td>${profile.aces}</td></tr>
     <tr><th>Rounds finished</th><td>${profile.rounds}</td><th>Under par</th><td>${profile.under}</td></tr>
     <tr><th>Daily streak</th><td>${R.liveStreak(profile, today)}</td><th>Best streak</th><td>${profile.streak.best}</td></tr>
     <tr><th>Majors won</th><td>${profile.wins}</td><th>Seasons finished</th><td>${profile.seasons}</td></tr></table>
@@ -444,7 +450,7 @@ function openHelp() {
   if (paused || state === 'menu' || state === 'card') return;
   paused = true; $('help').style.display = 'flex';
   $('help').innerHTML = `<h1>Help</h1><table>${KEYS.map(([k, t]) => `<tr><td>${esc(k)}</td><td>${esc(t)}</td></tr>`).join('')}</table>
-    <div class="hint">Timed tap: after the power is set a marker sweeps the bar. Tap as it crosses the green middle for a straight shot; early hooks, late slices. Putts are not timed. On a phone: drag to aim, tap a club, use the swing button.</div>
+    <div class="hint">Timed tap: after the power is set a marker sweeps the bar. Tap as it crosses the zone between the two white marks (the green or blue middle) for a straight shot; early hooks, late slices. Putts are not timed. On a phone: drag to aim, tap a club, use the swing button.</div>
     <div class="row"><button id="hResume" type="button" class="mode primary">Resume</button><button id="hTut" type="button">Show the tutorial</button><button id="hBug" type="button">Copy bug report</button></div><div class="hint" id="hNote"></div>`;
   $('hResume').onclick = closeHelp; $('hTut').onclick = () => { closeHelp(); openTutorial(); };
   $('hBug').onclick = async () => { const t = await buildReport(); try { await navigator.clipboard.writeText(t); $('hNote').textContent = 'Copied. Paste it into a message and say what went wrong. Nothing is sent by the game.'; } catch { $('hNote').textContent = t.slice(0, 1500); } };
@@ -455,8 +461,8 @@ const TUT = [
   ['Aim', 'Drag across the screen, or use ← →, to point the shot. The white line is where the shot will go.'],
   ['Pick a club', 'Tap a club below, or use ↑ ↓. The gold mark on the power bar is what the caddie suggests (press C).'],
   ['Set the power', 'Hold the swing button (or Space) to charge the bar, then let go. More bar goes further.'],
-  ['Time the tap', 'A marker sweeps across a bar. Tap again as it crosses the green middle for a straight shot. Early hooks, late slices.'],
-  ['On the green', 'Choose the putter. Putts are not timed; the arrows show the slope. Watch for the break.'],
+  ['Time the tap', 'A marker sweeps across a bar. Tap again as it crosses the zone between the two white marks (the green or blue middle) for a straight shot. Early hooks, late slices.'],
+  ['On the green', 'Choose the putter. Putts are not timed; the arrows point downhill, and a longer arrow means a steeper slope. Watch for the break.'],
 ];
 let tutStep = 0;
 function openTutorial() {
@@ -474,6 +480,9 @@ function renderSettings() {
   const seg = (id, opts, cur) => opts.map(([v, l]) => `<button type="button" data-set="${id}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('');
   $('settings').innerHTML = `<div class="set"><span class="hint">Sound</span>${seg('muted', [[false, 'On'], [true, 'Off']], settings.muted)}<input id="vol" type="range" min="0" max="100" value="${settings.volume}" aria-label="Volume"></div>
     <div class="set"><span class="hint">Reduced motion (no hole flyover, no dust and splash effects)</span>${seg('reduce', [[false, 'Off'], [true, 'On']], settings.reduce)}</div>
+    <div class="set"><span class="hint">Distances</span>${seg('yards', [[false, 'Metres'], [true, 'Yards']], settings.yards)}</div>
+    <div class="set"><span class="hint">Golfer</span>${seg('lefty', [[false, 'Right-handed'], [true, 'Left-handed']], settings.lefty)}</div>
+    <div class="set"><span class="hint">Colour-blind palette (blue and orange instead of green and red; the tap bar and power bar also carry marks)</span>${seg('cb', [[false, 'Off'], [true, 'On']], settings.cb)}</div>
     <div class="set"><span class="hint">Weather</span>${seg('weather', [['auto', 'Auto'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['mist', 'Mist'], ['rain', 'Rain']], settings.weather)}</div>
     <div class="set"><span class="hint">Graphics</span>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['standard', 'Standard']], settings.quality)}<span class="hint">${settings.quality === 'auto' ? `Auto picked ${autoTier}` : ''} (applies when the page reloads; now ${tier})</span></div>
     <div class="set"><button id="setTut" type="button">Show the tutorial on the next round</button><button id="setReload" type="button">Reload to apply graphics</button></div>`;
@@ -481,7 +490,7 @@ function renderSettings() {
 $('settings').addEventListener('click', (e) => {
   const b = e.target.closest('[data-set]'); if (b) {
     const k = b.dataset.set, v = b.dataset.v; settings[k] = k === 'quality' || k === 'weather' ? v : v === 'true';
-    if (k === 'muted') sound.muted = settings.muted; if (k === 'reduce') { fx.enabled = !settings.reduce; document.body.classList.toggle('reduce-motion', settings.reduce); }
+    if (k === 'muted') sound.muted = settings.muted; if (k === 'cb') { document.body.classList.toggle('cb', settings.cb); tapSweet = 0; } if (k === 'yards') { setYards(settings.yards); updateHud(); } if (k === 'reduce') { fx.enabled = !settings.reduce; document.body.classList.toggle('reduce-motion', settings.reduce); }
     saveSettings(); renderSettings(); return;
   }
   if (e.target.id === 'setTut') { settings.tut = false; saveSettings(); e.target.textContent = 'Tutorial will show on the next round'; }
@@ -513,11 +522,12 @@ function renderMenu() {
 let preview = null; // { course id, hole, t }
 let showcase = 'cove'; // the splash flies over Palm Cove and the home screen over Kingsbridge Old Town, so neither repeats the other; setup and challenges follow the chosen course
 const FLY_S = 26;   // seconds per hole
+const pvPos = new THREE.Vector3(), pvLook = new THREE.Vector3(), tmpA = new THREE.Vector3();
 function showPreview() {
   if (state !== 'menu') return;
   const c = courseById(showcase || menuCourse);
   if (preview && preview.id === c.id && holeView) return;
-  preview = { id: c.id, hole: 0, t: 0 };
+  preview = { id: c.id, hole: 0, t: 0, fresh: true };
   buildPreviewHole(c, 0);
 }
 function buildPreviewHole(c, i) {
@@ -529,10 +539,13 @@ function buildPreviewHole(c, i) {
 function previewFrame(dt, now) {
   if (!preview || !holeView) return;
   preview.t += dt;
-  if (preview.t >= FLY_S) { preview.t = 0; preview.hole = (preview.hole + 1) % course.holes.length; buildPreviewHole(course, preview.hole); }
+  if (preview.t >= FLY_S) { preview.t = 0; preview.hole = (preview.hole + 1) % course.holes.length; preview.fresh = true; buildPreviewHole(course, preview.hole); }
   const h = course.hole(preview.hole), u = preview.t / FLY_S, e = u * u * (3 - 2 * u) * 0.6 + u * 0.4; // gentle ease
   const f = flyoverPose(h, e, { height: 22, lead: 70, side: 14 });
-  camera.position.set(...f.pos); camera.lookAt(...f.look);
+  // glide toward the pose rather than jumping to it, so small steps in the ground or path never show as a bump; snap on a new hole
+  if (preview.fresh) { pvPos.set(...f.pos); pvLook.set(...f.look); preview.fresh = false; }
+  else { const k = damp(0.12, dt); pvPos.lerp(tmpA.set(...f.pos), k); pvLook.lerp(tmpA.set(...f.look), k); }
+  camera.position.copy(pvPos); camera.lookAt(pvLook);
   holeView.update(now); holeView.slope.visible = false;
 }
 
@@ -540,7 +553,7 @@ function previewFrame(dt, now) {
 function showIntro(h, r) {
   const el = $('intro'); if (!intro) { el.classList.remove('show'); return; }
   const w = r.wind, sp = Math.hypot(w.x, w.z);
-  el.innerHTML = `<small>HOLE ${r.hole + 1} · PAR ${h.par}</small><b>${esc(h.name)}</b><span>${Math.round(h.length)} m · wind ${sp.toFixed(1)} m/s${wx.id === 'clear' ? '' : ' · ' + wx.label}</span>`;
+  el.innerHTML = `<small>HOLE ${r.hole + 1} · PAR ${h.par}</small><b>${esc(h.name)}</b><span>${dist(h.length)} · wind ${speed(sp)}${wx.id === 'clear' ? '' : ' · ' + wx.label}</span>`;
   el.classList.add('show');
 }
 function skipIntro() { if (!intro) return false; intro = null; $('intro').classList.remove('show'); return true; }
@@ -675,13 +688,13 @@ function drawGolfer(h, b, dt) {
   golfer.setVisible(true);
   if (state === 'holed') {
     const x = h.pin[0] - 1.3, z = h.pin[1] - 1.0;
-    golfer.figure.root.position.set(x, h.height(x, z), z); golfer.figure.root.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z); // faces the camera
+    golfer.figure.root.position.set(x, h.height(x, z), z); golfer.figure.root.scale.z = 1; golfer.figure.root.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z); // faces the camera
     golfer.react(mood, dt); return;
   }
   if (state === 'aim') spot = { x: b.x, z: b.z, aim: swung ? swung.shot.aim : aim };
   if (!spot) { golfer.setVisible(false); return; }
-  const x = spot.x + Math.cos(spot.aim) * STAND, z = spot.z - Math.sin(spot.aim) * STAND;
-  golfer.place(x, h.height(x, z), z, spot.aim);
+  const side = settings.lefty ? -STAND : STAND, x = spot.x + Math.cos(spot.aim) * side, z = spot.z - Math.sin(spot.aim) * side;
+  golfer.place(x, h.height(x, z), z, spot.aim, settings.lefty);
   const putter = swung ? swung.putter : club === 'putter';
   const angle = swung ? swingAngle(swung.t, swung.from, putter) : charging ? backswing(charge, putter) : tap ? backswing(tap.power, false) : 0;
   // eyes on the ball until it is struck, then follow it
@@ -695,7 +708,9 @@ function showTap() {
   tapbar.style.display = tap ? 'block' : 'none';
   if (tap && round && tapSweet !== round.rules.sweet) { // the green middle is as wide as this difficulty's sweet spot
     tapSweet = round.rules.sweet; const a = 50 - 50 * tapSweet, z = 50 + 50 * tapSweet;
-    tapbar.style.background = `linear-gradient(90deg,#ef6a4c88,#f6d84e66 ${Math.max(5, a - 14)}%,#7be0a0cc ${a}%,#7be0a0cc ${z}%,#f6d84e66 ${Math.min(95, z + 14)}%,#ef6a4c88)`;
+    const [bad, mid, good] = settings.cb ? ['#ff9a1f99', '#e9edf266', '#2f80edcc'] : ['#ef6a4c88', '#f6d84e66', '#7be0a0cc'];
+    tapbar.style.background = `linear-gradient(90deg,${bad},${mid} ${Math.max(5, a - 14)}%,${good} ${a}%,${good} ${z}%,${mid} ${Math.min(95, z + 14)}%,${bad})`;
+    $('edgeA').style.left = `${a}%`; $('edgeB').style.left = `${z}%`;
   }
   if (tap) tapmark.style.left = `${Math.min(1, tap.t / S.TAP_S) * 100}%`;
   if (!round || state === 'menu' || state === 'card') return;
@@ -772,7 +787,7 @@ function render(now) {
     if (holeView) holeView.clearView(camPos, { x: b.x + Math.sin(aim) * (aiming ? 25 : 0), z: b.z + Math.cos(aim) * (aiming ? 25 : 0) });
     tracer.mesh.visible = state === 'flight' || state === 'holed';
     if (tracer.mesh.visible) { tracer.push(b.x, b.y + 0.3, b.z); tracer.update(camera.position); }
-    if (holeView) { holeView.update(now); holeView.slope.visible = showGrid && aiming && club === 'putter'; }
+    if (holeView) { holeView.update(now, Math.hypot(round.wind.x, round.wind.z)); holeView.slope.visible = showGrid && aiming && club === 'putter'; }
     if (holeView) { holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3; holeView.flag.rotation.z = holedAt > 0 && (state === 'holed' || round.ball.state === 'holed') ? flagShake((now - holedAt) / 1000) : 0; }
     if (now - miniT > 100) { miniT = now; drawMini(); }
   }
@@ -781,6 +796,7 @@ function render(now) {
     const hear = !inMenu && wx.rain > 0; if (hear !== rainOn) { rainOn = hear; sound.rain(hear); } }
   showTap();
   if (sky) { sky.update(now); SKY_FOLLOW(); }
+  life.update(dt, camera, { calm: !(wx.rain > 0) && !settings.reduce });
   renderer.render(scene, camera);
   requestAnimationFrame(render);
 }
@@ -805,5 +821,5 @@ if (linked) {
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
-window.__golf = { fx, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
+window.__golf = { fx, life, camera, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);

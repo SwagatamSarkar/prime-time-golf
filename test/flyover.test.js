@@ -22,3 +22,15 @@ test('flying back starts at the green and ends at the tee', () => {
   const dPin = (p) => Math.hypot(p.pos[0] - h.pin[0], p.pos[2] - h.pin[1]);
   assert.ok(dPin(start) < 25 && dPin(end) > 100);
 });
+
+test('a flyover glides: the camera height and look height change gently from step to step', () => {
+  for (const c of COURSES) for (let i = 0; i < c.holes.length; i++) {
+    const h = c.hole(i); let prev = flyoverPose(h, 0, { height: 22, lead: 70, side: 14 });
+    for (let k = 1; k <= 600; k++) { // 26 s at 60 steps a second would be 1560; 600 steps is coarser, so a bump shows more
+      const f = flyoverPose(h, k / 600, { height: 22, lead: 70, side: 14 });
+      assert.ok(Math.abs(f.pos[1] - prev.pos[1]) < 1.2, `${c.id} ${i} camera y jumps ${Math.abs(f.pos[1] - prev.pos[1]).toFixed(2)} at ${k}`);
+      assert.ok(Math.abs(f.look[1] - prev.look[1]) < 1.5, `${c.id} ${i} look y jumps at ${k}`);
+      prev = f;
+    }
+  }
+});

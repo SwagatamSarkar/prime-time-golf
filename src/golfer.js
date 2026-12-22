@@ -91,8 +91,8 @@ export function createGolfer(scene, { detail = true } = {}) {
   }
   return {
     figure: fig,
-    /** Feet position in the world (y = ground height) and the direction the ball will be hit. */
-    place(x, y, z, aim) { fig.root.position.set(x, y, z); fig.root.rotation.y = Math.atan2(-Math.cos(aim), Math.sin(aim)); },
+    /** Feet position in the world (y = ground height) and the direction the ball will be hit. A left-hander is the mirror image across the aim line (the caller puts them on the other side of the ball). */
+    place(x, y, z, aim, lefty = false) { fig.root.position.set(x, y, z); fig.root.scale.z = lefty ? -1 : 1; fig.root.rotation.y = Math.atan2(-Math.cos(aim), Math.sin(aim)); },
     /** Stand at `angle` of the swing (0 = address). */
     swing(angle, putter, dt, lookAt = null) {
       mode = 'swing'; t = 0;

@@ -7,6 +7,7 @@ import { TREE_KINDS } from './themes.js';
 import { blocksView } from './sightline.js';
 import { addDetail } from './surface.js';
 import { arrows } from './slopegrid.js';
+import { flagGeometry, waveFlag } from './life.js';
 
 const PX = 3; // texture pixels per metre
 
@@ -184,7 +185,7 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   cup.rotation.x = -Math.PI / 2; cup.position.set(hole.pin[0], py + 0.04, hole.pin[1]); group.add(cup);
   const pin = new THREE.Group(); pin.position.set(hole.pin[0], py, hole.pin[1]);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3, 8), new THREE.MeshLambertMaterial({ color: 0xf2f2f2 })); pole.position.y = 1.5; pole.castShadow = true;
-  const flagGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 2.95, 0, 0, 2.35, 0, 1.2, 2.65, 0], 3)); flagGeo.computeVertexNormals();
+  const flagGeo = flagGeometry();
   const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xe8453c, side: THREE.DoubleSide })); flag.castShadow = true;
   pin.add(pole, flag); group.add(pin);
   for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.18, z); group.add(mk); }
@@ -197,7 +198,7 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   return {
     group, flag, canvas, slope, clearView: trees.userData.clearView, baseY: group.userData.baseY ?? 0,
     /** Slide the ripples; call every frame with the time in ms. */
-    update(now) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); },
+    update(now, wind = 3) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); waveFlag(flagGeo, now, wind); },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose(); m.dispose(); } }); },
   };
 }
@@ -235,7 +236,8 @@ export function buildSky(theme) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex, transparent: true, opacity: 0.55 + rnd() * 0.3, fog: false, depthWrite: false }));
     const a = rnd() * 6.28, d = 500 + rnd() * 700; s.position.set(Math.cos(a) * d, 150 + rnd() * 240, Math.sin(a) * d); s.scale.set(260 + rnd() * 360, 70 + rnd() * 70, 1); group.add(s); clouds.push(s);
   }
-  return { group, update(t) { clouds.forEach((s, i) => { s.position.x += 0.02 * (1 + (i % 3)); if (s.position.x > 1300) s.position.x = -1300; }); void t; } };
+  let prev = null; // clouds drift 2 to 6 m/s whatever the frame rate, and wrap round the far side
+  return { group, update(t) { const dt = prev === null ? 0 : Math.min(0.1, (t - prev) / 1000); prev = t; clouds.forEach((s, i) => { s.position.x += (2 + 2 * (i % 3)) * dt; if (s.position.x > 1300) s.position.x = -1300; }); } };
 }
 
 /** The ball, its shadow, and the aim guide: the predicted flight as a line, a ring where it lands, a dot where it ends up. */
