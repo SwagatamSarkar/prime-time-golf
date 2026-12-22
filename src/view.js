@@ -126,6 +126,7 @@ function parts(kind) {
     cactus: [[new THREE.CylinderGeometry(0.45, 0.5, 1, 8), green(0x4f8a44), 0.5, (r, h) => [1, h, 1]], [new THREE.CylinderGeometry(0.28, 0.28, 1, 6), green(0x4f8a44), 0.62, (r, h) => [1, h * 0.35, 1], [0.7, 0, 0]], [new THREE.CylinderGeometry(0.28, 0.28, 1, 6), green(0x558f48), 0.5, (r, h) => [1, h * 0.3, 1], [-0.7, 0, 0]]],
     rock: [[new THREE.DodecahedronGeometry(1, 0), green(0x8a8478), 0.4, (r, h) => [r, h * 0.7, r * 0.8]]],
     shrub: [[new THREE.SphereGeometry(1, 8, 6), green(0x7a8a4a), 0.4, (r, h) => [r, h * 0.6, r * 0.9]]],
+    maple: [[new THREE.CylinderGeometry(0.5, 0.8, 1, 7), brown, 0.2, (r, h) => [1, h * 0.4, 1]], [new THREE.IcosahedronGeometry(1, 1), green(0xd2691e), 0.68, (r, h) => [r, h * 0.3, r]], [new THREE.IcosahedronGeometry(1, 1), green(0xe08a2a), 0.58, (r, h) => [r * 0.8, h * 0.22, r * 0.8], [0.35, 0, 0.2]]],
     azalea: [[new THREE.SphereGeometry(1, 8, 6), green(0xe0628f), 0.42, (r, h) => [r, h * 0.62, r * 0.9]], [new THREE.SphereGeometry(1, 7, 5), green(0xf08ab0), 0.55, (r, h) => [r * 0.6, h * 0.4, r * 0.55], [0.3, 0, 0.2]]],
   };
   return T[kind];
@@ -190,11 +191,11 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   // the land beyond the painted ground, in the theme's outer colour, so the course does not end in fog at its edge
   { const b = hole.bounds; let lo = Infinity; for (let i = 0; i <= 12; i++) for (const [x, z] of [[b.minX + ((b.maxX - b.minX) * i) / 12, b.minZ], [b.minX + ((b.maxX - b.minX) * i) / 12, b.maxZ], [b.minX, b.minZ + ((b.maxZ - b.minZ) * i) / 12], [b.maxX, b.minZ + ((b.maxZ - b.minZ) * i) / 12]]) lo = Math.min(lo, hole.height(x, z));
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: hex(hole.theme.palette.outer) }));
-    apron.position.set((b.minX + b.maxX) / 2, lo - 0.3, (b.minZ + b.maxZ) / 2); apron.receiveShadow = true; group.add(apron); }
+    apron.position.set((b.minX + b.maxX) / 2, lo - 0.3, (b.minZ + b.maxZ) / 2); apron.receiveShadow = true; group.add(apron); group.userData.baseY = lo - 0.3; }
   const trees = buildTrees(hole); group.add(trees);
   const slope = buildSlopeGrid(hole); group.add(slope);
   return {
-    group, flag, canvas, slope, clearView: trees.userData.clearView,
+    group, flag, canvas, slope, clearView: trees.userData.clearView, baseY: group.userData.baseY ?? 0,
     /** Slide the ripples; call every frame with the time in ms. */
     update(now) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose(); m.dispose(); } }); },
@@ -252,6 +253,47 @@ export function buildBallRig() {
   for (const m of [carry, total]) m.rotation.x = -Math.PI / 2;
   group.add(ball, shadow, line, carry, total);
   return { group, ball, shadow, line, carry, total };
+}
+/** Draws a fx.js particle list: one instanced mesh for the particles and a few flat rings for ripples. Call update() every frame. */
+export function buildFxView(fx, max = 240, rings = 6) {
+  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 }), max);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 4;
+  const group = new THREE.Group(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+  const rs = Array.from({ length: rings }, () => { const r = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.visible = false; r.renderOrder = 3; group.add(r); return r; });
+  group.add(mesh);
+  return {
+    group,
+    update() {
+      const n = Math.min(max, fx.parts.length);
+      for (let i = 0; i < n; i++) { const p = fx.parts[i], f = Math.min(1, p.life / Math.min(0.4, p.max)), r = p.size * (0.4 + 0.6 * f); mesh.setMatrixAt(i, m.compose(v.set(p.x, p.y, p.z), q, sc.set(r, r, r))); mesh.setColorAt(i, c.setRGB(p.r, p.g, p.b)); }
+      mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      rs.forEach((r, i) => { const g = fx.rings[i]; r.visible = !!g; if (!g) return; const u = g.t / g.life, rad = 0.3 + g.maxR * u; r.position.set(g.x, g.y, g.z); r.scale.set(rad, rad, 1); r.material.color.setRGB(...g.color); r.material.opacity = 0.8 * (1 - u); });
+    },
+  };
+}
+/** Rain: short streaks that fall in a box around the camera (positions from weather.js). Call update() every frame while it rains. */
+export function buildRain(drops) {
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(drops.length * 6), 3));
+  const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xcdd8e2, transparent: true, opacity: 0.45, fog: false, depthWrite: false }));
+  lines.frustumCulled = false; lines.renderOrder = 5; lines.visible = false;
+  return {
+    mesh: lines,
+    /** Place the streaks round the camera `cam` (a Vector3) and slant them with the fall. */
+    update(cam, ground = 0) {
+      const a = geo.attributes.position.array;
+      drops.forEach((p, i) => { const x = cam.x + p.x, y = ground + p.y, z = cam.z + p.z, k = i * 6; a[k] = x; a[k + 1] = y; a[k + 2] = z; a[k + 3] = x - 0.1; a[k + 4] = y + 0.9; a[k + 5] = z; });
+      geo.attributes.position.needsUpdate = true;
+    },
+  };
+}
+/** The sun's glow: a soft additive sprite placed far along the sun's direction from the camera. */
+export function buildSunGlow() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,248,225,1)'); gr.addColorStop(0.12, 'rgba(255,236,190,0.65)'); gr.addColorStop(0.4, 'rgba(255,214,150,0.16)'); gr.addColorStop(1, 'rgba(255,200,120,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, depthTest: false }));
+  spr.renderOrder = 0; spr.scale.set(520, 520, 1); spr.frustumCulled = false;
+  return spr;
 }
 /** The ball tracer: a trail of small bright beads along where the ball has been, larger with distance so it stays visible far away. */
 export const TRACER_MAX = 320;

@@ -23,15 +23,15 @@ test('polygons: point tests, area, and blobs and ribbons make sensible shapes', 
 });
 
 // ---------------------------------------------------------------- the courses
-test('four courses of six holes, each hole is designed the same way every time', () => {
-  assert.equal(COURSES.length, 4);
+test('eight courses of six holes, each hole is designed the same way every time', () => {
+  assert.equal(COURSES.length, 8);
   for (const c of COURSES) assert.equal(c.holes.length, 6);
   assert.equal(courseById('nope').id, 'links');
   const again = courseById('desert');
   assert.equal(again.hole(2), again.hole(2));
   const a = courseById('parkland').hole(1), c2 = new (Object.getPrototypeOf(courseById('parkland')).constructor)();
   assert.ok(a.height(10, 50) === a.height(10, 50));
-  assert.deepEqual(COURSES.map(parOf), [23, 23, 23, 23]);
+  assert.deepEqual(COURSES.map(parOf), [23, 23, 23, 23, 23, 23, 23, 23]);
 });
 
 test('every designed hole passes its checks (surfaces, slopes, trees, size)', () => {

@@ -30,4 +30,20 @@ export class SoundFX extends BaseSoundFX {
     this._tone(t + 0.1, 0.12, { f: 150, f2: 100, gain: 0.18 });
     this._tone(t + 0.28, 0.35, { f: 880, f2: 880, type: 'triangle', gain: 0.1 });
   }
+  /** A steady rain bed (filtered noise), faded in and out. Safe to call before audio has started. */
+  rain(on) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    if (on && !this._rain) {
+      const src = ctx.createBufferSource(); src.buffer = this._crowdBuffer(); src.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1100;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500;
+      const g = ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(0.5, ctx.currentTime, 0.6);
+      src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(this.master); src.start(0, Math.random() * 6);
+      this._rain = { src, g };
+    } else if (!on && this._rain) {
+      const r = this._rain; this._rain = null; r.g.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
+      setTimeout(() => { try { r.src.stop(); } catch { /* already stopped */ } }, 1500);
+    }
+  }
 }

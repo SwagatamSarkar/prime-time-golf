@@ -52,6 +52,50 @@ export const COURSE_DEFS = [
       { name: 'Magnolia Home', par: 4, length: 360, seed: 47, legs: leg([0.4, 0], [0.35, 24], [0.25, -14]), relief: 'hilly', elev: -4, hazards: [{ type: 'pond', s: 300, side: 1, rx: 20, rz: 12, gap: 4 }], fwBunkers: 3, green: { size: 'large' } },
     ],
   },
+  {
+    id: 'cliffs', name: 'Sea Cliffs', theme: 'ocean',
+    holes: [
+      { name: 'Headland', par: 4, length: 310, seed: 51, relief: 'coast', elev: -4, fwBunkers: 2, pin: 'back' },
+      { name: 'Gull Point', par: 3, length: 150, seed: 52, relief: 'coast', hazards: [{ type: 'carry', back: 110, depth: 40, wide: 50 }], green: { size: 'small' }, greenBunkers: 2, pin: 'mid' },
+      { name: 'The Long Reach', par: 5, length: 480, seed: 53, legs: leg([0.5, 0], [0.5, -22]), relief: 'coast', hazards: [{ type: 'pond', s: 300, side: 1, rx: 40, rz: 24, gap: 2 }], green: { size: 'large' } },
+      { name: 'Inlet', par: 4, length: 285, seed: 54, relief: 'coast', elev: -6, hazards: [{ type: 'carry', back: 190, depth: 36, wide: 44 }], pin: 'left' },
+      { name: 'Lighthouse', par: 3, length: 175, seed: 55, relief: 'hilly', elev: 8, hazards: [{ type: 'pond', s: 120, side: -1, rx: 30, rz: 20, gap: 2 }], greenBunkers: 3, pin: 'left' },
+      { name: 'Cliff Walk', par: 4, length: 345, seed: 56, legs: leg([0.45, 0], [0.55, 30]), relief: 'coast', hazards: [{ type: 'pond', s: 240, side: 1, rx: 36, rz: 22, gap: 2 }], fwBunkers: 2 },
+    ],
+  },
+  {
+    id: 'alpine', name: 'Alpine Meadows', theme: 'alpine',
+    holes: [
+      { name: 'Valley Floor', par: 4, length: 300, seed: 61, relief: 'alpine', elev: -8, fwBunkers: 1, pin: 'mid' },
+      { name: 'Glacier Drop', par: 3, length: 160, seed: 62, relief: 'rolling', elev: -12, hazards: [{ type: 'pond', s: 100, side: 1, rx: 18, rz: 12, gap: 3 }], green: { size: 'medium' }, greenBunkers: 2, pin: 'back' },
+      { name: 'Switchback', par: 5, length: 470, seed: 63, legs: leg([0.35, 0], [0.35, -30], [0.3, 24]), relief: 'alpine', elev: 10, fwBunkers: 2, green: { size: 'large' } },
+      { name: 'Tarn', par: 3, length: 140, seed: 64, relief: 'rolling', hazards: [{ type: 'carry', back: 96, depth: 24, wide: 34 }], green: { size: 'small' }, pin: 'mid' },
+      { name: 'The Pass', par: 4, length: 330, seed: 67, legs: leg([0.5, 0], [0.5, 26]), relief: 'alpine', elev: 12, hazards: [{ type: 'creek', s: 200 }], pin: 'back' },
+      { name: 'Summit Home', par: 4, length: 320, seed: 66, relief: 'alpine', elev: -10, fwBunkers: 2, green: { size: 'medium' }, pin: 'front' },
+    ],
+  },
+  {
+    id: 'cove', name: 'Palm Cove', theme: 'tropical',
+    holes: [
+      { name: 'Palm Landing', par: 4, length: 290, seed: 71, relief: 'flat', fwBunkers: 3, pin: 'mid' },
+      { name: 'Lagoon', par: 3, length: 145, seed: 72, relief: 'flat', hazards: [{ type: 'island' }], green: { size: 'small' }, greenBunkers: 2, pin: 'mid' },
+      { name: 'Coral Run', par: 5, length: 460, seed: 73, legs: leg([0.5, 0], [0.5, 28]), relief: 'rolling', hazards: [{ type: 'pond', s: 280, side: -1, rx: 30, rz: 18, gap: 3 }], fwBunkers: 3, green: { size: 'large' } },
+      { name: 'Reef', par: 3, length: 130, seed: 74, relief: 'flat', hazards: [{ type: 'carry', back: 90, depth: 26, wide: 40 }], green: { size: 'small' }, pin: 'front' },
+      { name: 'Trade Winds', par: 4, length: 320, seed: 77, legs: leg([0.6, 0], [0.4, -30]), relief: 'rolling', hazards: [{ type: 'pond', s: 200, side: 1, rx: 24, rz: 15, gap: 4 }], fwBunkers: 4 },
+      { name: 'Sunset Cove', par: 4, length: 335, seed: 76, relief: 'rolling', hazards: [{ type: 'pond', s: 255, side: -1, rx: 26, rz: 16, gap: 3 }], greenBunkers: 2, pin: 'right' },
+    ],
+  },
+  {
+    id: 'hollow', name: 'Harvest Hollow', theme: 'autumn',
+    holes: [
+      { name: 'Falling Leaves', par: 4, length: 305, seed: 81, relief: 'rolling', fwBunkers: 2, pin: 'mid' },
+      { name: 'Orchard', par: 3, length: 140, seed: 82, relief: 'rolling', greenBunkers: 3, green: { size: 'medium' }, pin: 'back' },
+      { name: 'Hay Bale', par: 5, length: 465, seed: 83, legs: leg([0.4, 0], [0.35, 25], [0.25, -12]), relief: 'hilly', hazards: [{ type: 'pond', s: 250, side: 1, rx: 22, rz: 14, gap: 4 }], fwBunkers: 2, green: { size: 'large' } },
+      { name: 'Mill Pond', par: 3, length: 150, seed: 84, relief: 'rolling', hazards: [{ type: 'carry', back: 104, depth: 24, wide: 36 }], green: { size: 'small' }, pin: 'front' },
+      { name: 'Stone Wall', par: 4, length: 325, seed: 85, relief: 'hilly', elev: 6, hazards: [{ type: 'creek', s: 220 }] },
+      { name: 'Harvest Home', par: 4, length: 340, seed: 87, legs: leg([0.55, 0], [0.45, -34]), relief: 'hilly', elev: -3, hazards: [{ type: 'pond', s: 255, side: -1, rx: 20, rz: 12, gap: 4 }], fwBunkers: 2 },
+    ],
+  },
 ];
 
 /** A course: { id, name, theme, holes (the descriptions), hole(i) (the designed hole, built on first use) }. */

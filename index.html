@@ -7,6 +7,7 @@
   <style>
     html,body{margin:0;height:100%;background:#0b1410;overflow:hidden;font:15px/1.4 system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
     canvas{display:block;width:100%;height:100%}
+    #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,#0000004d)}
     .hud{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000a}
     #info{top:12px;left:14px;font-size:15px}
     #info .bug{display:flex;align-items:stretch;border-radius:10px;overflow:hidden;background:#0a1a12d9;box-shadow:0 2px 10px #0007;text-shadow:none}
@@ -46,6 +47,16 @@
     #mini{top:92px;right:14px;width:170px;height:200px;border-radius:10px;background:#0006;border:1px solid #fff3}
     #mark{position:absolute;top:-3px;width:4px;height:20px;background:#f6d84e;border-radius:2px;box-shadow:0 0 4px #000}
     #caddieBtn{position:fixed;left:14px;bottom:16px}
+    #helpBtn{position:fixed;left:76px;bottom:62px;font-size:12px;padding:6px 11px;background:#0a1a12cc}
+    #help,#tut{z-index:20;background:#08140ef0}
+    #help table,#tut table{min-width:min(520px,92vw);text-align:left}
+    #help td:first-child{white-space:nowrap;font-weight:700;color:#f6d84e}
+    #tut .step{max-width:460px;font-size:16px;line-height:1.5}
+    #tut .step b{display:block;font-size:24px;margin-bottom:6px}
+    .dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:#fff4}.dots i.on{background:#f6d84e}
+    .set{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+    .set input[type=range]{width:160px}
+    body.reduce-motion .sp-l,body.reduce-motion .sp-line i,body.reduce-motion .sp-tag{transition:none;animation-duration:.01s;animation-delay:0s}
     #quitBtn{position:fixed;left:14px;bottom:62px;font-size:12px;padding:6px 11px;background:#0a1a12cc}
     button:disabled,button.dim{opacity:.4;cursor:default}
     #swing.idle{opacity:.55;background:#ffffff33;color:#fff}
@@ -61,7 +72,7 @@
     button.mode{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:170px;padding:12px 18px}
     button.mode small{font-weight:400;font-size:12px;opacity:.85}
     button.mode.primary{background:#f6d84e;color:#3a2c00}
-    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #quitBtn,body.inmenu #swing{display:none !important}
+    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #quitBtn,body.inmenu #helpBtn,body.inmenu #swing{display:none !important}
     details.how{max-width:520px;font-size:13px;opacity:.9;text-shadow:0 1px 4px #000a}
     details.how summary{cursor:pointer;opacity:.85}
     .opts button{font-size:12px;padding:6px 10px;background:#0a1a12cc}
@@ -78,7 +89,7 @@
     button.course.on{border-color:#7be0a0;background:#7be0a044;color:#fff}
     .hint{opacity:.7;font-size:13px;max-width:520px}
     #menu .scr{display:none;flex-direction:column;align-items:center;gap:14px}
-    #menu[data-screen="home"] .scr-home,#menu[data-screen="setup"] .scr-setup,#menu[data-screen="challenges"] .scr-challenges,#menu[data-screen="profile"] .scr-profile{display:flex}
+    #menu[data-screen="home"] .scr-home,#menu[data-screen="setup"] .scr-setup,#menu[data-screen="challenges"] .scr-challenges,#menu[data-screen="profile"] .scr-profile,#menu[data-screen="settings"] .scr-settings{display:flex}
     #chList{display:flex;flex-direction:column;gap:10px;align-items:center}
     #chList button.course{width:min(520px,92vw)}
     .prof{display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -129,11 +140,13 @@
       #clubs button{padding:9px 9px;min-width:38px}
       #caddieBtn,#swing{bottom:12px}
       #quitBtn{bottom:54px}
+      #helpBtn{bottom:54px}
     }
   </style>
 </head>
 <body>
   <canvas id="c"></canvas>
+  <div id="vig"></div>
   <div class="hud" id="info"></div>
   <div class="hud" id="intro"></div>
   <div class="hud" id="wind"></div>
@@ -144,6 +157,7 @@
   <div class="hud" id="clubs"></div>
   <div class="hud" id="toast"></div>
   <button id="quitBtn" type="button">Menu</button>
+  <button id="helpBtn" type="button" aria-label="Help and pause">? Help</button>
   <button id="caddieBtn" type="button">Caddie (C)</button>
   <button id="swing" type="button">Hold to swing</button>
   <div class="panel" id="splash" aria-live="polite">
@@ -158,7 +172,7 @@
       <h1>Prime Time Golf</h1>
       <div class="tag">Four courses. Wind, water and hills. One more hole.</div>
       <div class="row modes"><button id="play" type="button" class="mode primary">New round<small>Pick a course, six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button><button id="majors" type="button" class="mode">Majors season<small>Four tournaments vs rivals</small></button><button id="challengesBtn" type="button" class="mode">Challenges<small>Pin, drive, putting</small></button></div>
-      <div class="row opts"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button><button id="profileBtn" type="button">Records and unlocks</button></div>
+      <div class="row opts"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button><button id="profileBtn" type="button">Records and unlocks</button><button id="settingsBtn" type="button">Settings</button></div>
       <details class="how"><summary>How to play</summary><div class="hint">Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, V switches the camera, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off above). Putts are not timed. C asks the caddie. The white line is your predicted shot.</div></details>
       <div class="hint" id="menuNote"></div>
     </div>
@@ -173,12 +187,19 @@
       <div id="profile" class="prof"></div>
       <div class="row"><button id="profBackHome" type="button" class="mode">Back</button></div>
     </div>
+    <div class="scr scr-settings">
+      <h1>Settings</h1>
+      <div id="settings" class="prof"></div>
+      <div class="row"><button id="setBackHome" type="button" class="mode">Back</button></div>
+    </div>
     <div class="scr scr-setup">
       <h1>Choose a course</h1>
       <div id="courses"></div>
       <div class="row"><button id="start" type="button" class="mode primary">Tee off<small id="startNote"></small></button><button id="setupBack" type="button" class="mode">Back</button></div>
     </div>
   </div>
+  <div class="panel" id="help"></div>
+  <div class="panel" id="tut"></div>
   <div class="panel" id="card"></div>
   <div class="panel" id="season"></div>
   <script type="module" src="/src/main.js"></script>

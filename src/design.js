@@ -14,6 +14,8 @@ const RELIEF = {
   flat:    { amp: 0.25, mounds: 0, h: [0.5, 1], r: [10, 16] },
   rolling: { amp: 0.6, mounds: 6, h: [0.8, 2.0], r: [10, 17] },
   hilly:   { amp: 1.0, mounds: 9, h: [2, 5], r: [12, 20] },
+  alpine:  { amp: 1.0, mounds: 10, h: [3, 7], r: [15, 26] },
+  coast:   { amp: 0.8, mounds: 9, h: [2, 6], r: [10, 18] },
   dunes:   { amp: 0.7, mounds: 16, h: [3, 8], r: [10, 22] },
 };
 

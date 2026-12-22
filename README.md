@@ -2,7 +2,7 @@
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
-**Golf in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): four courses, wind, water and hills, a caddie, and a Majors season against computer rivals. Nothing to install, no account, nothing sent anywhere.
+**Golf in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): eight courses, wind, water and hills, a caddie, and a Majors season against computer rivals. Nothing to install, no account, nothing sent anywhere.
 
 ![Splash: the title builds over a flight above the course](docs/screenshots/splash.jpg)
 
@@ -35,11 +35,19 @@
 | Cedar Ridge | parkland: oaks and pines, lakes, an island green | light | 23 |
 | Mesa Verde | desert: cacti, rock, big drops, an oasis carry | medium | 23 |
 | Magnolia National | championship parkland: pines, azaleas, white sand | medium | 23 |
+| Sea Cliffs | coastal: clifftop holes over the sea, carries over inlets, a lighthouse | strong | 23 |
+| Alpine Meadows | mountain valley: dark pines, glacier ponds, big drops, snowy peaks behind | light | 23 |
+| Palm Cove | tropical: palms, turquoise lagoons, an island green | medium | 23 |
+| Harvest Hollow | autumn parkland: orange maples, golden turf, a barn on the hill | medium | 23 |
 
 ### Presentation
 - **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
 - **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
 - **Hole intro, score bug, ball tracer,** photographed skies, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
+- **Weather:** clear, overcast, mist and rain (Settings, or `?weather=rain`), with rain streaks and sound. It changes how the course looks, not how the ball flies.
+- **Landing effects:** sand and grass kicked up, a water splash, and a sparkle, a sinking ball and a shaking flag in the cup.
+- **Backdrops:** mountains, headlands and a lighthouse, a volcano and islands, a barn, mesas and a clubhouse, drawn in code behind each course.
+- **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report*, a five-card first-run tutorial, and Settings for sound, reduced motion, weather and graphics.
 
 ### Made from code
 - The golfer, clubs, courses and sound are drawn or synthesised in code. The only third-party files are CC0 skies and ground textures, listed in `public/assets/CREDITS.md`.
@@ -56,6 +64,7 @@
 | V | Camera: Broadcast or Classic |
 | G | Putting slope grid |
 | Enter / Space | Next hole, after holing out |
+| H | Help and pause (copy a bug report from there) |
 | Esc | Cancel a swing in progress |
 | Menu button (two clicks) | Leave the round or challenge |
 | Any tap or key | Skip the hole intro, or open the home screen from the splash |
@@ -77,6 +86,8 @@ npm run build
 - `sim.js`: pure, tested physics and rules (flight, wind and gusts, slope rolling, trees, scoring, the caddie). `season.js`: the Majors season.
 - `view.js`, `surface.js`, `skyimage.js`, `skybox.js`: the 3D terrain, painted ground, trees, water and sky.
 - `flyover.js`, `broadcast.js`: cameras. `golfer.js`: the golfer and clubs.
+- `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
+- `records.js`, `challenges.js`: the profile (bests, streak, unlocks) and the three challenges.
 - `main.js`, `index.html`: input, HUD, minimap, splash and menus. `shareplay.js`: seeds, daily round, share links.
 
 The sim is deterministic: the same seed and the same shots give the same round.

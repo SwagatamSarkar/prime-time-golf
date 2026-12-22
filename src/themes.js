@@ -10,12 +10,13 @@ export const TREE_KINDS = {
   cactus: { r: 0.8, h: 3.8, trunk: 0.7, base: 0,   cone: false, solid: true },
   rock:   { r: 1.5, h: 1.6, trunk: 1.5, base: 1,   cone: false, solid: true },
   shrub:  { r: 1.5, h: 1.3, trunk: 1.5, base: 1,   cone: false, solid: false },
+  maple:  { r: 4.2, h: 9, trunk: 0.5, base: 0.38, cone: false, solid: true },
   azalea: { r: 1.7, h: 1.5, trunk: 1.7, base: 1,   cone: false, solid: false },
 };
 
 export const THEMES = {
   links: {
-    id: 'links', detail: 'grass-links', skyImage: 'links', label: 'Links', blurb: 'Windy coastal dunes, pot bunkers, firm ground.',
+    id: 'links', backdrop: 'hills', detail: 'grass-links', skyImage: 'links', label: 'Links', blurb: 'Windy coastal dunes, pot bunkers, firm ground.',
     palette: { deep: '#a0a05a', deepAlt: '#8e9450', cut: '#92aa5c', fairway: '#82b05a', fairwayAlt: '#78a652', fringe: '#7db35a', green: '#6dc060', tee: '#6fb55c', sand: '#ecdfb2', sandEdge: '#c9b988', water: '#3a78a6', waterShallow: '#79b3c4', outer: '#8d8f50' },
     sky: { top: '#5f9fdc', horizon: '#dcebf2', fog: '#d3e4ec', fogNear: 220, fogFar: 760 },
     sun: { color: '#fff1d2', intensity: 1.6, dir: [-70, 110, -50] }, hemi: { sky: '#d8ecff', ground: '#8a8a52', intensity: 1.0 },
@@ -23,7 +24,7 @@ export const THEMES = {
     fw: 17, wind: 7, clouds: 14,
   },
   parkland: {
-    id: 'parkland', detail: 'grass-parkland', skyImage: 'parkland', label: 'Parkland', blurb: 'Tree-lined and lush, with lakes and rolling hills.',
+    id: 'parkland', backdrop: 'hills', detail: 'grass-parkland', skyImage: 'parkland', label: 'Parkland', blurb: 'Tree-lined and lush, with lakes and rolling hills.',
     palette: { deep: '#3b7a3a', deepAlt: '#336e34', cut: '#4a9145', fairway: '#58a64b', fairwayAlt: '#4f9c45', fringe: '#5dae52', green: '#6fcf6a', tee: '#5fb255', sand: '#eee0b0', sandEdge: '#cdbd88', water: '#2f7fb0', waterShallow: '#6aa9b8', outer: '#2d6a32' },
     sky: { top: '#6aa9e6', horizon: '#e6f0f6', fog: '#dce9f0', fogNear: 170, fogFar: 600 },
     sun: { color: '#fff4d8', intensity: 1.5, dir: [-60, 120, -40] }, hemi: { sky: '#dff2ff', ground: '#3d6a3a', intensity: 1.05 },
@@ -31,7 +32,7 @@ export const THEMES = {
     fw: 15, wind: 4, clouds: 9,
   },
   magnolia: {
-    id: 'magnolia', detail: 'grass-parkland', skyImage: 'parkland', label: 'Championship', blurb: 'Manicured and quick: tall pines, azaleas, white sand and water at every green.',
+    id: 'magnolia', backdrop: 'clubhouse', detail: 'grass-parkland', skyImage: 'parkland', label: 'Championship', blurb: 'Manicured and quick: tall pines, azaleas, white sand and water at every green.',
     palette: { deep: '#46963f', deepAlt: '#3e8a3a', cut: '#5cb04f', fairway: '#6cc25a', fairwayAlt: '#62b852', fringe: '#72c860', green: '#86e278', tee: '#6cc05c', sand: '#fbf7ec', sandEdge: '#e2dac6', water: '#2f88ba', waterShallow: '#76b8c4', outer: '#2f7a35' },
     sky: { top: '#5fa6ec', horizon: '#e9f3f8', fog: '#dfecf2', fogNear: 190, fogFar: 640 },
     sun: { color: '#fff6dc', intensity: 1.55, dir: [-60, 120, -40] }, hemi: { sky: '#e2f4ff', ground: '#4a8a44', intensity: 1.08 },
@@ -39,12 +40,48 @@ export const THEMES = {
     fw: 16, wind: 3.5, clouds: 7,
   },
   desert: {
-    id: 'desert', detail: 'earth-desert', skyImage: 'desert', label: 'Desert', blurb: 'Green ribbons in the sand, cacti, rock and big drops.',
+    id: 'desert', backdrop: 'mesas', detail: 'earth-desert', skyImage: 'desert', label: 'Desert', blurb: 'Green ribbons in the sand, cacti, rock and big drops.',
     palette: { deep: '#cdaa72', deepAlt: '#c19b63', cut: '#b8a35c', fairway: '#5fae4c', fairwayAlt: '#55a246', fringe: '#63b24f', green: '#72cf66', tee: '#66b052', sand: '#f1deaa', sandEdge: '#d2bc86', water: '#2d84b0', waterShallow: '#6fb7bf', outer: '#bf9b66' },
     sky: { top: '#4f94dc', horizon: '#f3e6c8', fog: '#ecd9b4', fogNear: 190, fogFar: 700 },
     sun: { color: '#ffe9bd', intensity: 1.85, dir: [-80, 100, -30] }, hemi: { sky: '#f0e2c0', ground: '#b4915c', intensity: 0.95 },
     trees: { kinds: ['cactus', 'rock', 'cactus', 'palm', 'rock', 'shrub'], density: 0.3, edge: 0.4 },
     fw: 14, wind: 5, clouds: 4,
+  },
+  // sea cliffs: the land beyond the painted ground is the sea (outer is its colour)
+  ocean: {
+    id: 'ocean', backdrop: 'coast', detail: 'grass-links', skyImage: 'links', label: 'Coastal', blurb: 'Clifftop holes above the sea: carries over inlets and a stiff wind off the water.',
+    palette: { deep: '#8da457', deepAlt: '#829a50', cut: '#86ae58', fairway: '#74b650', fairwayAlt: '#6aac49', fringe: '#7cba58', green: '#6fc864', tee: '#6cb858', sand: '#f3e9c9', sandEdge: '#d4c799', water: '#1d6ea3', waterShallow: '#5cbfd0', outer: '#2a78a8' },
+    sky: { top: '#4b93de', horizon: '#d6e9f4', fog: '#cfe3f0', fogNear: 200, fogFar: 700 },
+    sun: { color: '#fff3d8', intensity: 1.65, dir: [-75, 105, -45] }, hemi: { sky: '#d4eaff', ground: '#5d8a8e', intensity: 1.0 },
+    trees: { kinds: ['shrub', 'shrub', 'rock', 'shrub', 'pine'], density: 0.18, edge: 0.3 },
+    fw: 16, wind: 8, clouds: 10,
+  },
+  // a mountain valley: cool greens, dark pines and rock, mist in the distance
+  alpine: {
+    id: 'alpine', backdrop: 'mountains', detail: 'grass-parkland', skyImage: 'parkland', label: 'Mountain', blurb: 'A high valley: big drops, glacier ponds, dark pines and thin air.',
+    palette: { deep: '#3f7f47', deepAlt: '#38753f', cut: '#4f9a52', fairway: '#5fb35e', fairwayAlt: '#56a955', fringe: '#66b963', green: '#78d27a', tee: '#5cae5c', sand: '#e8e1d0', sandEdge: '#c9c2b0', water: '#3a92b8', waterShallow: '#8fd2d8', outer: '#47724f' },
+    sky: { top: '#4d8fe0', horizon: '#e8f1f8', fog: '#dde9f1', fogNear: 130, fogFar: 520 },
+    sun: { color: '#fff7e6', intensity: 1.7, dir: [-50, 100, -60] }, hemi: { sky: '#dcecff', ground: '#4a7550', intensity: 1.0 },
+    trees: { kinds: ['pine', 'pine', 'pine', 'rock', 'shrub', 'pine'], density: 0.95, edge: 1 },
+    fw: 14, wind: 3, clouds: 6,
+  },
+  // an island resort: palms, turquoise water, pale sand
+  tropical: {
+    id: 'tropical', backdrop: 'island', detail: 'grass-links', skyImage: 'desert', label: 'Tropical', blurb: 'Palms, turquoise lagoons and white sand on a warm island.',
+    palette: { deep: '#5fa84a', deepAlt: '#559e44', cut: '#6cb852', fairway: '#7bcb5c', fairwayAlt: '#72c254', fringe: '#82d062', green: '#8ae870', tee: '#74c456', sand: '#fdf7de', sandEdge: '#e6dcb8', water: '#10a1c2', waterShallow: '#70e2d8', outer: '#17a0c4' },
+    sky: { top: '#3f9ae6', horizon: '#e6f4f4', fog: '#d8eef0', fogNear: 210, fogFar: 720 },
+    sun: { color: '#fff0c8', intensity: 1.9, dir: [-65, 115, -35] }, hemi: { sky: '#e0f4ff', ground: '#5aa04e', intensity: 1.05 },
+    trees: { kinds: ['palm', 'palm', 'palm', 'shrub', 'palm'], density: 0.42, edge: 0.5 },
+    fw: 17, wind: 5, clouds: 8,
+  },
+  // autumn parkland: gold turf and orange maples
+  autumn: {
+    id: 'autumn', backdrop: 'hills', detail: 'grass-parkland', skyImage: 'parkland', label: 'Autumn', blurb: 'Golden turf and maples turning, with soft low light.',
+    palette: { deep: '#a38a3e', deepAlt: '#977f38', cut: '#a09a46', fairway: '#8fb04e', fairwayAlt: '#85a647', fringe: '#96b653', green: '#7cc45c', tee: '#86ae4e', sand: '#f0e1b8', sandEdge: '#cfbf90', water: '#3b7ea2', waterShallow: '#7db3b8', outer: '#8d7a38' },
+    sky: { top: '#7aa6dc', horizon: '#f2e8d4', fog: '#eadfc8', fogNear: 160, fogFar: 580 },
+    sun: { color: '#ffe3b0', intensity: 1.45, dir: [-85, 85, -40] }, hemi: { sky: '#f0e4cc', ground: '#8a7a3c', intensity: 1.0 },
+    trees: { kinds: ['maple', 'maple', 'oak', 'maple', 'pine'], density: 0.8, edge: 1 },
+    fw: 15, wind: 4.5, clouds: 8,
   },
 };
 export const THEME_IDS = Object.keys(THEMES);
