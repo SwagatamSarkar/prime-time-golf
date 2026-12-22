@@ -11,9 +11,10 @@ import { COURSES, courseById, parOf } from './courses.js';
 import * as S from './sim.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
-import { buildHole, buildBallRig, buildSky, setPathLine } from './view.js';
+import { buildHole, buildBallRig, buildSky, setPathLine, paintHole } from './view.js';
 import { loadSkyImage } from './skybox.js';
 import { damp } from './smooth.js';
+import { flyoverPose } from './flyover.js';
 import { daylight } from './daylight.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import { dailyRound, randomRound, roundFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
@@ -61,7 +62,7 @@ const bestKey = (id) => `golf-best-${id}`;
 const best = (id) => { try { return Number(localStorage.getItem(bestKey(id))) || null; } catch { return null; } };
 const setBest = (id, n) => { try { localStorage.setItem(bestKey(id), String(n)); } catch { /* storage may be off */ } };
 
-function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; return true; }
+function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; document.body.classList.toggle('inmenu', state === 'menu'); return true; }
 
 // light: the theme's own, graded by the time of day for this hole (src/daylight.js); a loaded sky picture supplies the sun direction and the fog colour
 let theme = null, light = daylight(4, 9), skyImg = null; const baseSunDir = new THREE.Vector3(-70, 110, -50).normalize(), tintC = new THREE.Color();
@@ -104,6 +105,7 @@ function loadHole(i) {
 }
 
 function startRound(kind) {
+  preview = null;
   session = kind; course = courseById(kind.course || menuCourse); session.course = course.id;
   round = S.newRound(course, kind.seed);
   seedRandom(kind.seed);
@@ -169,11 +171,51 @@ function showCard() {
     <div class="hint" id="cardNote"></div>`;
   $('again').onclick = () => startRound({ ...randomRound(), course: course.id });
   $('same').onclick = () => startRound({ ...session });
-  $('tomenu').onclick = () => { go('menu'); $('card').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); };
+  $('tomenu').onclick = () => { go('menu'); preview = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; renderMenu(); };
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('cardNote').textContent = 'Link copied. It opens this round (same course and seed).'; } catch { $('cardNote').textContent = link; } };
 }
+const thumbs = new Map();
+/** A small top-down picture of a course's first hole, from the same painted ground the game uses (tee at the bottom). */
+function thumb(c) {
+  if (thumbs.has(c.id)) return thumbs.get(c.id);
+  let url = '';
+  try {
+    const src = paintHole(c.hole(0)), W = 84, H = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), k = Math.min(W / src.width, H / src.height), w = src.width * k, h = src.height * k;
+    g.fillStyle = '#0b1a12'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(src, (W - w) / 2, (H - h) / 2, w, h);
+    url = cv.toDataURL('image/jpeg', 0.85);
+  } catch { /* no picture: the card still works */ }
+  thumbs.set(c.id, url); return url;
+}
 function renderMenu() {
-  $('courses').innerHTML = COURSES.map((c) => `<button type="button" data-course="${c.id}" class="course ${c.id === menuCourse ? 'on' : ''}"><b>${esc(c.name)}</b><small>${esc(c.theme.label)} · par ${parOf(c)}</small><small>${esc(c.theme.blurb)}</small>${best(c.id) ? `<small>Best ${best(c.id)}</small>` : ''}</button>`).join('');
+  $('courses').innerHTML = COURSES.map((c) => `<button type="button" data-course="${c.id}" class="course ${c.id === menuCourse ? 'on' : ''}">${thumb(c) ? `<img alt="" src="${thumb(c)}" width="84" height="128">` : ''}<span class="ct"><b>${esc(c.name)}</b><small>${esc(c.theme.label)} · par ${parOf(c)}</small><small>${esc(c.theme.blurb)}</small></span></button>`).join('');
+  showPreview();
+}
+
+// ------------------------------------------------------------ menu splash: a flight over the chosen course
+let preview = null; // { course id, hole, t }
+const FLY_S = 26;   // seconds per hole
+function showPreview() {
+  if (state !== 'menu') return;
+  const c = courseById(menuCourse);
+  if (preview && preview.id === c.id && holeView) return;
+  preview = { id: c.id, hole: 0, t: 0 };
+  buildPreviewHole(c, 0);
+}
+function buildPreviewHole(c, i) {
+  if (holeView) { scene.remove(holeView.group); holeView.dispose(); }
+  const h = c.hole(i); course = c;
+  applyTheme(c.theme, daylight(4, 9));
+  holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5 }); scene.add(holeView.group);
+}
+function previewFrame(dt, now) {
+  if (!preview || !holeView) return;
+  preview.t += dt;
+  if (preview.t >= FLY_S) { preview.t = 0; preview.hole = (preview.hole + 1) % course.holes.length; buildPreviewHole(course, preview.hole); }
+  const h = course.hole(preview.hole), u = preview.t / FLY_S, e = u * u * (3 - 2 * u) * 0.6 + u * 0.4; // gentle ease
+  const f = flyoverPose(h, e, { height: 22, lead: 70, side: 14 });
+  camera.position.set(...f.pos); camera.lookAt(...f.look);
+  holeView.update(now); holeView.slope.visible = false;
 }
 
 // ------------------------------------------------------------ input
@@ -308,7 +350,10 @@ let miniT = 0;
 function render(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); acc += dt; last = now;
   if (!guard.blocked) while (acc >= S.STEP) { if (round) simStep(); acc -= S.STEP; }
-  if (round) {
+  const inMenu = state === 'menu' || !round;
+  rig.group.visible = !inMenu; if (inMenu) golfer.setVisible(false);
+  if (inMenu) previewFrame(dt, now);
+  if (!inMenu) {
     const b = round.ball, h = S.holeOf(round), gy = (x, z) => h.height(x, z);
     // a smaller ball beside the golfer, the usual size in flight so it can still be followed
     const size = state === 'aim' ? 0.35 : 1; rig.ball.scale.setScalar(size); rig.shadow.visible = state !== 'aim';
@@ -340,12 +385,13 @@ function render(now) {
     if (holeView) { holeView.update(now); holeView.slope.visible = showGrid && aiming && club === 'putter'; }
     if (holeView) holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3;
     if (now - miniT > 100) { miniT = now; drawMini(); }
-  } else { camera.position.set(0, 14, -30); camera.lookAt(0, 2, 60); }
+  }
   showTap();
   if (sky) { sky.update(now); SKY_FOLLOW(); }
   renderer.render(scene, camera);
   requestAnimationFrame(render);
 }
+document.body.classList.add('inmenu');
 const linked = roundFromLink(location.hash);
 const note = $('menuNote');
 $('menu').style.display = 'flex'; renderMenu(); applyTheme(COURSES[0].theme);

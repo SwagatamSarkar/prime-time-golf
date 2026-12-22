@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Splash: the menu now flies a camera over the chosen course (each of its holes in turn) behind the panel (`src/flyover.js`). Course cards have a top-down picture drawn from the hole's painted ground, and the modes are cards with a line of explanation. The how-to text folds away; the game's HUD is hidden in the menu. The menu scrolls on small screens.
+- **Not verified:** how the flyover looks and runs on a phone (it builds a hole for the menu, so the first load costs a little more); real touch.
+
 ## 0.11.0: swing depth (step 2b; engine v0.10.0)
 - A full bag: driver, fairway wood, 5, 7 and 9 iron, wedge, sand wedge and putter (`src/sim.js`). The sand wedge gets most of its power out of a bunker. The recommended club and the caddie use the whole bag. Buttons use short labels on phones.
 - The ball flights of the old clubs are unchanged; the 7 iron keeps the id `iron`.

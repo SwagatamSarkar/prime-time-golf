@@ -27,7 +27,7 @@
     #swing{position:fixed;right:16px;bottom:16px;padding:18px 0;width:150px;text-align:center;background:#f6d84e;color:#3a2c00;font-size:16px}
     #toast{top:34%;left:0;right:0;text-align:center;font-size:44px;font-weight:800;opacity:0;transition:opacity .3s}
     #toast small{display:block;font-size:18px;font-weight:600;margin-top:6px}
-    .panel{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#08140ed0;text-align:center;padding:24px}
+    .panel{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;gap:12px;background:#08140ed0;text-align:center;padding:24px}
     .panel h1{margin:0;font-size:34px}
     .panel .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
     table{border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -37,11 +37,30 @@
     #caddieBtn{position:fixed;left:14px;bottom:16px}
     #dist small{opacity:.85}
     #courses{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-    button.course{display:flex;flex-direction:column;gap:2px;align-items:center;width:200px;padding:12px;border:2px solid transparent}
+    #menu{background:linear-gradient(#06100acc,#06100a55 38%,#06100a55 62%,#06100acc);gap:14px}
+    #menu h1{font-size:46px;letter-spacing:.5px;text-shadow:0 2px 12px #000a;margin:0}
+    #menu .tag{opacity:.9;text-shadow:0 1px 6px #000a;margin-top:-8px}
+    button.course{display:flex;flex-direction:row;gap:12px;align-items:center;text-align:left;width:290px;padding:10px 14px 10px 10px;border:2px solid transparent;background:#0a1a12cc;backdrop-filter:blur(3px)}
+    button.course img{border-radius:8px;flex:none;object-fit:cover;box-shadow:0 2px 8px #0008}
+    button.course .ct{display:flex;flex-direction:column;gap:3px}
+    button.course b{font-size:16px}
+    button.mode{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:170px;padding:12px 18px}
+    button.mode small{font-weight:400;font-size:12px;opacity:.85}
+    button.mode.primary{background:#f6d84e;color:#3a2c00}
+    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #swing{display:none}
+    details.how{max-width:520px;font-size:13px;opacity:.9;text-shadow:0 1px 4px #000a}
+    details.how summary{cursor:pointer;opacity:.85}
+    #opts button{font-size:12px;padding:6px 10px;background:#0a1a12cc}
+    #opts button.on{background:#7be0a0;color:#05301a}
     button.course small{font-weight:400;font-size:12px;opacity:.85}
     button.course.on{border-color:#7be0a0;background:#7be0a044;color:#fff}
     .hint{opacity:.7;font-size:13px;max-width:520px}
     @media (max-width:600px){
+      #menu h1{font-size:32px}
+      #menu{gap:8px;padding:16px}
+      button.course{width:min(320px,92vw)}
+      button.course img{width:50px;height:76px}
+      button.course small:last-child{display:none}
       #mini{width:110px;height:130px}
       #dist{max-width:calc(100vw - 150px)}
       #bar{bottom:136px}
@@ -68,9 +87,11 @@
   <button id="swing" type="button">Hold to swing</button>
   <div class="panel" id="menu">
     <h1>Prime Time Golf</h1>
-    <div class="hint">Three courses, six holes each, with hills, trees, water and wind. Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off below). Putts are not timed. C asks the caddie. The white line is your predicted shot.</div>
+    <div class="tag">Three courses. Wind, water and hills. One more hole.</div>
+    <details class="how"><summary>How to play</summary><div class="hint">Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off below). Putts are not timed. C asks the caddie. The white line is your predicted shot.</div></details>
     <div id="courses"></div>
-    <div class="row"><button id="play" type="button">New round</button><button id="daily" type="button">Daily round</button><button id="timedBtn" type="button">Timed tap: on</button></div>
+    <div class="row"><button id="play" type="button" class="mode primary">New round<small>A random six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button></div>
+    <div class="row" id="opts"><button id="timedBtn" type="button">Timed tap: on</button></div>
     <div class="hint" id="menuNote"></div>
   </div>
   <div class="panel" id="card"></div>
