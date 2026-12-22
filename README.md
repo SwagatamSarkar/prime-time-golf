@@ -50,7 +50,7 @@
 - **Weather:** clear, overcast, mist and rain (Settings, or `?weather=rain`), with rain streaks and sound. It changes how the course looks, not how the ball flies.
 - **Landing effects:** sand and grass kicked up, a water splash, and a sparkle, a sinking ball and a shaking flag in the cup.
 - **Backdrops:** mountains, headlands and a lighthouse, a volcano and islands, a barn, mesas and a clubhouse, drawn in code behind each course.
-- **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report*, a five-card first-run tutorial, and Settings for sound, reduced motion, weather, graphics, distances (metres or yards), a left-handed golfer and a colour-blind palette (the timing bar and power bar also carry marks, so they do not rely on colour).
+- **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report* (`node tools/replay.mjs report.txt` replays a pasted report through the sim and checks the card), a five-card first-run tutorial, and Settings for sound, reduced motion, weather, graphics, distances (metres or yards), a left-handed golfer and a colour-blind palette (the timing bar and power bar also carry marks, so they do not rely on colour).
 
 ### Made from code
 - The golfer, clubs, courses and sound are drawn or synthesised in code. The only third-party files are CC0 skies and ground textures, listed in `public/assets/CREDITS.md`.

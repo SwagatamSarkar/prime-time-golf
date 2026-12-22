@@ -63,8 +63,8 @@ Cricket (v9.7) is the benchmark for polish, testing and reach. This list is what
 
 ### Step 6: confidence and phones (do before more features)
 - [~] Phone pass: `tools/mobile.cjs` and the compact landscape and portrait layouts are done (v0.18.0; no overlaps at 844x390, 932x430, 667x375 and 390x844 in an emulator). [ ] Still owed: a real phone (touch aiming and swing feel, safe-area insets, frame rate, the 4 MB download) and the season, card and tutorial screens in landscape-short. Original item: touch aiming, a Hold-to-swing button that works with thumbs, portrait and landscape layouts, safe-area insets, frame rate and the 4 MB download (cricket has `tools/mobile.cjs` with bounding-box overlap checks at 844x390, 932x430 and 667x375; golf has nothing)
-- [~] Quality tiers: Auto, Low and Standard in Settings (applies on reload) and shown in the bug report; auto-picking from frame time and a High tier are not done
-- [x] Bug report: Help > Copy bug report (version, browser, window, frame time, quality, touch or pad, errors, shot log). [ ] The tool that replays a pasted report is not built
+- [x] Quality tiers: Auto, Low and Standard in Settings and shown in the bug report; Auto now steps the live look down and back up from frame time (unreleased, only seen stepping down on a software renderer)
+- [x] Bug report: Help > Copy bug report (version, browser, window, frame time, quality, touch or pad, errors, shot log). [x] `node tools/replay.mjs report.txt` replays a pasted report and compares the card (unreleased)
 - [x] Pause and help panel (H): every key, how the timed tap works; pausing stops the sim (published as v0.16.0)
 - [x] First-run tutorial: five short cards with a skip (published as v0.16.0)
 - [~] Settings screen: sound and volume, reduced motion, weather, graphics, units (metres or yards), left-handed golfer and a colour-blind palette are done (v0.19.0, not yet hand-played); music is not

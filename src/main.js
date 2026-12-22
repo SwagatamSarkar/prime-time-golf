@@ -3,7 +3,7 @@
 // quality, camera lens, the WebGL guard).
 import * as THREE from 'three';
 import { seedRandom } from '@prime-time/engine/core/rng.js';
-import { pixelRatioFor, normalizeTier, startsLowUa } from '@prime-time/engine/render/quality.js';
+import { pixelRatioFor, normalizeTier, startsLowUa, autoStep, newAutoState, smooth } from '@prime-time/engine/render/quality.js';
 import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
 import { fovForAspect } from '@prime-time/engine/camera/lens.js';
 import { esc } from '@prime-time/engine/core/esc.js';
@@ -19,6 +19,7 @@ import { loadSkyImage } from './skybox.js';
 import { damp } from './smooth.js';
 import { flyoverPose } from './flyover.js';
 import { buildLife } from './life.js';
+import { createPost, POST_LOOK } from '@prime-time/engine/render/post.js';
 import * as M from './season.js';
 import { towerCam, landingCam, zoomFov } from './broadcast.js';
 import { daylight } from './daylight.js';
@@ -51,8 +52,18 @@ const guard = createGlGuard(canvas, { onRestored() { if (round) loadHole(round.h
 if (tier !== 'low') { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; }
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2500);
+// the cricket screen finish (engine render/post.js): HDR, a light bloom, then contrast, saturation and a vignette before the tone map. Standard tier on a desktop only; ?post=0 turns it off
+const POST_ON = tier === 'standard' && !startsLowUa(navigator.userAgent) && params.get('post') !== '0';
+Object.assign(POST_LOOK.day, { threshold: 1.0, strength: 0.14, radius: 0.55, contrast: 1.06, saturation: 1.14, vignette: 0.2, split: 0 });
+const post = POST_ON ? createPost(renderer, scene, camera) : null; if (post) post.setLook('day');
+// Auto quality (step 6): with Graphics on Auto and no ?quality=, a slow smoothed frame time steps the live look down (no shadows, no screen finish, lower pixel ratio),
+// and one step back up if it runs comfortably fast for a while. The page's own tier (set at load) is the ceiling. Looks only.
+let liveTier = tier, postNow = !!post, msAvg = 16.7, autoSt = newAutoState(); const tierChanges = [];
+const autoLive = () => settings.quality === 'auto' && !params.get('quality') && tier !== 'low';
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.5); scene.add(sun, sun.target);
+// cricket's rim light: a soft warm light from beyond the golfer, toward the camera, that outlines the shoulders and the ball line against the grass (no shadow)
+const rim = new THREE.DirectionalLight(0xfff0d8, 0.3); rim.visible = tier !== 'low'; scene.add(rim, rim.target);
 // real sun shadows on the standard tier: one box around the ball and golfer that follows them; the low tier skips it
 const SHADOWS = tier !== 'low', SHADOW_R = 55, sunDir = new THREE.Vector3(-70, 110, -50);
 if (SHADOWS) {
@@ -104,7 +115,7 @@ function relight() {
   const T = theme; if (!T) return;
   const L = withWeather(light, wx);
   tintC.setRGB(...L.tint);
-  sun.color.set(T.sun.color).multiply(tintC); sun.intensity = T.sun.intensity * L.sun; hemi.intensity = T.hemi.intensity * L.ambient;
+  sun.color.set(T.sun.color).multiply(tintC); sun.intensity = T.sun.intensity * L.sun; rim.intensity = 0.3 * L.sun; hemi.intensity = T.hemi.intensity * L.ambient;
   sunDir.copy(baseSunDir); sunDir.y *= light.low; sunDir.setLength(200);
   aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z);
   const fog = skyImg && wx.sky ? skyImg.fog : new THREE.Color(T.sky.fog);
@@ -114,7 +125,7 @@ function relight() {
   const pic = skyImg && wx.sky;
   if (!pic) scene.background = scene.fog.color.clone();
   if (pic) { scene.background = skyImg.texture; scene.backgroundIntensity = skyImg.intensity * (0.5 + 0.5 * L.ambient); }
-  if (sky) sky.group.visible = !skyImg && wx.sky;
+  if (sky) { sky.group.visible = wx.sky; sky.blend(skyImg ? 0.4 : 1); }
   if (bd) bd.setFog(scene.fog.color, 0.22 + 0.55 * wx.grey);
   glow.visible = wx.sky; glow.material.opacity = Math.min(1, 0.85 * L.sun);
 }
@@ -129,7 +140,7 @@ function applyTheme(next, lightFor = daylight(4, 9)) {
   sky.group.visible = true;
   if (T.skyImage) loadSkyImage(T.skyImage).then((img) => {
     if (theme !== T) return;
-    skyImg = img; sky.group.visible = false;
+    skyImg = img;
     if (SHADOWS && img.elevation > 0.35) baseSunDir.set(img.sun.x, img.sun.y, img.sun.z).normalize();
     relight();
   }).catch((e) => console.warn('golf: sky image failed, keeping the drawn sky', e));
@@ -439,10 +450,10 @@ async function buildReport() {
   }
   const d = frameStats();
   return bug.formatReport({
-    version: __APP_VERSION__, build: BUILD, when: new Date().toISOString(), browser: navigator.userAgent, screen: `${innerWidth}x${innerHeight}`, graphics: tier, query: location.search.replace(/^\?/, ''),
+    version: __APP_VERSION__, build: BUILD, when: new Date().toISOString(), browser: navigator.userAgent, screen: `${innerWidth}x${innerHeight}`, graphics: liveTier, query: location.search.replace(/^\?/, ''),
     state: state, tick: round ? round.log.length : 0, camera: camMode, errors: errorsSeen,
     playing: round ? `${course.name}, hole ${round.hole + 1}, ${session.kind}${session.challenge ? ' ' + session.challenge : ''}, ${round.diff}, seed ${session.seed}` : 'menu',
-    device: { ...d, tier, tierStart: tier, tierChanges: [], pixelRatio: renderer.getPixelRatio(), dpr: window.devicePixelRatio, screen: `${screen.width}x${screen.height}`, window: `${innerWidth}x${innerHeight}`, touch: navigator.maxTouchPoints > 0, gamepad: (navigator.getGamepads ? [...navigator.getGamepads()].some(Boolean) : false) },
+    device: { ...d, tier: liveTier, tierStart: tier, tierChanges, pixelRatio: renderer.getPixelRatio(), dpr: window.devicePixelRatio, screen: `${screen.width}x${screen.height}`, window: `${innerWidth}x${innerHeight}`, touch: navigator.maxTouchPoints > 0, gamepad: (navigator.getGamepads ? [...navigator.getGamepads()].some(Boolean) : false) },
   }, log);
 }
 const KEYS = [['Space', 'Hold to charge, release to set the power, tap again to time the swing'], ['← →, or drag', 'Aim'], ['↑ ↓, Q E, mouse wheel', 'Choose a club'], ['C', 'Ask the caddie'], ['V', 'Camera: broadcast or classic'], ['G', 'Putting slope grid'], ['Space or Enter', 'Next hole, after holing out'], ['Esc', 'Cancel a swing in progress'], ['H', 'This panel (the game pauses)']];
@@ -484,7 +495,7 @@ function renderSettings() {
     <div class="set"><span class="hint">Golfer</span>${seg('lefty', [[false, 'Right-handed'], [true, 'Left-handed']], settings.lefty)}</div>
     <div class="set"><span class="hint">Colour-blind palette (blue and orange instead of green and red; the tap bar and power bar also carry marks)</span>${seg('cb', [[false, 'Off'], [true, 'On']], settings.cb)}</div>
     <div class="set"><span class="hint">Weather</span>${seg('weather', [['auto', 'Auto'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['mist', 'Mist'], ['rain', 'Rain']], settings.weather)}</div>
-    <div class="set"><span class="hint">Graphics</span>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['standard', 'Standard']], settings.quality)}<span class="hint">${settings.quality === 'auto' ? `Auto picked ${autoTier}` : ''} (applies when the page reloads; now ${tier})</span></div>
+    <div class="set"><span class="hint">Graphics</span>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['standard', 'Standard']], settings.quality)}<span class="hint">${settings.quality === 'auto' ? `Auto picked ${autoTier}` : ''} (a choice applies when the page reloads; now ${liveTier})</span></div>
     <div class="set"><button id="setTut" type="button">Show the tutorial on the next round</button><button id="setReload" type="button">Reload to apply graphics</button></div>`;
 }
 $('settings').addEventListener('click', (e) => {
@@ -640,7 +651,12 @@ $('setupBack').onclick = () => setScreen('home');
 $('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % 4].id }); };
 
 // ------------------------------------------------------------ frame
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; baseFov = fovForAspect(camera.aspect, 85, 40, 70); camera.fov = baseFov; camera.updateProjectionMatrix(); }
+function applyLive(t) {
+  tierChanges.push(`${liveTier} to ${t}`); liveTier = t;
+  sun.castShadow = SHADOWS && t !== 'low'; postNow = !!post && t !== 'low';
+  renderer.setPixelRatio(pixelRatioFor(t, window.devicePixelRatio, startsLowUa(navigator.userAgent))); resize();
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); if (post) post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; baseFov = fovForAspect(camera.aspect, 85, 40, 70); camera.fov = baseFov; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 function simStep() {
@@ -734,6 +750,9 @@ const frames = []; let paused = false;
 function render(now) {
   const raw = now - last; frames.push(raw); if (frames.length > 240) frames.shift();
   const dt = paused ? 0 : Math.min(0.1, Math.max(0, raw / 1000)); acc += dt; last = now;
+  if (autoLive() && !document.hidden && !paused && raw > 0 && raw < 250) { // a long gap is a hidden tab or a pause, not a slow frame
+    msAvg = smooth(msAvg, raw); const a = autoStep(autoSt, { dt: raw / 1000, ms: msAvg, tier: liveTier, ceiling: tier }); autoSt = a.state; if (a.changed) applyLive(a.tier);
+  }
   if (!guard.blocked) while (acc >= S.STEP) { if (round) simStep(); acc -= S.STEP; }
   const inMenu = state === 'menu' || !round;
   rig.group.visible = !inMenu; if (inMenu) golfer.setVisible(false);
@@ -748,6 +767,7 @@ function render(now) {
     for (const m of [rig.line, rig.carry, rig.total]) m.visible = aiming && !!tip && !intro;
     drawGolfer(h, b, dt);
     if (SHADOWS) aimSun(b.x, gy(b.x, b.z), b.z);
+    rim.target.position.set(b.x, gy(b.x, b.z), b.z); rim.position.set(b.x + Math.sin(aim) * 30, gy(b.x, b.z) + 16, b.z + Math.cos(aim) * 30); rim.target.updateMatrixWorld();
     if (aiming) {
       if (dirty) recompute();
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
@@ -797,7 +817,7 @@ function render(now) {
   showTap();
   if (sky) { sky.update(now); SKY_FOLLOW(); }
   life.update(dt, camera, { calm: !(wx.rain > 0) && !settings.reduce });
-  renderer.render(scene, camera);
+  if (postNow) post.render(dt); else renderer.render(scene, camera);
   requestAnimationFrame(render);
 }
 document.body.classList.add('inmenu');
@@ -821,5 +841,5 @@ if (linked) {
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
-window.__golf = { fx, life, camera, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
+window.__golf = { fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);
