@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0: a golfer
+- A golfer on the engine's figure rig (`src/golfer.js`, needs engine 0.10.0): address, backswing that follows the power bar, downswing, follow-through, and a reaction when the hole is finished. The ball is now struck 0.22 s after release, at impact; the sim is unchanged.
+- Fixed: the shot hint read "carry NaN".
+- The shot hint moved to the top left, so it no longer sits over the ball; narrow screens get a smaller map and stacked controls.
+- **Not verified:** how the swing looks in motion on a real device, touch, frame rate.
+
 ## Unreleased: figure-size report (camera standard, phase 1)
 - New `test/figuresize.test.js`: prints how tall a golfer would appear (px at 1080p, 16:9 and portrait) for each camera framing, against cricket's Broadcast figure (110 to 130 px). Report only; `CAP` is `Infinity` until set by eye. **No game change, `main.js` untouched.**
 - Golf has no named shots and no golfer figure, so the framings (aim, first frame, flight, holed, menu) are copied by hand from the camera code in `src/main.js` and the subject is a 1.8 m golfer standing at the ball or the pin. If the camera code changes, the test's `FRAMINGS` must be updated by hand.

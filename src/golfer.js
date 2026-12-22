@@ -1,0 +1,93 @@
+// The golfer: the engine's figure rig with golf poses and a club. View only; nothing here touches the sim.
+// Figure frame: +x is the figure's left (toward the target for a right-hander), +z is forward (toward the ball), +y up.
+import * as THREE from 'three';
+import { createFigure, setCharacterDetail } from '@prime-time/engine/figure/rig.js';
+
+export const STAND = 0.9;          // metres from the ball to the golfer's feet line
+export const DOWNSWING_S = 0.22;   // release to impact; the ball is struck at the end of it
+const FOLLOW_S = 0.4;              // impact to the finish
+const TOP = 2.5, FINISH = -2.5;    // swing angle at a full backswing and at the finish (0 is address)
+const PUTT = 0.45;                 // putting swing size as a share of those
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const PIVOT = V(0, 1.38, 0.2), BALL = V(0, 0.08, STAND), GRIP0 = V(0, 0.8, 0.44), BACK = V(-1, 0, 0);
+const ARM = GRIP0.distanceTo(PIVOT), DOWN = GRIP0.clone().sub(PIVOT).normalize(), SHAFT = BALL.clone().sub(GRIP0);
+const SHAFT_LEN = SHAFT.length(); SHAFT.normalize();
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const ease = (t) => t * t * (3 - 2 * t);
+
+/** Swing angle for the hands and the club at time `t` seconds after release, from a backswing of `from`. */
+export function swingAngle(t, from, putter = false) {
+  if (t < DOWNSWING_S) return from * (1 - (t / DOWNSWING_S) ** 2);
+  return FINISH * (putter ? PUTT : 1) * ease(clamp((t - DOWNSWING_S) / FOLLOW_S, 0, 1));
+}
+/** Backswing angle for the power bar, 0..1. */
+export const backswing = (charge, putter = false) => TOP * (putter ? PUTT : 1) * clamp(charge, 0, 1);
+
+/** The pose for swing angle `a`. Writes into `p` (from newPose) and returns the club head position. */
+export function swingPose(p, a, putter = false) {
+  const grip = PIVOT.clone().addScaledVector(DOWN, Math.cos(a) * ARM).addScaledVector(BACK, Math.sin(a) * ARM);
+  const hinge = putter ? a : clamp(a * 1.7, -4.3, 4.3); // the wrists cock: the shaft turns further than the arms
+  const head = grip.clone().addScaledVector(SHAFT, Math.cos(hinge) * SHAFT_LEN).addScaledVector(BACK, Math.sin(hinge) * SHAFT_LEN);
+  p.hipsY = 0.84 + Math.min(0.04, Math.max(0, -a) * 0.02);
+  p.pitch = 0.42 - clamp(-a / 2.5, 0, 1) * 0.36;
+  p.yaw = putter ? -a * 0.12 : -a * 0.4; p.roll = 0;
+  p.handR.copy(grip).add(V(-0.035, -0.02, 0)); p.handL.copy(grip).add(V(0.035, 0.02, 0));
+  p.footR.set(-0.22, 0, 0); p.footL.set(0.22, Math.max(0, -a - 1.5) * 0.02, 0);
+  return head;
+}
+
+export const newPose = () => ({ hipsY: 0.84, pitch: 0.42, yaw: 0, roll: 0, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
+
+/** Reaction for a finished hole, `d` strokes against par: 'cheer', 'sad' or 'nod'. */
+export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
+
+function reactionPose(p, mood, t) {
+  const k = ease(clamp(t / 0.35, 0, 1));
+  p.hipsY = 0.9; p.yaw = 0; p.roll = 0; p.pitch = mood === 'sad' ? 0.35 * k : 0.04;
+  p.footR.set(-0.17, 0, 0); p.footL.set(0.17, 0, 0);
+  if (mood === 'cheer') {
+    const pump = Math.sin(Math.min(t, 1.8) * 9) * 0.07;
+    p.handR.set(-0.34, 0.8 + (1.1 + pump) * k, 0.12); p.handL.set(0.34, 0.8 + 0.12 * k, 0.12);
+  } else {
+    p.handR.set(-0.3, 0.78, mood === 'sad' ? 0.16 : 0.08); p.handL.set(0.3, 0.78, mood === 'sad' ? 0.16 : 0.08);
+  }
+}
+
+export function createGolfer(scene, { detail = true } = {}) {
+  setCharacterDetail(detail);
+  const fig = createFigure(scene, { shirt: 0xc8102e, pants: 0x1f2a3a, hair: 0x3a2618, shoes: 0xf2f2f2, trim: 0xffffff });
+  const club = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.009, 1, 6), new THREE.MeshLambertMaterial({ color: 0xc9d0d6 }));
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, 0.07), new THREE.MeshLambertMaterial({ color: 0x20242a }));
+  club.add(shaft, head); fig.root.add(club);
+  const pose = newPose(), UP = V(0, 1, 0), dir = V();
+  let t = 0, mode = 'swing';
+
+  function setClub(headAt, grip) {
+    dir.subVectors(headAt, grip); const len = dir.length();
+    shaft.position.copy(grip).addScaledVector(dir, 0.5); shaft.scale.y = len; shaft.quaternion.setFromUnitVectors(UP, dir.normalize());
+    head.position.copy(headAt);
+  }
+  return {
+    figure: fig,
+    /** Feet position in the world (y = ground height) and the direction the ball will be hit. */
+    place(x, y, z, aim) { fig.root.position.set(x, y, z); fig.root.rotation.y = Math.atan2(-Math.cos(aim), Math.sin(aim)); },
+    /** Stand at `angle` of the swing (0 = address). */
+    swing(angle, putter, dt, lookAt = null) {
+      mode = 'swing'; t = 0;
+      const headAt = swingPose(pose, angle, putter);
+      pose.dt = dt; pose.lookAt = lookAt;
+      setClub(headAt, pose.handL);
+      fig.setFace('focus'); fig.update(pose);
+    },
+    react(mood, dt) {
+      if (mode !== mood) { mode = mood; t = 0; }
+      t += dt; reactionPose(pose, mood, t); pose.dt = dt; pose.lookAt = null;
+      // the club hangs from the left hand
+      setClub(V(pose.handL.x + 0.12, 0.05, pose.handL.z + 0.35), pose.handL);
+      fig.setFace(mood === 'cheer' ? 'joy' : mood === 'sad' ? 'sad' : 'neutral'); fig.update(pose);
+    },
+    setVisible: (on) => fig.setVisible(on),
+  };
+}

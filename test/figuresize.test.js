@@ -1,6 +1,6 @@
 // Figure-size report: how tall a player would appear (px, 1080p) for each camera framing in the game, against cricket's Broadcast
 // figure (about 110 to 130 px). Report only for now: it does not fail on size. The cap is set by eye from this table (CAP below).
-// Golf has no named shots and no golfer figure yet, so the framings below are copied by hand from the camera code in
+// Golf has no named shots, so the framings below are copied by hand from the camera code in
 // src/main.js (render: aim, flight, holed, the menu view, and the first frame of a hole) and the subject is a 1.8 m golfer standing
 // where one would be: at the ball, or at the pin once holed. If main.js changes, update FRAMINGS. Needs engine 0.9.0; skipped before.
 import test from 'node:test';

@@ -12,6 +12,7 @@ import * as S from './sim.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
 import { buildHole, buildBallRig, buildSky, setPathLine } from './view.js';
+import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import { dailyRound, randomRound, roundFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
 const BUILD = '0.4.0';
@@ -29,6 +30,9 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2500);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.5); scene.add(sun);
 const rig = buildBallRig(); scene.add(rig.group);
+const golfer = createGolfer(scene, { detail: tier !== 'low' }); golfer.setVisible(false);
+// the swing in progress (release to finish) and where the golfer stands; view only, the sim is struck at impact
+let swung = null, spot = null, mood = 'nod';
 const sound = new SoundFX();
 let sky = null, skyTheme = null;
 
@@ -57,6 +61,7 @@ function loadHole(i) {
   const h = course.hole(i), r = round;
   applyTheme(course.theme);
   holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5 }); scene.add(holeView.group);
+  swung = null; spot = null;
   aim = S.aimToPin(h, h.tee[0], h.tee[1]); club = S.recommendClub(r); charge = 0; charging = false; tip = null; dirty = true;
   camPos.set(h.tee[0] - Math.sin(aim) * 16, h.height(h.tee[0], h.tee[1]) + 9, h.tee[1] - Math.cos(aim) * 16); camLook.set(h.pin[0], h.height(h.pin[0], h.pin[1]), h.pin[1]);
   updateHud();
@@ -87,7 +92,7 @@ function updateHud() {
   if (state === 'aim') {
     const rise = S.pinRise(round), l = S.lieInfo(h, b, aim), p = charge || 0.7;
     const est = tip || null;
-    $('dist').innerHTML = `To pin ${Math.round(S.distToPin(round))} m · pin ${Math.abs(rise) < 0.5 ? 'level' : Math.abs(Math.round(rise)) + ' m ' + (rise > 0 ? 'above' : 'below')} · ${esc(SURFACE_LABEL[b.surface] || b.surface)}<br><small>${esc(slopeText(l))}${est ? ` · ${club === 'putter' ? '' : 'carry ' + Math.round(est.carry) + ' · '}ends ~${Math.round(est.dist)} m at ${Math.round(p * 100)}%${est.treeHits ? ' · TREES in the way' : ''}${est.end.state === 'water' ? ' · WATER' : ''}` : ''}</small>`;
+    $('dist').innerHTML = `To pin ${Math.round(S.distToPin(round))} m · pin ${Math.abs(rise) < 0.5 ? 'level' : Math.abs(Math.round(rise)) + ' m ' + (rise > 0 ? 'above' : 'below')} · ${esc(SURFACE_LABEL[b.surface] || b.surface)}<br><small>${esc(slopeText(l))}${est ? ` · ${club !== 'putter' && est.carry ? 'carry ' + Math.round(Math.hypot(est.carry[0] - b.x, est.carry[1] - b.z)) + ' m · ' : ''}ends ~${Math.round(est.dist)} m at ${Math.round(p * 100)}%${est.treeHits ? ' · TREES in the way' : ''}${est.end.state === 'water' ? ' · WATER' : ''}` : ''}</small>`;
   } else $('dist').textContent = '';
   $('fill').style.width = `${Math.round(charge * 100)}%`;
   $('mark').style.left = tipPower === null ? '-10px' : `${Math.round(tipPower * 100)}%`;
@@ -136,11 +141,11 @@ function renderMenu() {
 }
 
 // ------------------------------------------------------------ input
-function swingStart() { if (state !== 'aim' || charging) return; sound.init(); charging = true; charge = 0; }
+function swingStart() { if (state !== 'aim' || charging || (swung && !swung.struck)) return; sound.init(); charging = true; charge = 0; }
 function swingRelease() {
   if (!charging) return; charging = false;
   const power = Math.max(0.04, charge);
-  if (state === 'aim' && S.takeShot(round, { club, power, aim })) { sound.strike(power, club); go('flight'); }
+  if (state === 'aim') swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
   charge = 0; tipPower = null; updateHud();
 }
 function nextAfterHole() {
@@ -149,9 +154,11 @@ function nextAfterHole() {
   if (round.phase === 'done') { showCard(); return; }
   go('aim'); loadHole(round.hole);
 }
-const clubStep = (d) => { const i = S.CLUBS.findIndex((c) => c.id === club); club = S.CLUBS[(i + d + S.CLUBS.length) % S.CLUBS.length].id; sound.ui(); tipPower = null; dirty = true; updateHud(); };
+// while the club is coming down, the shot is fixed
+const committed = () => !!swung && !swung.struck;
+const clubStep = (d) => { if (committed()) return; const i = S.CLUBS.findIndex((c) => c.id === club); club = S.CLUBS[(i + d + S.CLUBS.length) % S.CLUBS.length].id; sound.ui(); tipPower = null; dirty = true; updateHud(); };
 function askCaddie() {
-  if (state !== 'aim' || !round) return;
+  if (state !== 'aim' || !round || committed()) return;
   const c = S.caddie(round); if (!c) return;
   club = c.club; aim = c.aim; tipPower = c.power; dirty = true;
   toast(`Caddie: ${S.CLUBS.find((x) => x.id === c.club).label}`, `Aim marked, power about ${Math.round(c.power * 100)}% (the gold mark on the bar)`, 2200);
@@ -173,11 +180,11 @@ const swing = $('swing');
 swing.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state === 'holed') nextAfterHole(); else swingStart(); });
 addEventListener('pointerup', () => { if (charging) swingRelease(); });
 $('caddieBtn').addEventListener('click', askCaddie);
-$('clubs').addEventListener('click', (e) => { const c = e.target.closest('[data-club]'); if (c && state === 'aim') { club = c.dataset.club; tipPower = null; dirty = true; updateHud(); } });
+$('clubs').addEventListener('click', (e) => { const c = e.target.closest('[data-club]'); if (c && state === 'aim' && !committed()) { club = c.dataset.club; tipPower = null; dirty = true; updateHud(); } });
 $('courses').addEventListener('click', (e) => { const c = e.target.closest('[data-course]'); if (c) { menuCourse = c.dataset.course; renderMenu(); } });
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, aim }; });
-addEventListener('pointermove', (e) => { if (drag && state === 'aim') { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
+addEventListener('pointermove', (e) => { if (drag && state === 'aim' && !committed()) { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
 addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { if (state === 'aim') clubStep(e.deltaY > 0 ? -1 : 1); }, { passive: true });
 $('play').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse }); };
@@ -189,7 +196,14 @@ addEventListener('resize', resize); resize();
 
 function simStep() {
   if (state === 'aim' && charging) { charge = Math.min(1, charge + S.STEP / 1.25); dirty = true; }
-  if (state === 'aim') {
+  if (swung) {
+    swung.t += S.STEP;
+    if (!swung.struck && swung.t >= DOWNSWING_S) {
+      swung.struck = true;
+      if (state === 'aim' && S.takeShot(round, swung.shot)) { sound.strike(swung.shot.power, swung.shot.club); go('flight'); return; }
+    }
+  }
+  if (state === 'aim' && !committed()) {
     const fine = keys.has('Shift') ? 0.25 : 1;
     if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) { aim -= 0.012 * fine; dirty = true; }
     if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) { aim += 0.012 * fine; dirty = true; }
@@ -200,33 +214,57 @@ function simStep() {
     if (b.treeHits > wasTrees) { sound.thud(1); toast('Tree!', '', 900); }
     else if (b.bounces > wasBounces) sound.thud(Math.min(1, 0.3 + (b.bounces < 2 ? 0.7 : 0.2)));
     if (ev === 'holed' || round.phase === 'holed') { sound.cup(); finishHole(); }
-    else if (ev === 'water' || ev === 'oob') { sound.splash(); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
-    else if (ev === 'rest') { go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud(); }
+    else if (ev === 'water' || ev === 'oob') { swung = null; sound.splash(); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
+    else if (ev === 'rest') { swung = null; go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud(); }
   }
 }
 function finishHole() {
-  go('holed');
+  go('holed'); swung = null;
   const i = round.hole, h = S.holeOf(round), n = S.cardScore(round, i), name = S.scoreName(n, h.par), d = n - h.par;
+  mood = moodFor(d);
   toast(name, `${n} stroke${n === 1 ? '' : 's'} · Space for the next hole`, 6000);
   if (d <= -1) { sound.cheer(Math.min(1, 0.5 - d * 0.25)); sound.clap(10, 1.4); } else if (d >= 2) sound.groan(); else sound.clap(5, 0.8);
   updateHud();
 }
 
+function drawGolfer(h, b, dt) {
+  golfer.setVisible(true);
+  if (state === 'holed') {
+    const x = h.pin[0] - 1.3, z = h.pin[1] - 0.4;
+    golfer.figure.root.position.set(x, h.height(x, z), z); golfer.figure.root.rotation.y = 2.55; // toward the holed camera
+    golfer.react(mood, dt); return;
+  }
+  if (state === 'aim') spot = { x: b.x, z: b.z, aim: swung ? swung.shot.aim : aim };
+  if (!spot) { golfer.setVisible(false); return; }
+  const x = spot.x + Math.cos(spot.aim) * STAND, z = spot.z - Math.sin(spot.aim) * STAND;
+  golfer.place(x, h.height(x, z), z, spot.aim);
+  const putter = swung ? swung.putter : club === 'putter';
+  const angle = swung ? swingAngle(swung.t, swung.from, putter) : charging ? backswing(charge, putter) : 0;
+  // eyes on the ball until it is struck, then follow it
+  golfer.swing(angle, putter, dt, new THREE.Vector3(b.x, b.y, b.z));
+}
+
 let miniT = 0;
 function render(now) {
-  acc += Math.min(0.1, (now - last) / 1000); last = now;
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); acc += dt; last = now;
   if (!guard.blocked) while (acc >= S.STEP) { if (round) simStep(); acc -= S.STEP; }
   if (round) {
     const b = round.ball, h = S.holeOf(round), gy = (x, z) => h.height(x, z);
-    rig.ball.position.set(b.x, 0.28 + b.y, b.z); rig.shadow.position.set(b.x, gy(b.x, b.z) + 0.04, b.z); rig.shadow.scale.setScalar(Math.max(0.4, 1.2 - (b.y - gy(b.x, b.z)) * 0.04));
+    // a smaller ball beside the golfer, the usual size in flight so it can still be followed
+    const size = state === 'aim' ? 0.35 : 1; rig.ball.scale.setScalar(size); rig.shadow.visible = state !== 'aim';
+    rig.ball.position.set(b.x, 0.28 * size + b.y, b.z); rig.shadow.position.set(b.x, gy(b.x, b.z) + 0.04, b.z); rig.shadow.scale.setScalar(Math.max(0.4, 1.2 - (b.y - gy(b.x, b.z)) * 0.04));
     const aiming = state === 'aim';
     for (const m of [rig.line, rig.carry, rig.total]) m.visible = aiming && !!tip;
+    drawGolfer(h, b, dt);
     if (aiming) {
       if (dirty) recompute();
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
       const wx = b.x - dx * 15, wz = b.z - dz * 15;
       const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + 7, wz), look = new THREE.Vector3(b.x + dx * 30, gy(b.x + dx * 30, b.z + dz * 30), b.z + dz * 30);
       camPos.lerp(want, 0.08); camLook.lerp(look, 0.08);
+    } else if (state === 'flight' && swung && swung.t < 0.9) {
+      // hold the camera through the follow-through, watching the ball leave
+      camLook.lerp(new THREE.Vector3(b.x, b.y, b.z), 0.08);
     } else if (state === 'flight') {
       const wx = b.x - Math.sin(aim) * 20, wz = b.z - Math.cos(aim) * 20;
       camPos.lerp(new THREE.Vector3(wx, Math.max(b.y * 0.6, gy(wx, wz)) + 6, wz), 0.06); camLook.lerp(new THREE.Vector3(b.x, b.y * 0.6 + gy(b.x, b.z) * 0.4, b.z), 0.1);
