@@ -6,9 +6,9 @@
 // (default: the cricket repo's copy, used read-only).
 // Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait, PLAYWRIGHT, SLOW=ms a tap may wait)
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
-const path = require('path');
+const path = require('path'), fs = require('fs');
 const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&weather=clear&time=midday`;
-const OUT = process.env.OUT || '.';
+const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output');
 const SIZES = [
   { name: 'land-844x390', width: 844, height: 390 }, { name: 'land-932x430', width: 932, height: 430 },
   { name: 'land-667x375', width: 667, height: 375 }, { name: 'portrait-390x844', width: 390, height: 844 },
@@ -114,6 +114,7 @@ async function run(browser, sz) {
 }
 
 (async () => {
+  fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const sz of SIZES) { console.log(sz.name); try { await run(browser, sz); } catch (e) { problems.push(`${sz.name}: tool error: ${e.message.split('\n')[0]}`); console.log('  TOOL ERROR', e.message.split('\n')[0]); } }
   await browser.close();
