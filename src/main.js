@@ -13,7 +13,7 @@ import { coachMode, shotComment, preShotTip } from './coach.js';
 import { chargeStep, puttBarCap, puttBarRange, puttPower, slidOff } from './swing.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
-import { buildHole, buildBallRig, buildSky, setPathLine, paintHole, buildTracer, buildFxView, buildRain, buildSunGlow } from './view.js';
+import { buildHole, buildBallRig, buildSky, setPathLine, paintHole, buildTracer, buildFxView, buildRain, buildSunGlow, setTreeSway } from './view.js';
 import { buildBackdrop } from './backdrop.js';
 import { WEATHER, weatherFor, withWeather, fogRange, makeRain, rainStep } from './weather.js';
 import { createFx, sinkAmount, flagShake, landingKind } from './fx.js';
@@ -875,6 +875,7 @@ function render(now) {
     if (holeView) holeView.clearView(camPos, { x: b.x + Math.sin(aim) * (aiming ? 25 : 0), z: b.z + Math.cos(aim) * (aiming ? 25 : 0) });
     tracer.mesh.visible = state === 'flight' || state === 'holed';
     if (tracer.mesh.visible) { tracer.push(b.x, b.y + 0.3, b.z); tracer.update(camera.position); }
+    setTreeSway(now, round.wind, settings.reduce);
     if (holeView) { holeView.update(now, Math.hypot(round.wind.x, round.wind.z)); holeView.slope.visible = showGrid && aiming && club === 'putter'; }
     if (holeView) { holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3; holeView.flag.rotation.z = holedAt > 0 && (state === 'holed' || round.ball.state === 'holed') ? flagShake((now - holedAt) / 1000) : 0; }
     if (now - miniT > 100) { miniT = now; drawMini(); }
