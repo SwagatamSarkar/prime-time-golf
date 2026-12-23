@@ -14,7 +14,7 @@ Last updated Dec 22, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART
 - Not yet run: `tools/shots.cjs` (README screenshots and `public/og.jpg`; do it after R2 so it shows the final look; the `og.jpg` row in `ASSET_MANIFEST.md` is marked "added in").
 - `docs/Lessons learnt (golf).md` is uncommitted work from this session if it is not on `main`: commit it. Copy it into the engine's `docs/` at the plan update.
 
-## R1: make it a game (R1a, R1b, R1c merged on Dec 23; R1d is next, then the hand-play list)
+## R1: make it a game (R1a to R1d done on Dec 23; R1d is in PR for the Pro caddie, Pro putt ranges, Easy default and no tap on Easy; the hand-play list is next, then R2)
 **Merged on `main`:** R1a (PR #8: Pro without the guide, putting bar scaled to the putt in `src/swing.js`, slide-off-to-cancel, bar runs back down, HUD throttled to about 15 Hz and rebuilt only where it changed, portrait par and length, "Caddie" on touch screens), R1b (PR #9: `caddie()` passes the rules to `powerToTravel`; the one `sim.js` change Sego approved; Pro rows of the balance baseline moved), R1c (PR #10: pins drawn from the round seed via `seededCourse`/`pinSpotFor` in `src/courses.js`, `designHole(spec, theme, {pin})`; daily round on all ten courses; the Majors season draws four different courses from its seed with `tournaments(season)`, `SEASON_VERSION` 2, an old season is discarded; `BUILD` 0.5.0; fingerprint and balance baselines updated with `--update` on purpose). Every PR has its "Not verified" lines in the CHANGELOG (Unreleased).
 
 ### R1d, the next slice (Sego's answers to the Dec 23 review; ask before any `src/sim.js` change or `DIFFS` field: none is needed)
