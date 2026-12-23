@@ -2,8 +2,8 @@
 // round plays the same ball in any weather (rain does not yet make the grass slower). Pure: no three.js.
 export const WEATHER = {
   clear:    { id: 'clear',    label: 'Clear',          sun: 1,    ambient: 1,    fogK: 1,    grey: 0,    fogTo: [0.62, 0.66, 0.70], tint: [1, 1, 1],          rain: 0, sky: true },
-  overcast: { id: 'overcast', label: 'Overcast',       sun: 0.42, ambient: 1.1,  fogK: 0.8,  grey: 0.7,  fogTo: [0.66, 0.70, 0.74], tint: [0.9, 0.93, 0.98],  rain: 0, sky: false },
-  mist:     { id: 'mist',     label: 'Misty morning',  sun: 0.62, ambient: 1.08, fogK: 0.3,  grey: 0.55, fogTo: [0.84, 0.88, 0.9],  tint: [0.96, 0.98, 1],    rain: 0, sky: false },
+  overcast: { id: 'overcast', label: 'Overcast',       sun: 0.42, ambient: 1.1,  fogK: 0.8,  grey: 0.7,  fogTo: [0.6, 0.64, 0.68], tint: [0.9, 0.93, 0.98],  rain: 0, sky: false },
+  mist:     { id: 'mist',     label: 'Misty morning',  sun: 0.62, ambient: 1.08, fogK: 0.3,  grey: 0.55, fogTo: [0.76, 0.8, 0.83],  tint: [0.96, 0.98, 1],    rain: 0, sky: false },
   rain:     { id: 'rain',     label: 'Rain',           sun: 0.26, ambient: 0.98, fogK: 0.42, grey: 0.85, fogTo: [0.46, 0.5, 0.55],  tint: [0.76, 0.8, 0.87],  rain: 1, sky: false },
 };
 export const WEATHER_IDS = Object.keys(WEATHER);

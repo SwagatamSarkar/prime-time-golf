@@ -9,6 +9,7 @@ import { fovForAspect } from '@prime-time/engine/camera/lens.js';
 import { esc } from '@prime-time/engine/core/esc.js';
 import { COURSES, courseById, parOf, seededCourse } from './courses.js';
 import * as S from './sim.js';
+import { coachMode, shotComment, preShotTip } from './coach.js';
 import { chargeStep, puttBarCap, puttBarRange, puttPower, slidOff } from './swing.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
@@ -39,10 +40,12 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
 const SET_KEY = 'golf-settings';
-const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb }; } catch { return d; } })();
+const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false, coach: true, haptics: true }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb, coach: typeof r.coach === 'boolean' ? r.coach : true, haptics: typeof r.haptics === 'boolean' ? r.haptics : true }; } catch { return d; } })();
 setYards(settings.yards);
 document.body.classList.toggle('cb', settings.cb);
 const needText = (t) => t.replace(/(\d+) m\b/g, (_, n) => dist(+n)); // unlock texts are written in metres
+// haptics (R2): a short buzz on the strike (stronger for a harder hit) and a pattern when the ball drops; phones that have `navigator.vibrate` (not iPhone Safari), switched off in Settings
+const buzz = (pattern) => { if (settings.haptics && navigator.vibrate) { try { navigator.vibrate(pattern); } catch { /* not allowed: ignore */ } } };
 const saveSettings = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch { /* storage may be off */ } };
 const autoTier = startsLowUa(navigator.userAgent) ? 'low' : 'standard';
 const tier = normalizeTier(params.get('quality') || (settings.quality === 'auto' ? autoTier : settings.quality));
@@ -55,7 +58,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2500);
 // the cricket screen finish (engine render/post.js): HDR, a light bloom, then contrast, saturation and a vignette before the tone map. Standard tier on a desktop only; ?post=0 turns it off
 const POST_ON = tier === 'standard' && !startsLowUa(navigator.userAgent) && params.get('post') !== '0';
-Object.assign(POST_LOOK.day, { threshold: 1.0, strength: 0.14, radius: 0.55, contrast: 1.06, saturation: 1.14, vignette: 0.2, split: 0 });
+Object.assign(POST_LOOK.day, { threshold: 1.0, strength: 0.14, radius: 0.55, contrast: 1.0, saturation: 1.02, vignette: 0.1, split: 0 }); // R2: was contrast 1.06, saturation 1.14, vignette 0.2, which crushed the tree greens and shadows next to the ungraded view
 const post = POST_ON ? createPost(renderer, scene, camera) : null; if (post) post.setLook('day');
 // Auto quality (step 6): with Graphics on Auto and no ?quality=, a slow smoothed frame time steps the live look down (no shadows, no screen finish, lower pixel ratio),
 // and one step back up if it runs comfortably fast for a while. The page's own tier (set at load) is the ceiling. Looks only.
@@ -118,7 +121,7 @@ function go(next) { if (state === next) return true; if (!canChange(state, next)
 // light: the theme's own, graded by the time of day for this hole (src/daylight.js); a loaded sky picture supplies the sun direction and the fog colour
 let wx = WEATHER.clear; // the round's weather (the menu flyover is always clear)
 let theme = null, light = daylight(4, 9), skyImg = null; const baseSunDir = new THREE.Vector3(-70, 110, -50).normalize(), tintC = new THREE.Color();
-const fogTo = new THREE.Color(), glow = buildSunGlow(); scene.add(glow);
+const fogTo = new THREE.Color(), horizonC = new THREE.Color(), skyTopC = new THREE.Color(), glow = buildSunGlow(); scene.add(glow);
 let bd = null, bdTheme = null;
 function relight() {
   const T = theme; if (!T) return;
@@ -127,15 +130,20 @@ function relight() {
   sun.color.set(T.sun.color).multiply(tintC); sun.intensity = T.sun.intensity * L.sun; rim.intensity = 0.3 * L.sun; hemi.intensity = T.hemi.intensity * L.ambient;
   sunDir.copy(baseSunDir); sunDir.y *= light.low; sunDir.setLength(200);
   aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z);
-  const fog = skyImg && wx.sky ? skyImg.fog : new THREE.Color(T.sky.fog);
-  scene.fog.color.copy(fog).multiply(tintC).lerp(fogTo.setRGB(...wx.fogTo), wx.grey);
+  // R2: the horizon colour is the theme's own (sand for the desert, blue-grey for the alpine and the coast, cream for the old town), taken a little toward its sky
+  // so it has body, and (in clear weather) half-mixed with the sky picture's horizon so there is no seam where the land meets the picture. It was the picture's
+  // horizon alone, near white on all three photos, which washed every course the same pale grey.
+  const fog = horizonC.set(T.sky.fog).lerp(skyTopC.set(T.sky.top), 0.3);
+  if (skyImg && wx.sky) fog.lerp(skyImg.fog, 0.5);
+  // weather greys are tinted by the theme too, and darker than before, so mist and rain keep the course's hue
+  scene.fog.color.copy(fog).multiply(tintC).lerp(fogTo.setRGB(...wx.fogTo).lerp(horizonC.set(T.sky.fog), 0.25), wx.grey);
   [scene.fog.near, scene.fog.far] = fogRange(T.sky.fogNear * 1.15, T.sky.fogFar * 1.45, wx);
   // clear weather shows the sky picture; any other weather is a flat grey (the picture is a sunny sky)
   const pic = skyImg && wx.sky;
   if (!pic) scene.background = scene.fog.color.clone();
   if (pic) { scene.background = skyImg.texture; scene.backgroundIntensity = skyImg.intensity * (0.5 + 0.5 * L.ambient); }
   if (sky) { sky.group.visible = wx.sky; sky.blend(skyImg ? 0.4 : 1); }
-  if (bd) bd.setFog(scene.fog.color, 0.22 + 0.55 * wx.grey);
+  if (bd) bd.setFog(scene.fog.color, 0.22 + 0.2 * wx.grey); // R2: was 0.55 * grey, which turned every far shape into a flat grey slab in overcast, mist and rain
   glow.visible = wx.sky; glow.material.opacity = Math.min(1, 0.85 * L.sun);
 }
 function applyTheme(next, lightFor = daylight(4, 9)) {
@@ -167,13 +175,14 @@ function loadHole(i, withIntro = true) {
   if (holeView) { scene.remove(holeView.group); holeView.dispose(); }
   const h = course.hole(i), r = round;
   applyTheme(course.theme, params.has('time') ? daylight({ morning: 0, midday: 4, evening: 8 }[params.get('time')] ?? 4, 9) : daylight(i, course.holes.length)); // ?time= previews the light
-  holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5 }); scene.add(holeView.group); bdY = holeView.baseY - 2;
+  holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5, last: i === course.holes.length - 1 }); scene.add(holeView.group); bdY = holeView.baseY - 2;
   swung = null; spot = null; fx.clear(); holedAt = -1; ballHide = 0;
   const lx = r.lie[0], lz = r.lie[1];
   aim = S.aimToPin(h, lx, lz); club = S.recommendClub(r); charge = 0; charging = false; tip = null; dirty = true;
   camPos.set(lx - Math.sin(aim) * 16, h.height(lx, lz) + 9, lz - Math.cos(aim) * 16); camLook.set(h.pin[0], h.height(h.pin[0], h.pin[1]), h.pin[1]);
   tracer.clear();
   intro = withIntro && !settings.reduce ? { t: 0, hole: i } : null; showIntro(h, r);
+  coachShow(null, coachTipNow());
   updateHud();
 }
 
@@ -228,6 +237,19 @@ function toast(text, sub = '', ms = 2200) {
   const el = $('toast'); el.innerHTML = `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`; el.style.opacity = 1;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.opacity = 0; }, ms);
 }
+// the coach line (src/coach.js): a comment after a shot and a tip before one; Easy gets both, Standard the comment, Pro nothing (and Settings can switch it off)
+let coachLines = null;
+const coachOn = () => coachMode(round && round.rules.id, settings.coach);
+const fmtM = (m) => dist(m, m < 10 ? 1 : 0);
+function coachShow(c, tip) {
+  const lines = [];
+  if (c) { lines.push(`<b>${esc(c.text)}</b>`); if (c.sub) lines.push(`<span>${esc(c.sub)}</span>`); }
+  if (tip && coachOn() === 'full') lines.push(`<i>Tip: ${esc(tip.text)}. ${esc(tip.sub)}</i>`);
+  coachLines = coachOn() === 'off' || !lines.length ? null : lines.join('');
+  const el = $('coach'); el.innerHTML = coachLines || ''; coachVis = '';
+}
+const coachTipNow = () => { if (!round || coachOn() !== 'full') return null; const h = S.holeOf(round), b = round.ball; return preShotTip({ surface: b.surface, club, putt: club === 'putter', aim, wind: round.wind, along: S.lieInfo(h, b, aim).along }); };
+let coachVis = '';
 function recompute() {
   if (!round || state !== 'aim') return;
   const t0 = performance.now(), h = S.holeOf(round);
@@ -398,7 +420,7 @@ function attemptDone(ev) {
   if (ev === 'rest') noteDrive(b);
   const note = holed ? 'Holed' : penalty ? (ev === 'water' ? 'Water' : 'Out of bounds') : id === 'drive' ? dist(sc) : `${dist(res.toPin, 1)} from the pin`;
   challenge.notes.push(note); swung = null; challenge.wait = 2.2;
-  if (holed) sound.cup(); else if (penalty) sound.splash();
+  if (holed) { sound.cup(); buzz([30, 40, 70]); } else if (penalty) sound.splash();
   toast(holed ? 'Holed!' : penalty ? (ev === 'water' ? 'Splash!' : 'Out of bounds') : id === 'drive' ? dist(sc) : id === 'putt' && sc ? 'Tap-in leave: 1 point' : `${dist(res.toPin, 1)} from the pin`, `Score ${C.format(id, C.total(id, challenge.scores))}`, 2000);
   updateHud();
 }
@@ -520,6 +542,8 @@ function renderSettings() {
     <div class="set"><span class="hint">Distances</span>${seg('yards', [[false, 'Metres'], [true, 'Yards']], settings.yards)}</div>
     <div class="set"><span class="hint">Golfer</span>${seg('lefty', [[false, 'Right-handed'], [true, 'Left-handed']], settings.lefty)}</div>
     <div class="set"><span class="hint">Colour-blind palette (blue and orange instead of green and red; the tap bar and power bar also carry marks)</span>${seg('cb', [[false, 'Off'], [true, 'On']], settings.cb)}</div>
+    <div class="set"><span class="hint">Coach line (a short comment after each shot; tips too on Easy; never on Pro)</span>${seg('coach', [[true, 'On'], [false, 'Off']], settings.coach)}</div>
+    <div class="set"><span class="hint">Vibration on the strike and the cup (phones that support it)</span>${seg('haptics', [[true, 'On'], [false, 'Off']], settings.haptics)}</div>
     <div class="set"><span class="hint">Weather</span>${seg('weather', [['auto', 'Auto'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['mist', 'Mist'], ['rain', 'Rain']], settings.weather)}</div>
     <div class="set"><span class="hint">Graphics</span>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['standard', 'Standard']], settings.quality)}<span class="hint">${settings.quality === 'auto' ? `Auto picked ${autoTier}` : ''} (a choice applies when the page reloads; now ${liveTier})</span></div>
     <div class="set"><button id="setTut" type="button">Show the tutorial on the next round</button><button id="setReload" type="button">Reload to apply graphics</button></div>`;
@@ -527,7 +551,7 @@ function renderSettings() {
 $('settings').addEventListener('click', (e) => {
   const b = e.target.closest('[data-set]'); if (b) {
     const k = b.dataset.set, v = b.dataset.v; settings[k] = k === 'quality' || k === 'weather' ? v : v === 'true';
-    if (k === 'muted') sound.muted = settings.muted; if (k === 'cb') { document.body.classList.toggle('cb', settings.cb); tapSweet = 0; } if (k === 'yards') { setYards(settings.yards); updateHud(); } if (k === 'reduce') { fx.enabled = !settings.reduce; document.body.classList.toggle('reduce-motion', settings.reduce); }
+    if (k === 'coach') coachShow(null, coachTipNow()); if (k === 'muted') sound.muted = settings.muted; if (k === 'cb') { document.body.classList.toggle('cb', settings.cb); tapSweet = 0; } if (k === 'yards') { setYards(settings.yards); updateHud(); } if (k === 'reduce') { fx.enabled = !settings.reduce; document.body.classList.toggle('reduce-motion', settings.reduce); }
     saveSettings(); renderSettings(); return;
   }
   if (e.target.id === 'setTut') { settings.tut = false; saveSettings(); e.target.textContent = 'Tutorial will show on the next round'; }
@@ -613,7 +637,7 @@ function swingRelease() {
     if (timed && club !== 'putter' && round.rules.id !== 'easy') tap = { t: 0, power }; // putts are not timed, nor is anything on Easy
     else swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
   }
-  charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tipPower = null; updateHud();
+  charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tipPower = null; coachShow(null, null); updateHud();
 }
 /** Back out of a swing before the power is set (Esc, or the thumb slid off the button): nothing is struck. */
 function cancelCharge() { charging = false; charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tap = null; dirty = true; updateHud(); }
@@ -691,7 +715,10 @@ function applyLive(t) {
   sun.castShadow = SHADOWS && t !== 'low'; postNow = !!post && t !== 'low';
   renderer.setPixelRatio(pixelRatioFor(t, window.devicePixelRatio, startsLowUa(navigator.userAgent))); resize();
 }
-function resize() { renderer.setSize(innerWidth, innerHeight, false); if (post) post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; baseFov = fovForAspect(camera.aspect, 85, 40, 70); camera.fov = baseFov; camera.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); if (post) post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; baseFov = fovForAspect(camera.aspect, 85, 40, 70); camera.fov = baseFov;
+  // R2: on a short landscape screen the power bar and club row cover the bottom band where the ball and golfer's feet sit, so the picture is shifted up 14% (the top of the sky is under the hole panel anyway)
+  if (innerWidth > innerHeight && innerHeight < 520) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * 0.14), innerWidth, innerHeight); else camera.clearViewOffset();
+  camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 function simStep() {
@@ -701,7 +728,7 @@ function simStep() {
     swung.t += S.STEP;
     if (!swung.struck && swung.t >= DOWNSWING_S) {
       swung.struck = true;
-      if (state === 'aim' && S.takeShot(round, swung.shot)) { tracer.clear(); sound.strike(swung.shot.power, swung.shot.club); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
+      if (state === 'aim' && S.takeShot(round, swung.shot)) { tracer.clear(); sound.strike(swung.shot.power, swung.shot.club); buzz(Math.round(10 + 22 * swung.shot.power)); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
     }
   }
   if (state === 'aim' && !committed()) {
@@ -720,9 +747,10 @@ function simStep() {
     if (b.treeHits > wasTrees) { sound.thud(1); toast('Tree!', '', 900); }
     else if (b.bounces > wasBounces) sound.thud(Math.min(1, 0.3 + (b.bounces < 2 ? 0.7 : 0.2)));
     if (challenge) { if (ev === 'holed' || ev === 'rest' || ev === 'water' || ev === 'oob' || round.phase === 'holed') attemptDone(ev); return; }
-    if (ev === 'holed' || round.phase === 'holed') { sound.cup(); finishHole(); }
-    else if (ev === 'water' || ev === 'oob') { swung = null; sound.splash(); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
-    else if (ev === 'rest') { noteDrive(b); swung = null; go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud(); }
+    if (ev === 'holed' || round.phase === 'holed') { sound.cup(); buzz([30, 40, 70]); finishHole(); }
+    else if (ev === 'water' || ev === 'oob') { swung = null; sound.splash(); coachShow(null, null); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
+    else if (ev === 'rest') { noteDrive(b); const sh = swung && swung.shot; swung = null; go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud();
+      if (sh && round.last && coachOn() !== 'off') coachShow(shotComment({ club: sh.club, putt: sh.club === 'putter', from: round.last.from, to: [b.x, b.z], surface: b.surface, pin: hh.pin, aim: sh.aim, wind: round.wind, fmt: fmtM }), coachTipNow()); }
   }
 }
 function finishHole() {
@@ -771,6 +799,7 @@ function showTap() {
   const label = state === 'holed' ? (last ? 'Finish round' : 'Next hole') : state === 'flight' ? 'Ball in flight' : intro ? 'Tap to skip intro' : tap ? 'Tap now!' : charging ? (cancelArmed ? 'Release to cancel' : 'Release to set power') : 'Hold to swing';
   if (swingBtn.textContent !== label) swingBtn.textContent = label;
   swingBtn.classList.toggle('idle', state === 'flight'); swingBtn.classList.toggle('cancel', charging && cancelArmed);
+  const cv = state === 'aim' && !intro && !charging && coachLines ? 'v' : 'h'; if (cv !== coachVis) { coachVis = cv; $('coach').style.visibility = cv === 'v' ? 'visible' : 'hidden'; }
   syncButtons();
 }
 // Club and caddie buttons follow the game: live only while aiming and free to choose; the contests fix the club
@@ -808,8 +837,10 @@ function render(now) {
     if (aiming) {
       if (dirty && (!charging || now - lastRecompute > 66)) recompute(); // while the bar moves, re-predict about 15 times a second, not every step
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
-      const wx = b.x - dx * 15, wz = b.z - dz * 15;
-      const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + 7, wz), look = new THREE.Vector3(b.x + dx * 30, gy(b.x + dx * 30, b.z + dz * 30), b.z + dz * 30);
+      // R2: with the putter the camera drops behind the ball (a low, close view along the line, as on a broadcast putt) and looks at the cup, not 30 m down the aim
+      const putting = club === 'putter', pd = putting ? Math.min(40, S.distToPin(round)) : 0, back = putting ? Math.max(5, Math.min(9, 4 + 0.35 * pd)) : 15, up = putting ? back * 0.34 : 7, ahead = putting ? Math.max(4, Math.min(pd + 1, 16)) : 30;
+      const wx = b.x - dx * back, wz = b.z - dz * back;
+      const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + up, wz), look = new THREE.Vector3(b.x + dx * ahead, gy(b.x + dx * ahead, b.z + dz * ahead), b.z + dz * ahead);
       camPos.lerp(want, damp(0.08, dt)); camLook.lerp(look, damp(0.08, dt));
     } else if (state === 'flight' && swung && swung.t < 0.9) {
       // hold the camera through the follow-through, watching the ball leave
@@ -878,5 +909,5 @@ if (linked) {
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
-window.__golf = { hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
+window.__golf = { coachShow, loadHole, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);

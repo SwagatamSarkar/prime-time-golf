@@ -13,7 +13,7 @@ const SIZES = [
   { name: 'land-844x390', width: 844, height: 390 }, { name: 'land-932x430', width: 932, height: 430 },
   { name: 'land-667x375', width: 667, height: 375 }, { name: 'portrait-390x844', width: 390, height: 844 },
 ].filter((s) => !process.env.ONLY || (process.env.ONLY === 'portrait') === s.name.startsWith('portrait'));
-const PLAY = ['#info', '#wind', '#dist', '#mini', '#clubs', '#bar', '#tapbar', '#quitBtn', '#helpBtn', '#caddieBtn', '#swing'];
+const PLAY = ['#coach', '#info', '#wind', '#dist', '#mini', '#clubs', '#bar', '#tapbar', '#quitBtn', '#helpBtn', '#caddieBtn', '#swing'];
 const SLOW = Number(process.env.SLOW || 8000); // ms a tap may wait; CI's software GL is several times slower, so it sets SLOW=45000
 const problems = [];
 
@@ -43,6 +43,25 @@ async function run(browser, sz) {
     }
     // thumb targets: tappable controls should be at least 36 px each way
     for (const s of ['#swing', '#quitBtn', '#helpBtn', '#caddieBtn']) { const b = boxes.find((x) => x.s === s); if (b && (b.r - b.l < 36 || b.b - b.t < 30)) note(`${label}: ${s} is small (${Math.round(b.r - b.l)}x${Math.round(b.b - b.t)})`); }
+  };
+  // R2: the ball, the golfer's feet and head (and, on a putt, the cup) must be on screen and not under a HUD box. The ball's world position is projected with the live camera.
+  const HUD = ['#info', '#wind', '#dist', '#mini', '#clubs', '#bar', '#quitBtn', '#helpBtn', '#caddieBtn', '#swing', '#menuBtn'];
+  const ballClear = async (label, withCup) => {
+    const r = await page.evaluate(([ss, cup]) => {
+      const g = window.__golf, cam = g.camera, b = g.round.ball; cam.updateMatrixWorld(); const V = cam.matrixWorldInverse.elements, P = cam.projectionMatrix.elements;
+      const proj = (x, y, z) => { const vx = V[0] * x + V[4] * y + V[8] * z + V[12], vy = V[1] * x + V[5] * y + V[9] * z + V[13], vz = V[2] * x + V[6] * y + V[10] * z + V[14], vw = 1;
+        const cx = P[0] * vx + P[4] * vy + P[8] * vz + P[12] * vw, cy = P[1] * vx + P[5] * vy + P[9] * vz + P[13] * vw, cw = P[3] * vx + P[7] * vy + P[11] * vz + P[15] * vw;
+        return cw <= 0 ? null : [(cx / cw * 0.5 + 0.5) * innerWidth, (0.5 - cy / cw * 0.5) * innerHeight]; };
+      const gy = b.y - 0.28 * 0; const pts = { ball: proj(b.x, b.y + 0.28, b.z), feet: proj(b.x, gy, b.z), head: proj(b.x, gy + 1.8, b.z) };
+      if (cup) { const h = g.round.course.hole(g.round.hole); pts.cup = proj(h.pin[0], h.height(h.pin[0], h.pin[1]), h.pin[1]); }
+      const boxes = ss.map((s) => { const e = document.querySelector(s); if (!e) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; const q = e.getBoundingClientRect(); return q.width ? { s, l: q.left - 4, t: q.top - 4, r: q.right + 4, b: q.bottom + 4 } : null; }).filter(Boolean);
+      return { pts, boxes };
+    }, [HUD, withCup]);
+    for (const [name, p] of Object.entries(r.pts)) {
+      if (!p) { note(`${label}: the ${name} is behind the camera`); continue; }
+      if (p[0] < 0 || p[1] < 0 || p[0] > sz.width || p[1] > sz.height) note(`${label}: the ${name} is off screen (${Math.round(p[0])},${Math.round(p[1])})`);
+      for (const q of r.boxes) if (p[0] > q.l && p[0] < q.r && p[1] > q.t && p[1] < q.b) note(`${label}: the ${name} (${Math.round(p[0])},${Math.round(p[1])}) is under ${q.s}`);
+    }
   };
   const click = async (sel) => { await page.locator(sel).first().tap({ timeout: SLOW }); await page.waitForTimeout(400); };
 
@@ -77,6 +96,13 @@ async function run(browser, sz) {
   await shot('play-intro'); await overlaps('intro');
   await page.touchscreen.tap(sz.width / 2, sz.height / 2); await page.waitForTimeout(1500); // skip the flyover
   await shot('play-aim'); await overlaps('aim');
+  await page.waitForTimeout(1500); await ballClear('aim', false);
+  // a putt: put the ball 9 m short of the cup on the green, pick the putter, let the camera settle
+  await page.evaluate(() => { const r = window.__golf.round, h = r.course.hole(r.hole); r.ball.x = h.pin[0]; r.ball.z = h.pin[1] - 9; r.ball.surface = 'green'; r.ball.y = h.height(r.ball.x, r.ball.z); r.lie = [r.ball.x, r.ball.z]; });
+  await page.locator('#clubs button', { hasText: 'Pt' }).tap({ timeout: SLOW }); await page.waitForTimeout(4500);
+  await page.evaluate(() => window.__golf.coachShow({ text: 'Left it 2.4 m short', sub: 'A touch firmer next time' }, { text: 'Crosswind from the left', sub: 'Aim a little left of the pin' }));
+  await page.waitForTimeout(600); await shot('play-coach'); await overlaps('coach (putt)'); await ballClear('putt with the coach line', true);
+  await shot('play-putt'); await overlaps('putt'); await ballClear('putt', true);
   // a swing by touch: hold the swing button, release, then the timed tap
   const sw = await page.locator('#swing').boundingBox();
   await page.touchscreen.tap(sw.x + sw.width / 2, sw.y + sw.height / 2); await page.waitForTimeout(300);

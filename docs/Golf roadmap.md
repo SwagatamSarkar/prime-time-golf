@@ -133,7 +133,7 @@ Landing and cup effects, weather, tone mapping, a sun glow and distant backdrops
 - [ ] Camera: gentle shake on a big strike, a push-in on a putt, an eagle-eye shot for replays, and a lens flare that follows the sun glow
 - [ ] A look test: a frame tool like cricket's contact sheets, so each course and each weather can be compared before and after a change
 
-## Release 1.5: make it a game (from the independent review, Dec 22, 2026; Sego's go-ahead Dec 22; R1a, R1b and R1c merged or in review, R1d to do; hand play pending)
+## Release 1.5: make it a game (from the independent review, Dec 22, 2026; Sego's go-ahead Dec 22; R1a to R1d merged; hand play pending)
 The review's finding: the aim guide solves every shot (a scripted player that follows it scores about -1.3 on Standard and -0.9 on Pro; without it, +1.7 on Standard and +1.2 on Pro), so the Majors are easy to win and Pro is not a challenge. Its recommendation is to fix that and the swing feel before the freeze. I checked the claims that can be read from the code (a full putt is 52.6 m and the bar fills in 1.25 s; the preview runs the real physics and wind live while charging, `main.js:214`; Esc is the only cancel; `BUILD` is `0.4.0`; the phone button says "Caddie (C)"); the scores come from the review's scripted player and have not been re-run here.
 
 Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie's putt power ignores the faster greens (a 1 m putt at 17% runs 5.2 m past), so a caddie-following player picks up on most Pro holes; the guide itself is right, so the review's Pro numbers stand.
@@ -146,17 +146,18 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 - [x] Check the charge loop for a phone stutter (R1a: throttled to about 15 Hz, unchanged HUD parts not rebuilt; timed only under a 6x CPU throttle, still to time on a device)
 - [x] Pins drawn from the round seed (tees later); the daily round and the season draw from all ten courses (R1c; `SEASON_VERSION` 2, an old season is discarded)
 - [x] Small fixes: par and hole length in portrait, "Caddie" on the phone button (R1a), `BUILD` bumped to 0.5.0 (R1c)
-- [ ] **R1d (Sego's answers to the Dec 23 review):** on Pro the caddie (C) picks the club only (no aim, no power mark); Pro putts use a few fixed bar ranges; Easy is the default for a player with no saved choice and has no timing tap. Not in R1: a free first water or out-of-bounds ball on Easy (needs a `sim.js` change; not chosen)
+- [x] **R1d (Sego's answers to the Dec 23 review; merged as PR #12):** on Pro the caddie (C) picks the club only (no aim, no power mark); Pro putts use a few fixed bar ranges; Easy is the default for a player with no saved choice and has no timing tap. Not in R1: a free first water or out-of-bounds ball on Easy (needs a `sim.js` change; not chosen)
 - [ ] Done when: three rounds on phone and laptop and Pro feels hard but fair
 
 ### Step R2: one visual pass, fixed scope (merges the scenery plan agreed Dec 22)
-- [ ] A look-test contact-sheet tool first (so every change is judged on frames)
-- [ ] A low putting camera; HUD kept off the ball on a landscape phone; smaller tee markers
-- [ ] The desktop grade on Cedar Ridge (compare with `?post=0`); a per-theme horizon colour instead of the overcast-photo fog
-- [ ] Backdrops from the engine's `scenery/terrain.js` heightfields (the hills, mesas and mountains), keeping the land belt and city skylines
-- [ ] Trees: the CC0 tree pack, the biggest single gain (needs Sego's go-ahead for a new asset, credited in `public/assets/CREDITS.md`)
-- [ ] One grandstand and gallery at the last green
-- [ ] Open Graph tags and image; haptics on the strike and the cup
+- [x] A look-test contact-sheet tool first (so every change is judged on frames): `tools/lookshots.cjs`
+- [x] A low putting camera; HUD kept off the ball on a landscape phone (the phone pass checks it; the picture is shifted up 14% on short landscape screens); smaller tee markers (a sideways nudge so the golfer does not cover the cup on a long putt is not done)
+- [x] The desktop grade on Cedar Ridge (compare with `?post=0`): contrast, saturation and vignette eased; [x] a per-theme horizon colour instead of the overcast-photo fog, and less haze on backdrops in weather
+- [x] Backdrops from the engine's `scenery/terrain.js` heightfields (the hills, mesas and mountains), keeping the land belt and city skylines (the coast, city and old-town kinds still use drawn shapes)
+- [x] Trees: drawn in code instead of the CC0 pack (Sego, Dec 23: option 2, no asset; `src/trees.js`); wind sway not done; the Kenney Nature Kit stays an option
+- [x] One grandstand and gallery at the last green (`src/stand.js`)
+- [x] Open Graph tags and image; haptics on the strike and the cup (Settings toggle; Android only)
+- [x] Coach line (built; Sego, Dec 23: yes; split agreed; timing left to me): a one-line message on screen, after each shot (what happened, what to try) and before a shot when the hole needs a tip. Easy: full and always on; Standard: after the shot only; Pro: off; a Settings toggle. Derived from the shot result, so no `sim.js` change. Planned after the HUD-off-the-ball check (it shares the layout work) and before the v0.21.0 tag, as its own step and PR
 - [ ] Done when: before and after frames approved by eye and a real phone checked
 
 ### Conflicts and open questions for Sego

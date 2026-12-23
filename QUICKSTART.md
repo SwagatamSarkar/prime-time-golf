@@ -33,7 +33,8 @@ All of these run in CI (`.github/workflows/checks.yml`). The first three need no
 | `node tools/fingerprints.mjs` | 68 hashes of fixed shots, wind, layouts, terrain and scripted rounds against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change | 10 s |
 | `node tools/balance.mjs` | scores by course and difficulty for a caddie player and a human-like player, and the Majors rivals; drift against `tools/balance.baseline.json`. It reports; it never tunes | about 20 min of CPU (an hour or more on a busy machine) |
 | `node tools/smoke.cjs` | splash, a hole, a swing, both cameras, a lost and restored WebGL context, no page errors | 1 min |
-| `node tools/mobile.cjs` | emulated phone pass: panels on screen, controls not overlapping, a touch round | 5 min |
+| `node tools/mobile.cjs` | emulated phone pass: panels on screen, controls not overlapping, the ball and the golfer's feet and head (and the cup on a putt) clear of the HUD, a touch round | 5 min |
+| `node tools/lookshots.cjs` | look test: one aim frame per course (phone by default, `DESK=1` for desktop; `COURSES=`, `WEATHER=clear,rain`, `TIME=`, `QS=&post=0`) tiled into one contact sheet. Read-only; judge a visual change on these frames | a few min |
 | `node tools/replay.mjs report.txt` | replays a pasted bug report through the sim and compares the card | seconds |
 
 The browser tools need the dev server (`npm run dev -- --port 5199`) or `npm run build && npx vite preview --port 5199`, and Playwright. Playwright is not a golf dependency: set `PLAYWRIGHT` to its folder (default: the cricket repo's copy, read-only; CI installs it with `--no-save`). Software GL is slow, so the waits are long. Do not edit files while a browser tool runs against the dev server: it reloads and breaks the run.
