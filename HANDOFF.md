@@ -1,6 +1,11 @@
-# Handoff: Prime Time Golf, for the R2 polish, then the v0.21.0 bump and tag (fresh context)
+# Handoff: Prime Time Golf v0.21.0, frozen (fresh context)
 
 Last updated Dec 23, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
+
+## Freeze status (Dec 23, 2026): v0.21.0 is tagged; golf is frozen
+Everything below this block is history. Release 1.5 (R1a to R1d, R2) and the R2 polish (tree sway, the putting camera sliding aside on a long putt, a cheering crowd, terrain backdrops for the coast, city and old town with stronger desert ridges) are merged; the splash note says desktop is best; the README shots and the splash and menu backdrops are re-made (and a start-up bug that put the wrong sky and hills behind the splash and menu is fixed); `package.json` says 0.21.0; the plan file's Status and the roadmap are updated in all four repos. **Bug fixes only until tennis is upgraded.**
+**Owed by Sego:** the hand-play list below and the real-phone checks (frame rate with the terrain, trees, sway and crowd; mist and rain on all ten courses; the coach wording; the stand and crowd on every course; vibration on Android). Fix what he finds as small bug-fix PRs.
+**Known and not started:** the golfer's face looks poor close up; it is drawn by the engine's figure rig (`figure/rig.js`), so the fix is an engine change, a new engine tag and a pin bump here (and it changes tennis and baseball too). Discoverability (GitHub topics, a sitemap and structured data, an itch.io page) is not started. Next project: the tennis upgrade (`docs/Lessons learnt (golf).md` section 7 has the questions to ask Sego first).
 
 ## What Sego decided
 - **Order:** Step 7 (done, merged), then **R1 (make it a game)**, then **R2 (one visual pass)**, then the v0.21.0 docs bump and tag, then freeze (bug fixes only) until tennis is upgraded. Gamepad is dropped; LPGA (women's game), shot shape and spin, weather that changes play are backlog.
