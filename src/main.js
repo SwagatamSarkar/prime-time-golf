@@ -82,6 +82,7 @@ const fx = createFx(7), fxView = buildFxView(fx); scene.add(fxView.group);
 const life = buildLife(); scene.add(life.group);
 const rainDrops = makeRain(), rain = buildRain(rainDrops); scene.add(rain.mesh); let rainOn = false;
 fx.enabled = !settings.reduce;
+const crowd = () => holeView?.group.userData.stand?.userData.crowd; // the crowd at the last green, if this hole has one
 let holedAt = -1, ballHide = 0; // when the ball dropped into the cup (ms), and how long the ball stays hidden after a splash (s)
 const golfer = createGolfer(scene, { detail: tier !== 'low' }); golfer.setVisible(false);
 // the swing in progress (release to finish) and where the golfer stands; view only, the sim is struck at impact
@@ -743,7 +744,7 @@ function simStep() {
     if (b.bounces > wasBounces && ev !== 'water' && ev !== 'oob') { const l = landingKind(b.surface, b.bounces === 1); if (l) fx.burst(l.kind, b.x, hh.height(b.x, b.z) + 0.08, b.z, l.k); }
     if (ev === 'water') { fx.burst('water', px, py, pz, 1); ballHide = 1.1; }
     else if (ev === 'oob') fx.burst('dust', px, hh.height(px, pz) + 0.1, pz, 1);
-    if (ev === 'holed') { holedAt = performance.now(); fx.burst('cup', hh.pin[0], hh.height(hh.pin[0], hh.pin[1]) + 0.15, hh.pin[1], 1); }
+    if (ev === 'holed') { holedAt = performance.now(); fx.burst('cup', hh.pin[0], hh.height(hh.pin[0], hh.pin[1]) + 0.15, hh.pin[1], 1); if (!settings.reduce) crowd()?.cheer(holedAt, S.strokesOn(round) < hh.par ? 1.5 : 1); } // R2: the gallery at the last green cheers (a roar for a birdie or better)
     if (b.treeHits > wasTrees) { sound.thud(1); toast('Tree!', '', 900); }
     else if (b.bounces > wasBounces) sound.thud(Math.min(1, 0.3 + (b.bounces < 2 ? 0.7 : 0.2)));
     if (challenge) { if (ev === 'holed' || ev === 'rest' || ev === 'water' || ev === 'oob' || round.phase === 'holed') attemptDone(ev); return; }
@@ -876,6 +877,7 @@ function render(now) {
     tracer.mesh.visible = state === 'flight' || state === 'holed';
     if (tracer.mesh.visible) { tracer.push(b.x, b.y + 0.3, b.z); tracer.update(camera.position); }
     setTreeSway(now, round.wind, settings.reduce);
+    crowd()?.update(now);
     if (holeView) { holeView.update(now, Math.hypot(round.wind.x, round.wind.z)); holeView.slope.visible = showGrid && aiming && club === 'putter'; }
     if (holeView) { holeView.flag.rotation.y = Math.sin(now / 400) * 0.15 + Math.atan2(round.wind.x, round.wind.z) * 0.3; holeView.flag.rotation.z = holedAt > 0 && (state === 'holed' || round.ball.state === 'holed') ? flagShake((now - holedAt) / 1000) : 0; }
     if (now - miniT > 100) { miniT = now; drawMini(); }
@@ -910,5 +912,5 @@ if (linked) {
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
-window.__golf = { coachShow, loadHole, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
+window.__golf = { coachShow, loadHole, crowd, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);
