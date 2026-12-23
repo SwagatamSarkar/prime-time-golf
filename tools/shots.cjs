@@ -26,7 +26,7 @@ const jpg = (file) => ({ path: file, type: 'jpeg', quality: 86 });
   await page.screenshot(jpg(path.join(DIR, 'menu.jpg'))); console.log('menu.jpg');
   // a round: New round, Tee off, wait out the hole flyover
   await page.locator('#play').click(); await page.waitForTimeout(1000); await page.locator('#start').click();
-  await page.waitForFunction(() => window.__golf.state === 'aim', null, { timeout: 120000 }); await page.waitForTimeout(5000);
+  await page.waitForFunction(() => window.__golf.state === 'aim', null, { timeout: 120000 }); await page.keyboard.press('Space'); await page.waitForTimeout(5000); // Space skips the hole intro
   await page.screenshot(jpg(path.join(DIR, 'aim.jpg'))); console.log('aim.jpg');
   await page.close();
   // the banner: the splash at 2:1

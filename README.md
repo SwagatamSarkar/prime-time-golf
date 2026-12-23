@@ -20,6 +20,7 @@
 - **Pins in different places:** each hole has five pin spots, drawn from the round's seed, so the daily round and a shared link play the same pin.
 - **Putting slope grid** on the green (G), and a **caddie** (C) who picks the club, aim and power (on Pro the caddie names the club only: the aim and the power are yours).
 - **A coach line:** a short on-screen comment after each shot ("Pushed right: the wind pushed it right", "Left it 2.4 m short") and, on Easy, a tip before one (a bunker, a crosswind, a headwind, an uphill lie). Easy gets both, Standard the comment after the shot, Pro none; Settings can switch it off.
+- **Haptics:** on a phone that supports it (Android), a short buzz on the strike and a pattern when the ball drops; Settings can switch it off.
 - **A low putting camera:** with the putter the camera drops behind the ball and looks along the line to the cup.
 - **Wind and terrain:** drag, gusts, slopes, bunkers, water, trees and out of bounds, all in a deterministic sim.
 

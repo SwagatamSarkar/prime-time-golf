@@ -156,7 +156,7 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 - [x] Backdrops from the engine's `scenery/terrain.js` heightfields (the hills, mesas and mountains), keeping the land belt and city skylines (the coast, city and old-town kinds still use drawn shapes)
 - [x] Trees: drawn in code instead of the CC0 pack (Sego, Dec 23: option 2, no asset; `src/trees.js`); wind sway not done; the Kenney Nature Kit stays an option
 - [x] One grandstand and gallery at the last green (`src/stand.js`)
-- [ ] Open Graph tags and image; haptics on the strike and the cup
+- [x] Open Graph tags and image; haptics on the strike and the cup (Settings toggle; Android only)
 - [x] Coach line (built; Sego, Dec 23: yes; split agreed; timing left to me): a one-line message on screen, after each shot (what happened, what to try) and before a shot when the hole needs a tip. Easy: full and always on; Standard: after the shot only; Pro: off; a Settings toggle. Derived from the shot result, so no `sim.js` change. Planned after the HUD-off-the-ball check (it shares the layout work) and before the v0.21.0 tag, as its own step and PR
 - [ ] Done when: before and after frames approved by eye and a real phone checked
 

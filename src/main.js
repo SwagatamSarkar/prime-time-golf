@@ -40,10 +40,12 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
 const SET_KEY = 'golf-settings';
-const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false, coach: true }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb, coach: typeof r.coach === 'boolean' ? r.coach : true }; } catch { return d; } })();
+const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false, coach: true, haptics: true }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb, coach: typeof r.coach === 'boolean' ? r.coach : true, haptics: typeof r.haptics === 'boolean' ? r.haptics : true }; } catch { return d; } })();
 setYards(settings.yards);
 document.body.classList.toggle('cb', settings.cb);
 const needText = (t) => t.replace(/(\d+) m\b/g, (_, n) => dist(+n)); // unlock texts are written in metres
+// haptics (R2): a short buzz on the strike (stronger for a harder hit) and a pattern when the ball drops; phones that have `navigator.vibrate` (not iPhone Safari), switched off in Settings
+const buzz = (pattern) => { if (settings.haptics && navigator.vibrate) { try { navigator.vibrate(pattern); } catch { /* not allowed: ignore */ } } };
 const saveSettings = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch { /* storage may be off */ } };
 const autoTier = startsLowUa(navigator.userAgent) ? 'low' : 'standard';
 const tier = normalizeTier(params.get('quality') || (settings.quality === 'auto' ? autoTier : settings.quality));
@@ -418,7 +420,7 @@ function attemptDone(ev) {
   if (ev === 'rest') noteDrive(b);
   const note = holed ? 'Holed' : penalty ? (ev === 'water' ? 'Water' : 'Out of bounds') : id === 'drive' ? dist(sc) : `${dist(res.toPin, 1)} from the pin`;
   challenge.notes.push(note); swung = null; challenge.wait = 2.2;
-  if (holed) sound.cup(); else if (penalty) sound.splash();
+  if (holed) { sound.cup(); buzz([30, 40, 70]); } else if (penalty) sound.splash();
   toast(holed ? 'Holed!' : penalty ? (ev === 'water' ? 'Splash!' : 'Out of bounds') : id === 'drive' ? dist(sc) : id === 'putt' && sc ? 'Tap-in leave: 1 point' : `${dist(res.toPin, 1)} from the pin`, `Score ${C.format(id, C.total(id, challenge.scores))}`, 2000);
   updateHud();
 }
@@ -541,6 +543,7 @@ function renderSettings() {
     <div class="set"><span class="hint">Golfer</span>${seg('lefty', [[false, 'Right-handed'], [true, 'Left-handed']], settings.lefty)}</div>
     <div class="set"><span class="hint">Colour-blind palette (blue and orange instead of green and red; the tap bar and power bar also carry marks)</span>${seg('cb', [[false, 'Off'], [true, 'On']], settings.cb)}</div>
     <div class="set"><span class="hint">Coach line (a short comment after each shot; tips too on Easy; never on Pro)</span>${seg('coach', [[true, 'On'], [false, 'Off']], settings.coach)}</div>
+    <div class="set"><span class="hint">Vibration on the strike and the cup (phones that support it)</span>${seg('haptics', [[true, 'On'], [false, 'Off']], settings.haptics)}</div>
     <div class="set"><span class="hint">Weather</span>${seg('weather', [['auto', 'Auto'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['mist', 'Mist'], ['rain', 'Rain']], settings.weather)}</div>
     <div class="set"><span class="hint">Graphics</span>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['standard', 'Standard']], settings.quality)}<span class="hint">${settings.quality === 'auto' ? `Auto picked ${autoTier}` : ''} (a choice applies when the page reloads; now ${liveTier})</span></div>
     <div class="set"><button id="setTut" type="button">Show the tutorial on the next round</button><button id="setReload" type="button">Reload to apply graphics</button></div>`;
@@ -725,7 +728,7 @@ function simStep() {
     swung.t += S.STEP;
     if (!swung.struck && swung.t >= DOWNSWING_S) {
       swung.struck = true;
-      if (state === 'aim' && S.takeShot(round, swung.shot)) { tracer.clear(); sound.strike(swung.shot.power, swung.shot.club); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
+      if (state === 'aim' && S.takeShot(round, swung.shot)) { tracer.clear(); sound.strike(swung.shot.power, swung.shot.club); buzz(Math.round(10 + 22 * swung.shot.power)); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
     }
   }
   if (state === 'aim' && !committed()) {
@@ -744,7 +747,7 @@ function simStep() {
     if (b.treeHits > wasTrees) { sound.thud(1); toast('Tree!', '', 900); }
     else if (b.bounces > wasBounces) sound.thud(Math.min(1, 0.3 + (b.bounces < 2 ? 0.7 : 0.2)));
     if (challenge) { if (ev === 'holed' || ev === 'rest' || ev === 'water' || ev === 'oob' || round.phase === 'holed') attemptDone(ev); return; }
-    if (ev === 'holed' || round.phase === 'holed') { sound.cup(); finishHole(); }
+    if (ev === 'holed' || round.phase === 'holed') { sound.cup(); buzz([30, 40, 70]); finishHole(); }
     else if (ev === 'water' || ev === 'oob') { swung = null; sound.splash(); coachShow(null, null); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
     else if (ev === 'rest') { noteDrive(b); const sh = swung && swung.shot; swung = null; go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud();
       if (sh && round.last && coachOn() !== 'off') coachShow(shotComment({ club: sh.club, putt: sh.club === 'putter', from: round.last.from, to: [b.x, b.z], surface: b.surface, pin: hh.pin, aim: sh.aim, wind: round.wind, fmt: fmtM }), coachTipNow()); }
