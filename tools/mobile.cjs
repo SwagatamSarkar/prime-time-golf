@@ -73,7 +73,7 @@ async function run(browser, sz) {
   const css = await page.evaluate(() => ({ ob: getComputedStyle(document.body).overscrollBehaviorY, canvas: getComputedStyle(document.querySelector('canvas')).touchAction }));
   if (css.ob !== 'none') note(`body overscroll-behavior is ${css.ob}, not none`);
   if (css.canvas !== 'none') note(`canvas touch-action is ${css.canvas}, not none`);
-  await page.waitForTimeout(2500); await shot('splash'); await fits('splash', ['#splash .sp-title', '.sp-load', '.sp-ver']);
+  await page.waitForTimeout(2500); await shot('splash'); await fits('splash', ['#splash .sp-title', '.sp-load', '.sp-note', '.sp-ver']);
   await page.keyboard.press('Space'); await page.waitForTimeout(1200); // any key opens the menu (a tap would fall through to the card under it)
   await shot('menu-home'); await fits('menu home', ['#menu .scr-home > *']);
   // a real touch scroll of the home screen must move it when it does not fit
