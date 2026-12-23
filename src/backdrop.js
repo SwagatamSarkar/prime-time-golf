@@ -16,15 +16,20 @@ export const TERRAIN_RING = {
   clubhouse: { ids: ['pine-hills', 'rolling-hills', 'pine-hills', 'tree-line', 'rolling-hills'] },
   mesas: { ids: ['desert-ridge', 'hammerhead', 'desert-ridge', 'desert-dunes', 'desert-ridge'] },
   island: { ids: ['volcano-cone', 'soufriere', 'rolling-hills', 'rolling-hills', 'tree-line'] },
+  // R2 polish: far ranges behind the drawn headlands, the skyline and the old town (the drawn landmarks stay nearer and in front)
+  coast: { ids: ['rolling-hills', 'jagged-alps', 'rolling-hills', 'snow-peaks', 'rolling-hills'] },
+  skyline: { ids: ['rolling-hills', 'pine-hills', 'rolling-hills', 'pine-hills', 'rolling-hills'] },
+  oldtown: { ids: ['pine-hills', 'rolling-hills', 'pine-hills', 'tree-line', 'rolling-hills'] },
 };
-const AUTUMN = new THREE.Color(0xb8862e);
+const AUTUMN = new THREE.Color(0xb8862e), RED_ROCK = new THREE.Color(0xb5603a); // desert shapes are pulled toward red rock and darkened a little: their own sand read as pale ghosts through the haze
 const TERRAIN_SCALE = 6.5, TERRAIN_DIST = 1900; // the shapes are built for views of about 300 m; golf's ring is 700 to 1700 m
 const geoCache = new Map(); // one geometry per shape, shared by every theme and copy (the engine's builders are slow-ish and the data is read-only)
-function terrainGeo(id, autumn) {
-  const key = id + (autumn ? '|autumn' : '');
+function terrainGeo(id, autumn, desert) {
+  const key = id + (autumn ? '|autumn' : '') + (desert ? '|desert' : '');
   if (!geoCache.has(key)) {
     const t = makeTerrain(id), col = t.geo.attributes.color, c = new THREE.Color();
     if (autumn) for (let i = 0; i < col.count; i++) { c.setRGB(col.getX(i), col.getY(i), col.getZ(i)); if (c.g > c.r * 0.95) c.lerp(AUTUMN, 0.55); col.setXYZ(i, c.r, c.g, c.b); } // the greens (not the rock) turn gold
+    if (desert) for (let i = 0; i < col.count; i++) { c.setRGB(col.getX(i), col.getY(i), col.getZ(i)); c.lerp(RED_ROCK, 0.35).multiplyScalar(0.88); col.setXYZ(i, c.r, c.g, c.b); }
     geoCache.set(key, t.geo);
   }
   return geoCache.get(key);
@@ -78,7 +83,7 @@ outgoingLight = mix(outgoingLight, uHaze, uAll);
   if (TR) TR.ids.forEach((id, i) => {
     const a = FWD + (i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI * 2 / TR.ids.length) + (trRng() - 0.5) * 0.12, [x, z] = at(a, TERRAIN_DIST + trRng() * 200);
     const s = TERRAIN_SCALE * (0.9 + trRng() * 0.25);
-    add(terrainGeo(id, theme.id === 'autumn'), 0xffffff, x, -18, z, 0.8, s, s * (id === 'rolling-hills' || id === 'tree-line' || id === 'pine-hills' ? 1.5 : 1), s, Math.atan2(-Math.cos(a), -Math.sin(a)), true);
+    add(terrainGeo(id, theme.id === 'autumn', kind === 'mesas'), 0xffffff, x, -18, z, 0.8, s, s * (id === 'rolling-hills' || id === 'tree-line' || id === 'pine-hills' ? 1.5 : 1), s, Math.atan2(-Math.cos(a), -Math.sin(a)), true);
   });
   if (kind === 'mountains') {
     ring(16, (a) => { const [x, z] = at(a, 900 + rnd() * 200), h = 90 + rnd() * 110, r = 200 + rnd() * 150; add(cone(7), green, x, h / 2 - 30, z, 0.5, r, h, r, rnd() * 3); });
@@ -129,7 +134,7 @@ outgoingLight = mix(outgoingLight, uHaze, uAll);
   return {
     group, kind,
     /** Tint toward the fog colour: far shapes more than near ones. `amount` 0..1 (weather raises it). */
-    setFog(color, amount = 0.5) { air.uHaze.value.copy(color); air.uLowFog.value = 0.1 + 0.3 * amount; air.uAll.value = 0.02 + 0.3 * amount; for (const t of tints) { t.mat.color.copy(t.c).lerp(color, Math.min(1, amount * 0.22 * (0.5 + t.depth * 0.5))); t.mat.emissive.copy(t.mat.color).multiplyScalar(EMIS); } },
+    setFog(color, amount = 0.5) { air.uHaze.value.copy(color); air.uLowFog.value = 0.1 + 0.3 * amount; air.uAll.value = (0.02 + 0.3 * amount) * (kind === 'mesas' ? 0.45 : 1); for (const t of tints) { t.mat.color.copy(t.c).lerp(color, Math.min(1, amount * 0.22 * (0.5 + t.depth * 0.5))); t.mat.emissive.copy(t.mat.color).multiplyScalar(EMIS); } },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
   };
 }
