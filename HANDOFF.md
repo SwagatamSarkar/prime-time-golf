@@ -14,7 +14,8 @@ Last updated Dec 22, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART
 - Not yet run: `tools/shots.cjs` (README screenshots and `public/og.jpg`; do it after R2 so it shows the final look; the `og.jpg` row in `ASSET_MANIFEST.md` is marked "added in").
 - `docs/Lessons learnt (golf).md` is uncommitted work from this session if it is not on `main`: commit it. Copy it into the engine's `docs/` at the plan update.
 
-## R1: make it a game (details; see the roadmap for the checklist)
+## R1: make it a game (R1a, R1b merged; R1c in review or merged; R1d, Sego's Dec 23 answers, to do; see the roadmap checklist)
+What the checklist below says was done in R1a (Pro without the guide, putting bar, cancel, bar down, stutter, small fixes), R1b (caddie putt power, `sim.js`, approved) and R1c (pins from the seed, daily and season on all ten courses, `BUILD` 0.5.0). R1d: Pro caddie = club only, Pro putts = a few fixed bar ranges, Easy default and no timing tap. Then the hand-play list.
 Why: the aim guide runs the real physics and wind live, so a player who follows it scores about -1.3 on Standard and -0.9 on Pro (review's numbers; not re-run here). Without it +1.7 and +1.2.
 1. **Pro without the guide.** Full shots: club distances only. Putts: slope arrows only. Easy and Standard unchanged. The preview is built at `src/main.js:214` (`S.predictShot` while charging); gate it by `round.rules.id`. Add a field to `DIFFS` in `src/sim.js` (for example `guide: 'full' | 'distances'`) only after asking Sego; otherwise keep the flag in `main.js`. Then re-run the balance run for Pro rivals (the review says they score about 0.6 better per round than Standard).
 2. **Caddie putt power on Pro.** `S.caddie` (`src/sim.js` ~354) uses `powerToTravel`, which ignores the green speed: a 1 m putt at 17% rolls 5.2 m past on Pro (traced in `docs/Balance report.md`). Fix it, then the balance baseline moves (the Pro caddie rows); the shot fingerprints should not.

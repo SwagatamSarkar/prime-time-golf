@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBugReport } from '@prime-time/engine/core/bugreport.js';
 import { EventLog } from '@prime-time/engine/core/eventlog.js';
-import { courseById } from '../src/courses.js';
+import { courseById, seededCourse } from '../src/courses.js';
 import * as S from '../src/sim.js';
 import { replayLog } from '../src/replay.js';
 
 // play a few shots the way main.js does, log them the way buildReport() does, then replay the log
 function play(courseId, seed, diff, shots) {
-  const round = S.newRound(courseById(courseId), seed, diff);
+  const round = S.newRound(seededCourse(courseById(courseId), seed), seed, diff);
   for (const sh of shots) { if (round.phase === 'holed') S.nextHole(round); S.takeShot(round, sh); let n = 0; while (round.phase === 'flying' && n++ < 60000) S.stepRound(round); }
   const log = new EventLog({ seed, cfg: { course: courseId, diff }, game: 'golf' });
   for (const [hole, club, power, aim, timing] of round.log) log.ball({ hole, club, power, aim, timing: timing ?? null });

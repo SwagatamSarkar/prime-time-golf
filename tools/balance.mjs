@@ -10,7 +10,7 @@
 // Exit code 1 only when a mean has drifted from the baseline by more than 0.1 strokes per round (the fingerprints catch any change at all).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { COURSES } from '../src/courses.js';
+import { COURSES, seededCourse } from '../src/courses.js';
 import * as S from '../src/sim.js';
 import { RIVALS, rivalRound } from '../src/season.js';
 import { mulberry } from './lib/scripted.mjs';
@@ -24,7 +24,7 @@ const mean = (a) => a.reduce((n, v) => n + v, 0) / Math.max(1, a.length);
 const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((v) => (v - m) ** 2))); };
 
 function play(course, seed, diff, kind) {
-  const r = S.newRound(course, seed, diff), rnd = mulberry(seed * 17 + 3), out = { cap: 0 };
+  const r = S.newRound(seededCourse(course, seed), seed, diff), rnd = mulberry(seed * 17 + 3), out = { cap: 0 };
   for (let n = 0; n < 300; n++) {
     const c = S.caddie(r); if (!c) throw new Error('no caddie advice');
     const shot = { club: c.club, aim: c.aim, power: c.power };

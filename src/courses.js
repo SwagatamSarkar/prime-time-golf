@@ -2,7 +2,8 @@
 // trees) and always gives the same one for the same description. Holes are designed when first needed, then kept.
 // legs: the line from tee to green as straight legs ({ f: share of the length, h: heading in degrees, + turns right }).
 // Nothing here is a real course: it is all code, not scanned or licensed.
-import { designHole } from './design.js';
+import { forkRng } from '@prime-time/engine/core/rng.js';
+import { designHole, PIN_SPOTS } from './design.js';
 import { THEMES } from './themes.js';
 
 const leg = (...a) => a.map(([f, h]) => ({ f, h }));
@@ -126,13 +127,19 @@ export function createCourse(def) {
   return {
     id: def.id, name: def.name, theme,
     holes: def.holes,
-    hole(i) {
-      if (!cache.has(i)) cache.set(i, designHole(def.holes[i], theme));
-      return cache.get(i);
+    /** The designed hole; `pin` (one of PIN_SPOTS) overrides where the cup is. Kept per hole and pin. */
+    hole(i, pin) {
+      const key = pin ? `${i}|${pin}` : i;
+      if (!cache.has(key)) cache.set(key, designHole(def.holes[i], theme, pin ? { pin } : {}));
+      return cache.get(key);
     },
   };
 }
 export const COURSES = COURSE_DEFS.map(createCourse);
+/** Where the cup is on hole `i` of a round with this seed (pure: the same seed always gives the same spot). */
+export const pinSpotFor = (seed, i) => PIN_SPOTS[Math.floor(forkRng(seed >>> 0, `pin:${i}`)() * PIN_SPOTS.length)];
+/** The course as played in a round with this seed: the same holes with the cup drawn from the seed (tees stay where they are). Give this to newRound. */
+export const seededCourse = (course, seed) => ({ ...course, hole: (i) => course.hole(i, pinSpotFor(seed, i)) });
 export const COURSE_IDS = COURSES.map((c) => c.id);
 export const courseById = (id) => COURSES.find((c) => c.id === id) || COURSES[0];
 export const parOf = (course) => course.holes.reduce((n, h) => n + h.par, 0);

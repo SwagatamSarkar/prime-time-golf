@@ -7,7 +7,7 @@ import { pixelRatioFor, normalizeTier, startsLowUa, autoStep, newAutoState, smoo
 import { showNoWebGL, createGlGuard } from '@prime-time/engine/render/glguard.js';
 import { fovForAspect } from '@prime-time/engine/camera/lens.js';
 import { esc } from '@prime-time/engine/core/esc.js';
-import { COURSES, courseById, parOf } from './courses.js';
+import { COURSES, courseById, parOf, seededCourse } from './courses.js';
 import * as S from './sim.js';
 import { chargeStep, puttBarCap, puttPower, slidOff } from './swing.js';
 import { canChange } from './states.js';
@@ -32,7 +32,7 @@ import { EventLog } from '@prime-time/engine/core/eventlog.js';
 import { createBugReport, noteError } from '@prime-time/engine/core/bugreport.js';
 import { dailyRound, randomRound, roundFromLink, linkFor, dateKey, shareNote } from './shareplay.js';
 
-const BUILD = '0.4.0';
+const BUILD = '0.5.0'; // versions share links and the daily seed; bumped (Dec 23, 2026) when the cup began to move with the round's seed and the daily round and season began to draw from all ten courses
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
 let renderer;
@@ -181,7 +181,7 @@ const pickWeather = (seed) => { const q = params.get('weather'); wx = WEATHER[q]
 function startRound(kind) {
   driveNote = ''; challenge = null;
   preview = null;
-  session = kind; course = courseById(kind.course || menuCourse); session.course = course.id;
+  session = kind; course = seededCourse(courseById(kind.course || menuCourse), kind.seed); session.course = course.id; // the cup is drawn from the round's seed
   round = S.newRound(course, kind.seed, kind.diff || 'standard');
   seedRandom(kind.seed); pickWeather(kind.seed);
   $('menu').style.display = 'none'; $('card').style.display = 'none';
@@ -331,14 +331,14 @@ function renderMajorsCard() {
 function showSeason(note = '') {
   $('menu').style.display = 'none'; $('card').style.display = 'none'; $('season').style.display = 'flex';
   const st = M.standings(season), next = M.nextIndex(season), done = M.isDone(season), res = M.seasonResult(season), df = S.diffById(season.diff);
-  const cards = M.TOURNAMENTS.map((t, i) => {
+  const tours = M.tournaments(season), cards = tours.map((t, i) => {
     const r = season.results[i], c = courseById(t.course), cls = r ? '' : i === next ? 'next' : 'lock';
     const right = r ? `${ord(r.place)}${M.leaderboard(season, i).find((x) => x.you).tied ? '=' : ''}<br><small>${S.toParText(sumOf(r.strokes) - parOf(c))} · ${r.points} pts</small>` : i === next ? 'Next' : '';
     return `<div class="tcard ${cls}"><div><b>${i + 1}. ${esc(t.name)}</b><small>${esc(c.name)} · par ${parOf(c)}</small></div><div class="pts">${right}</div></div>`;
   }).join('');
   const rows = st.map((e) => `<tr class="${e.you ? 'you' : ''}"><td>${e.place}</td><td>${esc(e.name)}</td><td>${e.points}</td><td>${e.wins}</td></tr>`).join('');
   const banner = done ? { champion: 'Season champion!', podium: 'On the podium', finished: 'Season complete' }[res] : '';
-  const nt = M.TOURNAMENTS[Math.min(next, 3)];
+  const nt = tours[Math.min(next, 3)];
   $('season').innerHTML = `<h1>Majors season · ${esc(df.label)}</h1>${banner ? `<div class="hint"><b>${banner}</b> · ${st.find((e) => e.you).points} points</div>` : ''}
     ${cards}
     <div class="row">${done ? '' : `<button id="sPlay" type="button" class="mode primary">Play ${esc(nt.name)}<small>${esc(courseById(nt.course).name)} · ${esc(df.label)}</small></button>`}</div>
@@ -356,7 +356,7 @@ function showTournamentCard() {
   const strokes = course.holes.map((_, i) => S.cardScore(round, i));
   const first = season && season.results.length === session.tIndex;
   if (first) { season = M.finishTournament(season, strokes); saveSeason(); }
-  const lb = M.leaderboard(season, session.tIndex), t = M.TOURNAMENTS[session.tIndex], mine = lb.find((r) => r.you);
+  const lb = M.leaderboard(season, session.tIndex), t = M.tournaments(season)[session.tIndex], mine = lb.find((r) => r.you);
   const fresh = first ? logRound({ strokes, toPar: S.totals(round).toPar, win: mine.place === 1, seasonDone: M.isDone(season) }).fresh : [];
   const rows = lb.map((r) => `<tr class="${r.you ? 'you' : ''}"><td>${r.place}${r.tied ? '=' : ''}</td><td>${esc(r.name)}</td><td>${S.toParText(r.toPar)}</td><td>${r.total}</td><td>${r.points}</td></tr>`).join('');
   $('card').style.display = 'flex';
@@ -374,10 +374,10 @@ const toMenuHome = () => { go('menu'); preview = null; challenge = null; $('card
 function startChallenge(id) {
   const c = courseById(menuCourse); if (!R.courseOpen(profile, c.id)) return;
   sound.init(); preview = null; driveNote = '';
-  const seed = randomRound().seed; course = c;
+  const seed = randomRound().seed; course = seededCourse(c, seed);
   session = { kind: 'challenge', challenge: id, seed, course: c.id, diff: menuDiff };
-  round = S.newRound(c, seed, menuDiff); seedRandom(seed); pickWeather(seed);
-  challenge = { id, plan: C.plan(id, c, seed), k: 0, scores: [], notes: [], wait: 0 };
+  round = S.newRound(course, seed, menuDiff); seedRandom(seed); pickWeather(seed);
+  challenge = { id, plan: C.plan(id, course, seed), k: 0, scores: [], notes: [], wait: 0 };
   $('menu').style.display = 'none'; $('card').style.display = 'none';
   go('aim'); loadAttempt();
 }
@@ -679,7 +679,7 @@ const setScreen = (n) => { $('menu').dataset.screen = n; showcase = n === 'setup
 $('play').onclick = () => setScreen('setup');
 $('start').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
 $('setupBack').onclick = () => setScreen('home');
-$('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % 4].id }); };
+$('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % COURSES.length].id }); };
 
 // ------------------------------------------------------------ frame
 function applyLive(t) {

@@ -1,6 +1,6 @@
 // Replays a bug report's shots through the sim (pure; no browser). The log holds the seed, the course, the difficulty and every shot as
 // [hole, club, power x1000, aim x1000, timing x100?]; the sim is deterministic, so the same shots must give the same card. Used by tools/replay.mjs.
-import { courseById } from './courses.js';
+import { courseById, seededCourse } from './courses.js';
 import * as S from './sim.js';
 
 const STEP_CAP = 60000; // a ball is never in flight this long; stops a bad log from looping
@@ -9,7 +9,7 @@ const STEP_CAP = 60000; // a ball is never in flight this long; stops a bad log 
 export function replayLog(log) {
   const notes = [], cfg = log.cfg || {};
   if (cfg.challenge) return { ok: false, error: 'this report is from a challenge; only rounds can be replayed' };
-  const round = S.newRound(courseById(cfg.course), log.seed, cfg.diff || 'standard');
+  const round = S.newRound(seededCourse(courseById(cfg.course), log.seed), log.seed, cfg.diff || 'standard'); // the cup comes from the seed
   const shots = [];
   for (const b of log.balls) {
     const hole = b.hole, [club, power, aim, timing] = [b.club, b.power, b.aim, b.timing];

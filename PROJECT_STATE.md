@@ -26,7 +26,7 @@ Browser: `main.js` (loop, input, screens, quality tiers, debug hook `window.__go
 ## Rules that bind the work
 - A visual change must not move the fingerprints. If `tools/fingerprints.mjs` reports a change you did not mean, you changed play.
 - Only CC0 third-party assets, listed in `ASSET_MANIFEST.md` (a test enforces it) and credited in `public/assets/CREDITS.md`.
-- Never leave a `file:` engine dependency. `BUILD` (in `src/main.js`) is bumped by Sego's decision (Dec 22, 2026, replacing the old rule never to bump it): it versions share links and the daily round, so bump it when courses, pins or physics change (R1 does it first time). Leave `LICENSE` alone.
+- Never leave a `file:` engine dependency. `BUILD` (in `src/main.js`) is bumped by Sego's decision (Dec 22, 2026, replacing the old rule never to bump it): it versions share links and the daily round, so bump it when courses, pins or physics change (R1c did it: `0.4.0` to `0.5.0`). Leave `LICENSE` alone.
 - Feature branch, PR, wait for checks, then merge. Tag from `main`. Never push to `main`.
 
 ## Not verified (carried forward)

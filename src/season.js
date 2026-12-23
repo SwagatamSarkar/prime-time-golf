@@ -7,15 +7,17 @@ import { encodeSaveCode, decodeSaveCode } from '@prime-time/engine/modes/savecod
 import { COURSES, courseById } from './courses.js';
 import { windFor, diffById } from './sim.js';
 
-export const SEASON_VERSION = 1;
+export const SEASON_VERSION = 2; // 2: the four tournaments are drawn from all ten courses by the season's seed (a version-1 save is dropped)
 export const SAVE_PREFIX = 'golfseason';
-/** The four tournaments in order, each on one of the courses. */
-export const TOURNAMENTS = [
-  { id: 'links', course: 'links', name: 'Links Open' },
-  { id: 'parkland', course: 'parkland', name: 'Parkland Classic' },
-  { id: 'desert', course: 'desert', name: 'Desert Invitational' },
-  { id: 'magnolia', course: 'magnolia', name: 'Magnolia Championship' },
-];
+/** The four tournaments' titles, in order. Each is played on a course drawn from all of them (see `tournaments`). */
+export const MAJORS = ['The Open', 'The Classic', 'The Invitational', 'The Championship'];
+export const TOURNAMENT_COUNT = MAJORS.length;
+/** The season's four tournaments: { id, name, course }. The courses are four different ones out of all ten, drawn from the season's seed, so a season always plays the same. */
+export function tournaments(season) {
+  const ids = COURSES.map((c) => c.id), rnd = forkRng((season && season.seed) >>> 0, 'season-courses');
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  return MAJORS.map((name, i) => ({ id: `major${i + 1}`, name, course: ids[i] }));
+}
 /** Points for each finishing place, first to eighth. Players tied on a place share the points of the places they cover. */
 export const POINTS = [100, 70, 55, 45, 35, 25, 15, 10];
 /** skill runs 0 to 1: the share of the way from a weekend player to a pro. Names are made up. */
@@ -38,7 +40,7 @@ export function newSeason({ seed, diff = 'standard' }) {
 /** The seed of the player's round in tournament `i` (the same wind and conditions the rivals faced). */
 export const tournamentSeed = (season, i) => (Math.imul(season.seed, 31) + Math.imul(i + 1, 7919) + 17) >>> 0;
 export const nextIndex = (season) => season.results.length;
-export const isDone = (season) => season.results.length >= TOURNAMENTS.length;
+export const isDone = (season) => season.results.length >= TOURNAMENT_COUNT;
 
 /** A rival's strokes on each hole of a course: skill sets the average, the wind and the par add to it, a seeded draw adds the luck. */
 export function rivalRound(rival, course, seed, tIndex, diff = 'standard') {
@@ -59,7 +61,7 @@ const par = (course) => sum(course.holes.map((h) => h.par));
  * Returns a new season; the old one is not changed. Does nothing (returns the same season) if it is already over or the card is wrong.
  */
 export function finishTournament(season, strokes) {
-  const i = nextIndex(season), t = TOURNAMENTS[i], course = courseById(t && t.course);
+  const i = nextIndex(season), t = tournaments(season)[i], course = courseById(t && t.course);
   if (!t || !Array.isArray(strokes) || strokes.length !== course.holes.length || !strokes.every((n) => Number.isInteger(n) && n >= 1 && n <= 40)) return season;
   const seed = tournamentSeed(season, i), totals = { [YOU]: sum(strokes) };
   for (const r of RIVALS) totals[r.id] = sum(rivalRound(r, course, seed, i, season.diff));
@@ -84,7 +86,7 @@ const nameOf = (id) => (id === YOU ? 'You' : (RIVALS.find((r) => r.id === id) ||
 /** The leaderboard of finished tournament `i`: [{ id, name, total, toPar, place, tied, points, you }], best first. */
 export function leaderboard(season, i) {
   const r = season.results[i]; if (!r) return [];
-  const p = par(courseById(TOURNAMENTS[i].course));
+  const p = par(courseById(tournaments(season)[i].course));
   return rank(r.totals).map((row) => ({ ...row, name: nameOf(row.id), toPar: row.total - p, you: row.id === YOU }));
 }
 
@@ -106,7 +108,7 @@ export function seasonResult(season) {
 
 /** A season read back from saved data: cleaned and checked, or null if it cannot be trusted. */
 export function cleanSeason(raw) {
-  if (!raw || typeof raw !== 'object' || raw.v !== SEASON_VERSION || !Number.isFinite(raw.seed) || !Array.isArray(raw.results) || raw.results.length > TOURNAMENTS.length) return null;
+  if (!raw || typeof raw !== 'object' || raw.v !== SEASON_VERSION || !Number.isFinite(raw.seed) || !Array.isArray(raw.results) || raw.results.length > TOURNAMENT_COUNT) return null;
   let s = newSeason({ seed: raw.seed, diff: raw.diff });
   for (const res of raw.results) { const next = finishTournament(s, res && res.strokes); if (next === s) return null; s = next; } // replay it: the rivals' rounds come from the seed, so only your strokes are trusted
   return s;

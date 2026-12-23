@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseById } from '../src/courses.js';
+import { courseById, COURSES } from '../src/courses.js';
 import * as M from '../src/season.js';
 
-const card = (i, over = 1) => courseById(M.TOURNAMENTS[i].course).holes.map((h) => h.par + over); // strokes: par + over on every hole
+const card = (seed, i, over = 1) => courseById(M.tournaments({ seed })[i].course).holes.map((h) => h.par + over); // strokes: par + over on every hole, on the course this season's seed gives tournament i
 
-test('the four tournaments each have a course that exists', () => {
-  assert.equal(M.TOURNAMENTS.length, 4);
-  for (const t of M.TOURNAMENTS) assert.equal(courseById(t.course).id, t.course);
+test('the four tournaments each have a course that exists, all different', () => {
+  for (const seed of [1, 5, 99, 123456]) {
+    const t = M.tournaments({ seed }); assert.equal(t.length, 4);
+    for (const x of t) assert.equal(courseById(x.course).id, x.course);
+    assert.equal(new Set(t.map((x) => x.course)).size, 4);
+    assert.deepEqual(M.tournaments({ seed }), t, 'the same seed draws the same season');
+  }
   assert.equal(M.RIVALS.length, 7); assert.equal(M.POINTS.length, 8);
 });
 
@@ -20,16 +24,16 @@ test('rival rounds are repeatable, sensible, and better players score lower', ()
 });
 
 test('a season is finished tournament by tournament, and the old season is left alone', () => {
-  const s0 = M.newSeason({ seed: 5 }), s1 = M.finishTournament(s0, card(0));
+  const s0 = M.newSeason({ seed: 5 }), s1 = M.finishTournament(s0, card(5, 0));
   assert.equal(s0.results.length, 0); assert.equal(s1.results.length, 1); assert.equal(M.nextIndex(s1), 1);
   assert.equal(M.finishTournament(s1, [1, 2]), s1, 'a card of the wrong length is refused');
-  let s = s0; for (let i = 0; i < 4; i++) s = M.finishTournament(s, card(i));
-  assert.ok(M.isDone(s)); assert.equal(M.finishTournament(s, card(0)), s);
+  let s = s0; for (let i = 0; i < 4; i++) s = M.finishTournament(s, card(5, i));
+  assert.ok(M.isDone(s)); assert.equal(M.finishTournament(s, card(5, 0)), s);
   assert.notEqual(M.tournamentSeed(s0, 0), M.tournamentSeed(s0, 1));
 });
 
 test('the leaderboard ranks everyone, ties share a place, and the points add up', () => {
-  const s = M.finishTournament(M.newSeason({ seed: 5 }), card(0, 0)), lb = M.leaderboard(s, 0);
+  const s = M.finishTournament(M.newSeason({ seed: 5 }), card(5, 0, 0)), lb = M.leaderboard(s, 0);
   assert.equal(lb.length, 8); assert.ok(lb.every((r, i) => i === 0 || lb[i - 1].total <= r.total));
   assert.equal(lb.filter((r) => r.you).length, 1);
   assert.ok(lb.every((r) => r.place >= 1 && r.place <= 8));
@@ -40,7 +44,7 @@ test('the leaderboard ranks everyone, ties share a place, and the points add up'
 });
 
 test('a perfect season wins the title; a poor one does not', () => {
-  const play = (over) => { let s = M.newSeason({ seed: 8 }); for (let i = 0; i < 4; i++) s = M.finishTournament(s, card(i, over)); return s; };
+  const play = (over) => { let s = M.newSeason({ seed: 8 }); for (let i = 0; i < 4; i++) s = M.finishTournament(s, card(8, i, over)); return s; };
   assert.equal(M.seasonResult(M.newSeason({ seed: 8 })), null);
   assert.equal(M.seasonResult(play(-1)), 'champion');
   assert.equal(M.seasonResult(play(4)), 'finished');
@@ -48,7 +52,7 @@ test('a perfect season wins the title; a poor one does not', () => {
 });
 
 test('a season survives a save code, and a damaged or forged code is refused', () => {
-  let s = M.newSeason({ seed: 21, diff: 'pro' }); s = M.finishTournament(s, card(0)); s = M.finishTournament(s, card(1, 0));
+  let s = M.newSeason({ seed: 21, diff: 'pro' }); s = M.finishTournament(s, card(21, 0)); s = M.finishTournament(s, card(21, 1, 0));
   const code = M.seasonCode(s), back = M.seasonFromCode(code);
   assert.ok(back.ok); assert.deepEqual(back.season, s);
   assert.equal(M.seasonFromCode(code.slice(0, -3)).ok, false);
@@ -56,4 +60,12 @@ test('a season survives a save code, and a damaged or forged code is refused', (
   const forged = M.seasonFromCode(code.replace(/\.[^.]+$/, '') + '.zzz'); assert.equal(forged.ok, false);
   assert.equal(M.cleanSeason({ v: 1, seed: 3, results: [{ strokes: [1, 1] }] }), null);
   assert.equal(M.cleanSeason(null), null);
+});
+
+test('the draw reaches all ten courses across seasons, and an old (version 1) save is dropped', () => {
+  const seen = new Set(); for (let seed = 1; seed <= 60; seed++) for (const t of M.tournaments({ seed })) seen.add(t.course);
+  assert.equal(seen.size, COURSES.length); assert.equal(COURSES.length, 10);
+  assert.equal(M.SEASON_VERSION, 2);
+  assert.equal(M.cleanSeason({ v: 1, seed: 3, diff: 'standard', results: [] }), null, 'a version-1 season is discarded, not replayed on new courses');
+  assert.ok(M.cleanSeason({ v: 2, seed: 3, diff: 'standard', results: [] }));
 });
