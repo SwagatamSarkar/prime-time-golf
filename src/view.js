@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { forkRng } from '@prime-time/engine/core/rng.js';
 import { TREE_KINDS } from './themes.js';
 import { blocksView } from './sightline.js';
+import { treeParts } from './trees.js';
 import { addDetail } from './surface.js';
 import { arrows } from './slopegrid.js';
 import { flagGeometry, waveFlag } from './life.js';
@@ -117,20 +118,11 @@ function waterMesh(hole, i, color) {
   return m;
 }
 
-// trees: one InstancedMesh per part. `local` is where the part sits on the tree (and how big), `colors` varies the green.
-function parts(kind) {
-  const brown = new THREE.MeshLambertMaterial({ color: 0x5a3b22 }), green = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.3 }); // a little self-light so the shaded side of a crown is green, not black
-  const T = { // [geometry, material, localY (share of height), scale [x,y,z] in units of r and h]
-    pine: [[new THREE.CylinderGeometry(0.4, 0.55, 1, 6), brown, 0.15, (r, h) => [1, h * 0.3, 1]], [new THREE.ConeGeometry(1, 1, 8), green(0x1d5a2c), 0.38, (r, h) => [r, h * 0.38, r]], [new THREE.ConeGeometry(1, 1, 8), green(0x226633), 0.6, (r, h) => [r * 0.8, h * 0.34, r * 0.8]], [new THREE.ConeGeometry(1, 1, 8), green(0x2a7a3a), 0.82, (r, h) => [r * 0.55, h * 0.3, r * 0.55]]],
-    oak: [[new THREE.CylinderGeometry(0.6, 0.9, 1, 7), brown, 0.2, (r, h) => [1, h * 0.4, 1]], [new THREE.IcosahedronGeometry(1, 1), green(0x3b7d34), 0.68, (r, h) => [r, h * 0.3, r]], [new THREE.IcosahedronGeometry(1, 1), green(0x468a3a), 0.58, (r, h) => [r * 0.8, h * 0.22, r * 0.8], [0.35, 0, 0.2]]],
-    palm: [[new THREE.CylinderGeometry(0.25, 0.4, 1, 6), brown, 0.4, (r, h) => [1, h * 0.85, 1]], [new THREE.SphereGeometry(1, 8, 6), green(0x4f8f3a), 0.88, (r, h) => [r, h * 0.12, r]]],
-    cactus: [[new THREE.CylinderGeometry(0.45, 0.5, 1, 8), green(0x4f8a44), 0.5, (r, h) => [1, h, 1]], [new THREE.CylinderGeometry(0.28, 0.28, 1, 6), green(0x4f8a44), 0.62, (r, h) => [1, h * 0.35, 1], [0.7, 0, 0]], [new THREE.CylinderGeometry(0.28, 0.28, 1, 6), green(0x558f48), 0.5, (r, h) => [1, h * 0.3, 1], [-0.7, 0, 0]]],
-    rock: [[new THREE.DodecahedronGeometry(1, 0), green(0x8a8478), 0.4, (r, h) => [r, h * 0.7, r * 0.8]]],
-    shrub: [[new THREE.SphereGeometry(1, 8, 6), green(0x7a8a4a), 0.4, (r, h) => [r, h * 0.6, r * 0.9]]],
-    maple: [[new THREE.CylinderGeometry(0.5, 0.8, 1, 7), brown, 0.2, (r, h) => [1, h * 0.4, 1]], [new THREE.IcosahedronGeometry(1, 1), green(0xd2691e), 0.68, (r, h) => [r, h * 0.3, r]], [new THREE.IcosahedronGeometry(1, 1), green(0xe08a2a), 0.58, (r, h) => [r * 0.8, h * 0.22, r * 0.8], [0.35, 0, 0.2]]],
-    azalea: [[new THREE.SphereGeometry(1, 8, 6), green(0xe0628f), 0.42, (r, h) => [r, h * 0.62, r * 0.9]], [new THREE.SphereGeometry(1, 7, 5), green(0xf08ab0), 0.55, (r, h) => [r * 0.6, h * 0.4, r * 0.55], [0.3, 0, 0.2]]],
-  };
-  return T[kind];
+// trees: code-drawn geometry from src/trees.js, one InstancedMesh for the trunks and one for the crowns of each kind (the crowns hide to clear the view, the trunks stay).
+const treeMats = {};
+function treeMat(crown, double) {
+  const key = (crown ? 'c' : 't') + (double ? 'd' : '');
+  return treeMats[key] || (treeMats[key] = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: double ? THREE.DoubleSide : THREE.FrontSide, emissive: crown ? 0x16200f : 0x000000 })); // a little self-light so the shaded side of a crown is green, not black
 }
 
 function buildTrees(hole) {
@@ -138,20 +130,19 @@ function buildTrees(hole) {
   for (const t of hole.trees) (by[t.kind] = by[t.kind] || []).push(t);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
   for (const [kind, list] of Object.entries(by)) {
-    for (const part of parts(kind)) {
-      const [geo, mat, ly, sc, off] = part, mesh = new THREE.InstancedMesh(geo, mat.clone(), list.length); mesh.castShadow = true;
+    const k = TREE_KINDS[kind], tp = treeParts(kind, TREE_KINDS);
+    for (const [geo, isCrown] of [[tp.trunk, false], [tp.crown, true]]) {
+      if (!geo) continue;
+      const mesh = new THREE.InstancedMesh(geo, treeMat(isCrown, tp.double && isCrown), list.length); mesh.castShadow = true;
       const full = [];
       list.forEach((t, i) => {
-        const k = TREE_KINDS[kind], s = sc(t.r, t.h), spin = (i * 2.399) % 6.28, tilt = kind === 'palm' ? 0.12 * Math.sin(i * 1.7) : 0;
+        const sx = t.r / k.r, sy = t.h / k.h, spin = (i * 2.399) % 6.28, tilt = kind === 'palm' ? 0.06 * Math.sin(i * 1.7) : 0;
         e.set(tilt, spin, tilt * 0.5); q.setFromEuler(e);
-        const ox = off ? off[0] * t.r : 0, oz = off ? off[2] * t.r : 0;
-        m.compose(new THREE.Vector3(t.x + ox, t.y + ly * t.h, t.z + oz), q, new THREE.Vector3(s[0], s[1], s[2]));
+        m.compose(new THREE.Vector3(t.x, t.y, t.z), q, new THREE.Vector3(sx, sy, sx));
         mesh.setMatrixAt(i, m); full.push(m.clone());
-        if (kind !== 'rock' && kind !== 'palm' && mat.color.getHex() !== 0x5a3b22) mesh.setColorAt(i, col.setHex(mat.color.getHex()).offsetHSL((((i * 37) % 11) - 5) * 0.004, 0, (((i * 53) % 9) - 4) * 0.012));
-        void k;
+        if (isCrown) { const a = 0.86 + 0.24 * (((i * 53) % 9) / 8); mesh.setColorAt(i, col.setRGB(a, a * (0.94 + 0.1 * (((i * 37) % 11) / 10)), a * (0.92 + 0.12 * (((i * 29) % 7) / 6)))); } // each tree a little different
       });
-      // trunks stay, so a tree you have to play round can still be seen
-      if (mat.color.getHex() !== 0x5a3b22) crowns.push({ mesh, list, full });
+      if (isCrown) crowns.push({ mesh, list, full }); // trunks stay, so a tree you have to play round can still be seen
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       group.add(mesh);
     }
