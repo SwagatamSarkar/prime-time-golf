@@ -118,7 +118,7 @@ function go(next) { if (state === next) return true; if (!canChange(state, next)
 // light: the theme's own, graded by the time of day for this hole (src/daylight.js); a loaded sky picture supplies the sun direction and the fog colour
 let wx = WEATHER.clear; // the round's weather (the menu flyover is always clear)
 let theme = null, light = daylight(4, 9), skyImg = null; const baseSunDir = new THREE.Vector3(-70, 110, -50).normalize(), tintC = new THREE.Color();
-const fogTo = new THREE.Color(), glow = buildSunGlow(); scene.add(glow);
+const fogTo = new THREE.Color(), horizonC = new THREE.Color(), skyTopC = new THREE.Color(), glow = buildSunGlow(); scene.add(glow);
 let bd = null, bdTheme = null;
 function relight() {
   const T = theme; if (!T) return;
@@ -127,15 +127,20 @@ function relight() {
   sun.color.set(T.sun.color).multiply(tintC); sun.intensity = T.sun.intensity * L.sun; rim.intensity = 0.3 * L.sun; hemi.intensity = T.hemi.intensity * L.ambient;
   sunDir.copy(baseSunDir); sunDir.y *= light.low; sunDir.setLength(200);
   aimSun(sun.target.position.x, sun.target.position.y, sun.target.position.z);
-  const fog = skyImg && wx.sky ? skyImg.fog : new THREE.Color(T.sky.fog);
-  scene.fog.color.copy(fog).multiply(tintC).lerp(fogTo.setRGB(...wx.fogTo), wx.grey);
+  // R2: the horizon colour is the theme's own (sand for the desert, blue-grey for the alpine and the coast, cream for the old town), taken a little toward its sky
+  // so it has body, and (in clear weather) half-mixed with the sky picture's horizon so there is no seam where the land meets the picture. It was the picture's
+  // horizon alone, near white on all three photos, which washed every course the same pale grey.
+  const fog = horizonC.set(T.sky.fog).lerp(skyTopC.set(T.sky.top), 0.3);
+  if (skyImg && wx.sky) fog.lerp(skyImg.fog, 0.5);
+  // weather greys are tinted by the theme too, and darker than before, so mist and rain keep the course's hue
+  scene.fog.color.copy(fog).multiply(tintC).lerp(fogTo.setRGB(...wx.fogTo).lerp(horizonC.set(T.sky.fog), 0.25), wx.grey);
   [scene.fog.near, scene.fog.far] = fogRange(T.sky.fogNear * 1.15, T.sky.fogFar * 1.45, wx);
   // clear weather shows the sky picture; any other weather is a flat grey (the picture is a sunny sky)
   const pic = skyImg && wx.sky;
   if (!pic) scene.background = scene.fog.color.clone();
   if (pic) { scene.background = skyImg.texture; scene.backgroundIntensity = skyImg.intensity * (0.5 + 0.5 * L.ambient); }
   if (sky) { sky.group.visible = wx.sky; sky.blend(skyImg ? 0.4 : 1); }
-  if (bd) bd.setFog(scene.fog.color, 0.22 + 0.55 * wx.grey);
+  if (bd) bd.setFog(scene.fog.color, 0.22 + 0.2 * wx.grey); // R2: was 0.55 * grey, which turned every far shape into a flat grey slab in overcast, mist and rain
   glow.visible = wx.sky; glow.material.opacity = Math.min(1, 0.85 * L.sun);
 }
 function applyTheme(next, lightFor = daylight(4, 9)) {
