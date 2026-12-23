@@ -2,14 +2,15 @@
 // context does not throw, and no page error or console error shows up on the way. Exit code 1 on any problem.
 // Needs the dev server (`npm run dev -- --port 5199`) or `npm run build && npx vite preview --port 5199`. Playwright is not a golf dependency:
 // set PLAYWRIGHT to its folder (default: the cricket repo's copy, used read-only). Software GL is slow, so the waits are generous.
-// Usage: OUT=dir node tools/smoke.cjs   (env PORT, PLAYWRIGHT)
+// Usage: OUT=dir node tools/smoke.cjs   (screenshots go to test-output/, git-ignored; env PORT, PLAYWRIGHT)
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
-const path = require('path');
+const path = require('path'), fs = require('fs');
 const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&weather=clear&time=midday`;
-const OUT = process.env.OUT || '.';
+const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output');
 const problems = [];
 
 (async () => {
+  fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const bad = (m) => { problems.push(m); console.log('  PROBLEM', m); };

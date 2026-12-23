@@ -581,7 +581,7 @@ function renderMenu() {
 
 // ------------------------------------------------------------ menu splash: a flight over the chosen course
 let preview = null; // { course id, hole, t }
-let showcase = 'cove'; // the splash flies over Palm Cove and the home screen over Kingsbridge Old Town, so neither repeats the other; setup and challenges follow the chosen course
+let showcase = 'cove'; // the splash and the home screen both fly over Palm Cove, the brightest, bluest clear day (also the README shots); setup and challenges follow the chosen course
 const FLY_S = 26;   // seconds per hole
 const pvPos = new THREE.Vector3(), pvLook = new THREE.Vector3(), tmpA = new THREE.Vector3();
 function showPreview() {
@@ -703,7 +703,7 @@ canvas.addEventListener('pointerdown', (e) => { if (paused || skipIntro()) retur
 addEventListener('pointermove', (e) => { if (drag && state === 'aim' && !committed()) { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
 addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { if (state === 'aim') clubStep(e.deltaY > 0 ? -1 : 1); }, { passive: true });
-const setScreen = (n) => { $('menu').dataset.screen = n; showcase = n === 'setup' || n === 'challenges' ? null : 'oldtown'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
+const setScreen = (n) => { $('menu').dataset.screen = n; showcase = n === 'setup' || n === 'challenges' ? null : 'cove'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
 $('play').onclick = () => setScreen('setup');
 $('start').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
 $('setupBack').onclick = () => setScreen('home');
