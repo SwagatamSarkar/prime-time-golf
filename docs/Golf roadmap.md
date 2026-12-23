@@ -133,19 +133,20 @@ Landing and cup effects, weather, tone mapping, a sun glow and distant backdrops
 - [ ] Camera: gentle shake on a big strike, a push-in on a putt, an eagle-eye shot for replays, and a lens flare that follows the sun glow
 - [ ] A look test: a frame tool like cricket's contact sheets, so each course and each weather can be compared before and after a change
 
-## Release 1.5: make it a game (proposed from the independent review, Dec 22, 2026; not started, needs Sego's go-ahead)
+## Release 1.5: make it a game (from the independent review, Dec 22, 2026; Sego's go-ahead Dec 22; R1a, R1b and R1c merged or in review, R1d to do; hand play pending)
 The review's finding: the aim guide solves every shot (a scripted player that follows it scores about -1.3 on Standard and -0.9 on Pro; without it, +1.7 on Standard and +1.2 on Pro), so the Majors are easy to win and Pro is not a challenge. Its recommendation is to fix that and the swing feel before the freeze. I checked the claims that can be read from the code (a full putt is 52.6 m and the bar fills in 1.25 s; the preview runs the real physics and wind live while charging, `main.js:214`; Esc is the only cancel; `BUILD` is `0.4.0`; the phone button says "Caddie (C)"); the scores come from the review's scripted player and have not been re-run here.
 
 Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie's putt power ignores the faster greens (a 1 m putt at 17% runs 5.2 m past), so a caddie-following player picks up on most Pro holes; the guide itself is right, so the review's Pro numbers stand.
 
 ### Step R1: make it a game
-- [ ] **Pro without the guide:** full shots show club distances only, putts show slope arrows only. Easy and Standard keep the full preview. Then check the Pro rivals (about 0.6 better per round than Standard) in play.
-- [ ] Caddie putt power allows for the green speed on Pro (a fix to advice, found by the balance run)
-- [ ] Putting bar scaled to the distance (a full bar is 52.6 m; a 2 m putt is a 0.25 s hold), target near two thirds
-- [ ] Slide-off-to-cancel on a phone; the bar travels back down after 100%; the panel shows the caddie's power (or nothing) before you touch anything
-- [ ] Check the charge loop for a phone stutter (the prediction and HUD rebuild every step); time it on a device
-- [ ] Pins drawn from the round seed (tees later); the daily round and the season draw from all ten courses (the season needs a version bump)
-- [ ] Small fixes: par and hole length in portrait, "Caddie" on the phone button, `BUILD` (bump, decided; see below)
+- [x] **Pro without the guide** (R1a): full shots show club distances only, putts show slope arrows only. Easy and Standard keep the full preview. Still to do: check the Pro rivals (about 0.6 better per round than Standard) by hand play before any tuning (review, Dec 23).
+- [x] Caddie putt power allows for the green speed on Pro (R1b; a fix to advice, found by the balance run; the Pro rows of the balance baseline moved)
+- [x] Putting bar scaled to the distance (R1a; a full bar is 52.6 m; a 2 m putt was a 0.25 s hold), target near two thirds. Pro changes in R1d: a few fixed ranges, because a scaled bar on Pro gives the distance away
+- [x] Slide-off-to-cancel on a phone; the bar travels back down after 100%; the panel shows the caddie's power (or nothing) before you touch anything (R1a)
+- [x] Check the charge loop for a phone stutter (R1a: throttled to about 15 Hz, unchanged HUD parts not rebuilt; timed only under a 6x CPU throttle, still to time on a device)
+- [x] Pins drawn from the round seed (tees later); the daily round and the season draw from all ten courses (R1c; `SEASON_VERSION` 2, an old season is discarded)
+- [x] Small fixes: par and hole length in portrait, "Caddie" on the phone button (R1a), `BUILD` bumped to 0.5.0 (R1c)
+- [ ] **R1d (Sego's answers to the Dec 23 review):** on Pro the caddie (C) picks the club only (no aim, no power mark); Pro putts use a few fixed bar ranges; Easy is the default for a player with no saved choice and has no timing tap. Not in R1: a free first water or out-of-bounds ball on Easy (needs a `sim.js` change; not chosen)
 - [ ] Done when: three rounds on phone and laptop and Pro feels hard but fair
 
 ### Step R2: one visual pass, fixed scope (merges the scenery plan agreed Dec 22)

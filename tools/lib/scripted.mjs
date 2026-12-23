@@ -1,12 +1,13 @@
 // Shared by the determinism check and the sim fingerprints: a scripted player that plays a whole round through the sim (no browser).
 import * as S from '../../src/sim.js';
+import { seededCourse } from '../../src/courses.js';
 
 export const mulberry = (a) => () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const r1 = (v) => Math.round(v * 10) / 10;
 
 /** Play a whole round with a scripted player. Returns the round and a trace: one entry per shot. */
 export function playRound(course, seed, diff) {
-  const round = S.newRound(course, seed, diff), rnd = mulberry(seed * 31 + 7), trace = [];
+  const round = S.newRound(seededCourse(course, seed), seed, diff), rnd = mulberry(seed * 31 + 7), trace = [];
   for (;;) {
     const h = S.holeOf(round), club = S.recommendClub(round), d = S.distToPin(round);
     const base = club === 'putter' ? S.powerForDistance('putter', d) : S.powerForDistance(club, d);

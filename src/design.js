@@ -20,7 +20,9 @@ const RELIEF = {
 };
 
 /** spec: { name, par, length, seed, legs:[{f, h}], fw, elev, relief, green:{size, tilt}, pin, greenBunkers, fwBunkers, waste, hazards:[...] } */
-export function designHole(spec, theme) {
+export const PIN_SPOTS = ['front', 'back', 'left', 'right', 'mid'];
+/** `opts.pin` (one of PIN_SPOTS) moves the pin on the green and changes nothing else about the hole. */
+export function designHole(spec, theme, opts = {}) {
   const rnd = forkRng(spec.seed, 'design'), P = theme.palette;
   const L = spec.length, par = spec.par;
 
@@ -55,7 +57,8 @@ export function designHole(spec, theme) {
   const green = blob({ ...gE, wob: 0.1, seed: spec.seed * 3 + 1, n: 40 });
   const fringe = blob({ c: gE.c, rx: gE.rx + 1.7, rz: gE.rz + 1.7, rot: gE.rot, wob: 0.1, seed: spec.seed * 3 + 1, n: 40 });
   const pinSpots = { front: [-0.55, 0], back: [0.55, 0], left: [0, -0.55], right: [0, 0.55], mid: [0.05, 0.05] };
-  const ps = pinSpots[spec.pin || ['front', 'back', 'left', 'right', 'mid'][Math.floor(rnd() * 5)]] || pinSpots.mid;
+  const roll = spec.pin ? 0 : rnd(); // the draw is made even when a pin is forced, so the rest of the hole is the same whichever pin is used
+  const ps = pinSpots[opts.pin || spec.pin || PIN_SPOTS[Math.floor(roll * 5)]] || pinSpots.mid;
   const cs = Math.cos(gE.rot), sn = Math.sin(gE.rot);
   let pin = [gE.c[0] + (ps[0] * gE.rx * cs - ps[1] * gE.rz * sn) * 0.8, gE.c[1] + (ps[0] * gE.rx * sn + ps[1] * gE.rz * cs) * 0.8];
   if (!green.contains(pin[0], pin[1])) pin = gE.c.slice();
