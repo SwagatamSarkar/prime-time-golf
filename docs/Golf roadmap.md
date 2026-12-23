@@ -157,7 +157,7 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 - [x] Trees: drawn in code instead of the CC0 pack (Sego, Dec 23: option 2, no asset; `src/trees.js`); wind sway not done; the Kenney Nature Kit stays an option
 - [ ] One grandstand and gallery at the last green
 - [ ] Open Graph tags and image; haptics on the strike and the cup
-- [ ] Coach line (Sego, Dec 23: yes; split agreed; timing left to me): a one-line message on screen, after each shot (what happened, what to try) and before a shot when the hole needs a tip. Easy: full and always on; Standard: after the shot only; Pro: off; a Settings toggle. Derived from the shot result, so no `sim.js` change. Planned after the HUD-off-the-ball check (it shares the layout work) and before the v0.21.0 tag, as its own step and PR
+- [x] Coach line (built; Sego, Dec 23: yes; split agreed; timing left to me): a one-line message on screen, after each shot (what happened, what to try) and before a shot when the hole needs a tip. Easy: full and always on; Standard: after the shot only; Pro: off; a Settings toggle. Derived from the shot result, so no `sim.js` change. Planned after the HUD-off-the-ball check (it shares the layout work) and before the v0.21.0 tag, as its own step and PR
 - [ ] Done when: before and after frames approved by eye and a real phone checked
 
 ### Conflicts and open questions for Sego

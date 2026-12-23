@@ -15,18 +15,22 @@
 
 ### Play
 - **A full bag:** driver, fairway wood, 5, 7 and 9 iron, wedge, sand wedge and putter, each with its own distance and curve.
-- **Hold, release, then time it:** hold to charge the power, release to set it, and tap again as the marker crosses the green middle. Early hooks, late slices (switch it off on the home screen). Putts are not timed.
-- **Putting slope grid** on the green (G), and a **caddie** (C) who picks the club, aim and power.
+- **Hold, release, then time it:** hold to charge the power, release to set it, and tap again as the marker crosses the green middle. Early hooks, late slices (switch it off on the home screen). Putts are not timed, and neither is anything on Easy. The power bar runs back down after 100%, so let go in time, and on a phone you can slide your thumb off the swing button to cancel.
+- **A putting bar that fits the putt:** on Easy and Standard the bar is scaled to the distance (a 2 m putt is a short hold); on Pro it has three fixed lengths (up to 3 m, up to 10 m, longer) so it does not give the distance away.
+- **Pins in different places:** each hole has five pin spots, drawn from the round's seed, so the daily round and a shared link play the same pin.
+- **Putting slope grid** on the green (G), and a **caddie** (C) who picks the club, aim and power (on Pro the caddie names the club only: the aim and the power are yours).
+- **A coach line:** a short on-screen comment after each shot ("Pushed right: the wind pushed it right", "Left it 2.4 m short") and, on Easy, a tip before one (a bunker, a crosswind, a headwind, an uphill lie). Easy gets both, Standard the comment after the shot, Pro none; Settings can switch it off.
+- **A low putting camera:** with the putter the camera drops behind the ball and looks along the line to the cup.
 - **Wind and terrain:** drag, gusts, slopes, bunkers, water, trees and out of bounds, all in a deterministic sim.
 
 ### Modes
 - **New round:** pick a course, six holes.
-- **Daily round:** the same for everyone on a given day.
+- **Daily round:** the same for everyone on a given day, on any of the ten courses.
 - **Share links:** copy a link that opens the same course and seed.
-- **Majors season:** four tournaments (Links Open, Parkland Classic, Desert Invitational, Magnolia Championship) against seven rivals, with leaderboards, season standings, saved progress and a save code to move a season to another device.
+- **Majors season:** four tournaments drawn from the ten courses against seven rivals, with leaderboards, season standings, saved progress and a save code to move a season to another device.
 - **Challenges:** closest to the pin, longest drive and a putting contest, with a best kept per course.
 - **Records and unlocks:** longest drive, holes in one, best hole and round per course, a daily streak, and outfits, ball tracer colours and a course to unlock. *Copy result* shares a short text.
-- **Easy, Standard and Pro** difficulty (wind, green speed, size of the tap sweet spot).
+- **Easy, Standard and Pro** difficulty (wind, green speed, size of the tap sweet spot). Easy is the default for a new player and has no timing tap; Pro has gusts, fast greens and no aim guide, only club distances and slope arrows.
 
 ### Courses
 | Course | Setting | Wind | Par |
@@ -74,7 +78,7 @@
 | Menu button (two clicks) | Leave the round or challenge |
 | Any tap or key | Skip the hole intro, or open the home screen from the splash |
 
-**On a phone:** drag to aim, pick a club on the buttons, and use the Hold to swing button.
+**On a phone:** drag to aim, pick a club on the buttons, and use the Hold to swing button. Slide your thumb off the button to cancel a swing.
 
 ## Run it from source
 You only need this to work on the code. Install the engine from git, then run:
@@ -92,6 +96,8 @@ npm run build
 - `view.js`, `surface.js`, `skyimage.js`, `skybox.js`: the 3D terrain, painted ground, water and sky. `trees.js`: the code-drawn trees, cacti, rocks and bushes.
 - `flyover.js`, `broadcast.js`: cameras. `golfer.js`: the golfer and clubs.
 - `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
+- `coach.js`: the coach line's comments and tips, pure and derived from the shot result. `swing.js`: the charge bar, the putting bar and slide-off-to-cancel.
+- `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`.
 - `records.js`, `challenges.js`: the profile (bests, streak, unlocks) and the three challenges.
 - `main.js`, `index.html`: input, HUD, minimap, splash and menus. `shareplay.js`: seeds, daily round, share links.
 

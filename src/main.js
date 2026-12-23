@@ -9,6 +9,7 @@ import { fovForAspect } from '@prime-time/engine/camera/lens.js';
 import { esc } from '@prime-time/engine/core/esc.js';
 import { COURSES, courseById, parOf, seededCourse } from './courses.js';
 import * as S from './sim.js';
+import { coachMode, shotComment, preShotTip } from './coach.js';
 import { chargeStep, puttBarCap, puttBarRange, puttPower, slidOff } from './swing.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
@@ -39,7 +40,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
 const SET_KEY = 'golf-settings';
-const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb }; } catch { return d; } })();
+const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false, coach: true }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb, coach: typeof r.coach === 'boolean' ? r.coach : true }; } catch { return d; } })();
 setYards(settings.yards);
 document.body.classList.toggle('cb', settings.cb);
 const needText = (t) => t.replace(/(\d+) m\b/g, (_, n) => dist(+n)); // unlock texts are written in metres
@@ -179,6 +180,7 @@ function loadHole(i, withIntro = true) {
   camPos.set(lx - Math.sin(aim) * 16, h.height(lx, lz) + 9, lz - Math.cos(aim) * 16); camLook.set(h.pin[0], h.height(h.pin[0], h.pin[1]), h.pin[1]);
   tracer.clear();
   intro = withIntro && !settings.reduce ? { t: 0, hole: i } : null; showIntro(h, r);
+  coachShow(null, coachTipNow());
   updateHud();
 }
 
@@ -233,6 +235,19 @@ function toast(text, sub = '', ms = 2200) {
   const el = $('toast'); el.innerHTML = `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`; el.style.opacity = 1;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.opacity = 0; }, ms);
 }
+// the coach line (src/coach.js): a comment after a shot and a tip before one; Easy gets both, Standard the comment, Pro nothing (and Settings can switch it off)
+let coachLines = null;
+const coachOn = () => coachMode(round && round.rules.id, settings.coach);
+const fmtM = (m) => dist(m, m < 10 ? 1 : 0);
+function coachShow(c, tip) {
+  const lines = [];
+  if (c) { lines.push(`<b>${esc(c.text)}</b>`); if (c.sub) lines.push(`<span>${esc(c.sub)}</span>`); }
+  if (tip && coachOn() === 'full') lines.push(`<i>Tip: ${esc(tip.text)}. ${esc(tip.sub)}</i>`);
+  coachLines = coachOn() === 'off' || !lines.length ? null : lines.join('');
+  const el = $('coach'); el.innerHTML = coachLines || ''; coachVis = '';
+}
+const coachTipNow = () => { if (!round || coachOn() !== 'full') return null; const h = S.holeOf(round), b = round.ball; return preShotTip({ surface: b.surface, club, putt: club === 'putter', aim, wind: round.wind, along: S.lieInfo(h, b, aim).along }); };
+let coachVis = '';
 function recompute() {
   if (!round || state !== 'aim') return;
   const t0 = performance.now(), h = S.holeOf(round);
@@ -525,6 +540,7 @@ function renderSettings() {
     <div class="set"><span class="hint">Distances</span>${seg('yards', [[false, 'Metres'], [true, 'Yards']], settings.yards)}</div>
     <div class="set"><span class="hint">Golfer</span>${seg('lefty', [[false, 'Right-handed'], [true, 'Left-handed']], settings.lefty)}</div>
     <div class="set"><span class="hint">Colour-blind palette (blue and orange instead of green and red; the tap bar and power bar also carry marks)</span>${seg('cb', [[false, 'Off'], [true, 'On']], settings.cb)}</div>
+    <div class="set"><span class="hint">Coach line (a short comment after each shot; tips too on Easy; never on Pro)</span>${seg('coach', [[true, 'On'], [false, 'Off']], settings.coach)}</div>
     <div class="set"><span class="hint">Weather</span>${seg('weather', [['auto', 'Auto'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['mist', 'Mist'], ['rain', 'Rain']], settings.weather)}</div>
     <div class="set"><span class="hint">Graphics</span>${seg('quality', [['auto', 'Auto'], ['low', 'Low'], ['standard', 'Standard']], settings.quality)}<span class="hint">${settings.quality === 'auto' ? `Auto picked ${autoTier}` : ''} (a choice applies when the page reloads; now ${liveTier})</span></div>
     <div class="set"><button id="setTut" type="button">Show the tutorial on the next round</button><button id="setReload" type="button">Reload to apply graphics</button></div>`;
@@ -532,7 +548,7 @@ function renderSettings() {
 $('settings').addEventListener('click', (e) => {
   const b = e.target.closest('[data-set]'); if (b) {
     const k = b.dataset.set, v = b.dataset.v; settings[k] = k === 'quality' || k === 'weather' ? v : v === 'true';
-    if (k === 'muted') sound.muted = settings.muted; if (k === 'cb') { document.body.classList.toggle('cb', settings.cb); tapSweet = 0; } if (k === 'yards') { setYards(settings.yards); updateHud(); } if (k === 'reduce') { fx.enabled = !settings.reduce; document.body.classList.toggle('reduce-motion', settings.reduce); }
+    if (k === 'coach') coachShow(null, coachTipNow()); if (k === 'muted') sound.muted = settings.muted; if (k === 'cb') { document.body.classList.toggle('cb', settings.cb); tapSweet = 0; } if (k === 'yards') { setYards(settings.yards); updateHud(); } if (k === 'reduce') { fx.enabled = !settings.reduce; document.body.classList.toggle('reduce-motion', settings.reduce); }
     saveSettings(); renderSettings(); return;
   }
   if (e.target.id === 'setTut') { settings.tut = false; saveSettings(); e.target.textContent = 'Tutorial will show on the next round'; }
@@ -618,7 +634,7 @@ function swingRelease() {
     if (timed && club !== 'putter' && round.rules.id !== 'easy') tap = { t: 0, power }; // putts are not timed, nor is anything on Easy
     else swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
   }
-  charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tipPower = null; updateHud();
+  charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tipPower = null; coachShow(null, null); updateHud();
 }
 /** Back out of a swing before the power is set (Esc, or the thumb slid off the button): nothing is struck. */
 function cancelCharge() { charging = false; charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tap = null; dirty = true; updateHud(); }
@@ -729,8 +745,9 @@ function simStep() {
     else if (b.bounces > wasBounces) sound.thud(Math.min(1, 0.3 + (b.bounces < 2 ? 0.7 : 0.2)));
     if (challenge) { if (ev === 'holed' || ev === 'rest' || ev === 'water' || ev === 'oob' || round.phase === 'holed') attemptDone(ev); return; }
     if (ev === 'holed' || round.phase === 'holed') { sound.cup(); finishHole(); }
-    else if (ev === 'water' || ev === 'oob') { swung = null; sound.splash(); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
-    else if (ev === 'rest') { noteDrive(b); swung = null; go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud(); }
+    else if (ev === 'water' || ev === 'oob') { swung = null; sound.splash(); coachShow(null, null); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
+    else if (ev === 'rest') { noteDrive(b); const sh = swung && swung.shot; swung = null; go('aim'); club = S.recommendClub(round); aim = S.aimToPin(S.holeOf(round), b.x, b.z); tipPower = null; dirty = true; updateHud();
+      if (sh && round.last && coachOn() !== 'off') coachShow(shotComment({ club: sh.club, putt: sh.club === 'putter', from: round.last.from, to: [b.x, b.z], surface: b.surface, pin: hh.pin, aim: sh.aim, wind: round.wind, fmt: fmtM }), coachTipNow()); }
   }
 }
 function finishHole() {
@@ -779,6 +796,7 @@ function showTap() {
   const label = state === 'holed' ? (last ? 'Finish round' : 'Next hole') : state === 'flight' ? 'Ball in flight' : intro ? 'Tap to skip intro' : tap ? 'Tap now!' : charging ? (cancelArmed ? 'Release to cancel' : 'Release to set power') : 'Hold to swing';
   if (swingBtn.textContent !== label) swingBtn.textContent = label;
   swingBtn.classList.toggle('idle', state === 'flight'); swingBtn.classList.toggle('cancel', charging && cancelArmed);
+  const cv = state === 'aim' && !intro && !charging && coachLines ? 'v' : 'h'; if (cv !== coachVis) { coachVis = cv; $('coach').style.visibility = cv === 'v' ? 'visible' : 'hidden'; }
   syncButtons();
 }
 // Club and caddie buttons follow the game: live only while aiming and free to choose; the contests fix the club
@@ -888,5 +906,5 @@ if (linked) {
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
-window.__golf = { hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
+window.__golf = { coachShow, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);

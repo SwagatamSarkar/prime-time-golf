@@ -13,7 +13,7 @@ const SIZES = [
   { name: 'land-844x390', width: 844, height: 390 }, { name: 'land-932x430', width: 932, height: 430 },
   { name: 'land-667x375', width: 667, height: 375 }, { name: 'portrait-390x844', width: 390, height: 844 },
 ].filter((s) => !process.env.ONLY || (process.env.ONLY === 'portrait') === s.name.startsWith('portrait'));
-const PLAY = ['#info', '#wind', '#dist', '#mini', '#clubs', '#bar', '#tapbar', '#quitBtn', '#helpBtn', '#caddieBtn', '#swing'];
+const PLAY = ['#coach', '#info', '#wind', '#dist', '#mini', '#clubs', '#bar', '#tapbar', '#quitBtn', '#helpBtn', '#caddieBtn', '#swing'];
 const SLOW = Number(process.env.SLOW || 8000); // ms a tap may wait; CI's software GL is several times slower, so it sets SLOW=45000
 const problems = [];
 
@@ -100,6 +100,8 @@ async function run(browser, sz) {
   // a putt: put the ball 9 m short of the cup on the green, pick the putter, let the camera settle
   await page.evaluate(() => { const r = window.__golf.round, h = r.course.hole(r.hole); r.ball.x = h.pin[0]; r.ball.z = h.pin[1] - 9; r.ball.surface = 'green'; r.ball.y = h.height(r.ball.x, r.ball.z); r.lie = [r.ball.x, r.ball.z]; });
   await page.locator('#clubs button', { hasText: 'Pt' }).tap({ timeout: SLOW }); await page.waitForTimeout(4500);
+  await page.evaluate(() => window.__golf.coachShow({ text: 'Left it 2.4 m short', sub: 'A touch firmer next time' }, { text: 'Crosswind from the left', sub: 'Aim a little left of the pin' }));
+  await page.waitForTimeout(600); await shot('play-coach'); await overlaps('coach (putt)'); await ballClear('putt with the coach line', true);
   await shot('play-putt'); await overlaps('putt'); await ballClear('putt', true);
   // a swing by touch: hold the swing button, release, then the timed tap
   const sw = await page.locator('#swing').boundingBox();
