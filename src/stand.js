@@ -80,6 +80,14 @@ function standGeometry(accent) {
   const g = mergeGeometries(parts, false); g.computeVertexNormals(); return g;
 }
 
+/** How a fan moves `t` seconds after the ball drops: { lift: metres off the ground (hops), stretch: extra height factor (standing, arms up) }. Pure.
+ *  Up in a quarter of a second, a full cheer to 2.5 s, easing out by 4.5 s, then still. `power` 1 is a clap, 1.5 a roar; `phase` (0..1) keeps the fans out of step. */
+export function cheerPose(t, power = 1, phase = 0) {
+  if (!(t > 0) || t >= 4.5) return { lift: 0, stretch: 0 };
+  const env = t < 0.25 ? t / 0.25 : t < 2.5 ? 1 : 1 - (t - 2.5) / 2;
+  return { lift: 0.16 * power * env * Math.abs(Math.sin(t * 7 + phase * 6.283)), stretch: 0.22 * power * env };
+}
+
 /** The whole group, or null if there is nowhere flat to put a stand (the gallery is still built then). */
 export function buildStand(hole) {
   const group = new THREE.Group(), site = standSite(hole), seed = Math.round(hole.pin[0] * 7 + hole.pin[1] * 13);
@@ -100,13 +108,27 @@ export function buildStand(hole) {
   const body = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.26, 0.3, 1, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), fans.length);
   const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 7, 5), new THREE.MeshLambertMaterial({ color: 0xffffff }), fans.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  fans.forEach((f, i) => {
-    const h = f.seated ? 0.62 : 1.05, tall = 0.88 + 0.2 * hash(seed, i + 400);
+  const place = (f, i, lift = 0, stretch = 0) => {
+    const h = f.seated ? 0.62 : 1.05, tall = (0.88 + 0.2 * hash(seed, i + 400)) * (1 + stretch * (f.seated ? 1.6 : 1));
     e.set(0, f.yaw, 0); q.setFromEuler(e);
-    m.compose(new THREE.Vector3(f.x, f.y + h * tall / 2 * (f.seated ? 1 : 1), f.z), q, new THREE.Vector3(1, h * tall, 1)); body.setMatrixAt(i, m); body.setColorAt(i, tone(CLOTHES, i, seed + 1));
-    m.compose(new THREE.Vector3(f.x, f.y + h * tall + 0.17, f.z), q, new THREE.Vector3(1, 1, 1)); head.setMatrixAt(i, m); head.setColorAt(i, tone(SKIN, i, seed + 2));
-  });
+    m.compose(new THREE.Vector3(f.x, f.y + lift + h * tall / 2, f.z), q, new THREE.Vector3(1, h * tall, 1)); body.setMatrixAt(i, m);
+    m.compose(new THREE.Vector3(f.x, f.y + lift + h * tall + 0.17, f.z), q, new THREE.Vector3(1, 1, 1)); head.setMatrixAt(i, m);
+  };
+  fans.forEach((f, i) => { place(f, i); body.setColorAt(i, tone(CLOTHES, i, seed + 1)); head.setColorAt(i, tone(SKIN, i, seed + 2)); });
   body.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true; body.instanceColor.needsUpdate = head.instanceColor.needsUpdate = true;
+  // the crowd reacts when the ball drops: cheer(nowMs, power) starts it, update(nowMs) is called every frame and does nothing once it is over
+  let cheerAt = -1, power = 1, moving = false;
+  group.userData.crowd = {
+    cheer(now, p = 1) { cheerAt = now; power = p; moving = true; },
+    stop() { if (moving) { fans.forEach((f, i) => place(f, i)); body.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true; } moving = false; cheerAt = -1; },
+    update(now) {
+      if (!moving) return;
+      const t = (now - cheerAt) / 1000;
+      if (t >= 4.5) { this.stop(); return; }
+      fans.forEach((f, i) => { const c = cheerPose(t, power, hash(seed, i + 900)); place(f, i, c.lift, c.stretch); });
+      body.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true;
+    },
+  };
   body.castShadow = true; group.add(body, head);
   return group;
 }
