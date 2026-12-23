@@ -8,8 +8,8 @@
 
 | | |
 | --- | --- |
-| ![Home screen](docs/screenshots/menu.jpg) | ![Aiming a drive on Meridian Links](docs/screenshots/aim.jpg) |
-| Home screen, over a flight above Kingsbridge Old Town: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
+| ![Home screen](docs/screenshots/menu.jpg) | ![Aiming a drive on Palm Cove](docs/screenshots/aim.jpg) |
+| Home screen, over a flight above Palm Cove: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
 
 ## Highlights
 
