@@ -4,12 +4,12 @@
 
 **Golf in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): ten courses, wind, water and hills, a caddie, and a Majors season against computer rivals. Nothing to install, no account, nothing sent anywhere.
 
-![Splash: the title builds over a flight above Palm Cove](docs/screenshots/splash.jpg)
+![Splash: the title builds over a flight above Liberty Heights' skyline](docs/screenshots/splash.jpg)
 
 | | |
 | --- | --- |
-| ![Home screen](docs/screenshots/menu.jpg) | ![Aiming a drive on Palm Cove](docs/screenshots/aim.jpg) |
-| Home screen, over a flight above Palm Cove: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
+| ![Home screen](docs/screenshots/menu.jpg) | ![Aiming a drive on Alpine Meadows](docs/screenshots/aim.jpg) |
+| Home screen, over a flight above Kingsbridge Old Town: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
 
 ## Highlights
 

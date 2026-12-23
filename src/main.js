@@ -582,7 +582,7 @@ function renderMenu() {
 
 // ------------------------------------------------------------ menu splash: a flight over the chosen course
 let preview = null; // { course id, hole, t }
-let showcase = 'cove'; // the splash and the home screen both fly over Palm Cove, the brightest, bluest clear day (also the README shots); setup and challenges follow the chosen course
+let showcase = 'metro'; // the splash flies over Liberty Heights (a US skyline) and the home screen over Kingsbridge Old Town (Europe), as do the README shots; setup and challenges follow the chosen course
 const FLY_S = 26;   // seconds per hole
 const pvPos = new THREE.Vector3(), pvLook = new THREE.Vector3(), tmpA = new THREE.Vector3();
 function showPreview() {
@@ -704,7 +704,7 @@ canvas.addEventListener('pointerdown', (e) => { if (paused || skipIntro()) retur
 addEventListener('pointermove', (e) => { if (drag && state === 'aim' && !committed()) { aim = drag.aim + (e.clientX - drag.x) * 0.004; dirty = true; } });
 addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('wheel', (e) => { if (state === 'aim') clubStep(e.deltaY > 0 ? -1 : 1); }, { passive: true });
-const setScreen = (n) => { $('menu').dataset.screen = n; showcase = n === 'setup' || n === 'challenges' ? null : 'cove'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
+const setScreen = (n) => { $('menu').dataset.screen = n; showcase = n === 'setup' || n === 'challenges' ? null : 'oldtown'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
 $('play').onclick = () => setScreen('setup');
 $('start').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
 $('setupBack').onclick = () => setScreen('home');
@@ -896,7 +896,7 @@ function render(now) {
 document.body.classList.add('inmenu');
 const linked = roundFromLink(location.hash);
 const note = $('menuNote'); note.textContent = recordsLine();
-renderMenu(); applyTheme(COURSES[0].theme);
+renderMenu(); if (!holeView) applyTheme(COURSES[0].theme); // not after the menu's flight has built its own course: that put the first course's sky and backdrop behind another course's hole
 // Splash: the title builds over the course flyover; the menu opens on a tap or key once the bar is full.
 {
   const sp = $('splash'), t = $('spTitle'); $('menu').style.display = 'none'; sp.style.display = 'flex';
