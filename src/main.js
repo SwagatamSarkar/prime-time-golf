@@ -839,7 +839,9 @@ function render(now) {
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
       // R2: with the putter the camera drops behind the ball (a low, close view along the line, as on a broadcast putt) and looks at the cup, not 30 m down the aim
       const putting = club === 'putter', pd = putting ? Math.min(40, S.distToPin(round)) : 0, back = putting ? Math.max(5, Math.min(9, 4 + 0.35 * pd)) : 15, up = putting ? back * 0.34 : 7, ahead = putting ? Math.max(4, Math.min(pd + 1, 16)) : 30;
-      const wx = b.x - dx * back, wz = b.z - dz * back;
+      // a long putt: slide the camera a little to the side (growing from 3 m to 9 m, up to 1.4 m) so the golfer, who stands at the ball, does not hide the cup
+      const nudge = putting ? 1.4 * Math.max(0, Math.min(1, (pd - 3) / 6)) : 0;
+      const wx = b.x - dx * back + dz * nudge, wz = b.z - dz * back - dx * nudge;
       const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + up, wz), look = new THREE.Vector3(b.x + dx * ahead, gy(b.x + dx * ahead, b.z + dz * ahead), b.z + dz * ahead);
       camPos.lerp(want, damp(0.08, dt)); camLook.lerp(look, damp(0.08, dt));
     } else if (state === 'flight' && swung && swung.t < 0.9) {

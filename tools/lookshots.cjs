@@ -6,7 +6,7 @@
 // Usage: OUT=dir node tools/lookshots.cjs   (env PORT, PLAYWRIGHT, COURSES=links,cove, WEATHER=clear,rain, TIME=midday|morning|evening, DESK=1, QS="&post=0", HOLE not used: hole 1)
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
 const path = require('path'), fs = require('fs');
-const OUT = process.env.OUT || '.', DESK = !!process.env.DESK, PORT = process.env.PORT || 5199;
+const OUT = process.env.OUT || path.join(__dirname, '..', 'test-output'), DESK = !!process.env.DESK, PORT = process.env.PORT || 5199;
 const WEATHERS = (process.env.WEATHER || 'clear').split(','), TIME = process.env.TIME || 'midday';
 const W = DESK ? 1280 : 844, H = DESK ? 720 : 390;
 
