@@ -179,7 +179,7 @@ export function buildHole(hole, { step = 1.5 } = {}) {
   const flagGeo = flagGeometry();
   const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xe8453c, side: THREE.DoubleSide })); flag.castShadow = true;
   pin.add(pole, flag); group.add(pin);
-  for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.18, z); group.add(mk); }
+  for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.1, z); group.add(mk); }
   // the land beyond the painted ground, in the theme's outer colour, so the course does not end in fog at its edge
   { const b = hole.bounds; let lo = Infinity; for (let i = 0; i <= 12; i++) for (const [x, z] of [[b.minX + ((b.maxX - b.minX) * i) / 12, b.minZ], [b.minX + ((b.maxX - b.minX) * i) / 12, b.maxZ], [b.minX, b.minZ + ((b.maxZ - b.minZ) * i) / 12], [b.maxX, b.minZ + ((b.maxZ - b.minZ) * i) / 12]]) lo = Math.min(lo, hole.height(x, z));
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: hex(hole.theme.palette.outer) }));

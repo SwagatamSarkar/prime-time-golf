@@ -813,8 +813,10 @@ function render(now) {
     if (aiming) {
       if (dirty && (!charging || now - lastRecompute > 66)) recompute(); // while the bar moves, re-predict about 15 times a second, not every step
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
-      const wx = b.x - dx * 15, wz = b.z - dz * 15;
-      const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + 7, wz), look = new THREE.Vector3(b.x + dx * 30, gy(b.x + dx * 30, b.z + dz * 30), b.z + dz * 30);
+      // R2: with the putter the camera drops behind the ball (a low, close view along the line, as on a broadcast putt) and looks at the cup, not 30 m down the aim
+      const putting = club === 'putter', pd = putting ? Math.min(40, S.distToPin(round)) : 0, back = putting ? Math.max(5, Math.min(9, 4 + 0.35 * pd)) : 15, up = putting ? back * 0.34 : 7, ahead = putting ? Math.max(4, Math.min(pd + 1, 16)) : 30;
+      const wx = b.x - dx * back, wz = b.z - dz * back;
+      const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + up, wz), look = new THREE.Vector3(b.x + dx * ahead, gy(b.x + dx * ahead, b.z + dz * ahead), b.z + dz * ahead);
       camPos.lerp(want, damp(0.08, dt)); camLook.lerp(look, damp(0.08, dt));
     } else if (state === 'flight' && swung && swung.t < 0.9) {
       // hold the camera through the follow-through, watching the ball leave
