@@ -1,5 +1,4 @@
-// Makes the README screenshots and the link-preview banner from the running game: the splash (Palm Cove), the home screen (Kingsbridge Old
-// Town) and an aim shot (Meridian Links) into docs/screenshots/, and a 1280x640 banner into docs/banner.jpg (and public/og.jpg with OG=1).
+// Makes the README screenshots and the link-preview banner from the running game: the splash (Palm Cove), the home screen (Palm Cove) and an aim shot (Palm Cove) into docs/screenshots/, and a 1280x640 banner into docs/banner.jpg (and public/og.jpg with OG=1).
 // Needs the dev server or `npm run build && npx vite preview --port 5199`, and Playwright (set PLAYWRIGHT to its folder; default: the cricket
 // repo's copy, read-only). Software GL is slow, so the waits are long. Usage: node tools/shots.cjs   (env PORT, PLAYWRIGHT, OG=1, DIR=output dir)
 const { chromium } = require(process.env.PLAYWRIGHT || '/Users/swagatamsarkar/Games/Cricket/prime-time-cricket/node_modules/playwright');
@@ -25,7 +24,7 @@ const jpg = (file) => ({ path: file, type: 'jpeg', quality: 86 });
   await page.keyboard.press('Space'); await page.waitForTimeout(6000);
   await page.screenshot(jpg(path.join(DIR, 'menu.jpg'))); console.log('menu.jpg');
   // a round: New round, Tee off, wait out the hole flyover
-  await page.locator('#play').click(); await page.waitForTimeout(1000); await page.locator('#start').click();
+  await page.locator('#play').click(); await page.waitForTimeout(1000); await page.locator('#courses [data-course="cove"]').click(); await page.locator('#start').click(); // Palm Cove: the brightest, bluest clear day
   await page.waitForFunction(() => window.__golf.state === 'aim', null, { timeout: 120000 }); await page.keyboard.press('Space'); await page.waitForTimeout(5000); // Space skips the hole intro
   await page.screenshot(jpg(path.join(DIR, 'aim.jpg'))); console.log('aim.jpg');
   await page.close();
