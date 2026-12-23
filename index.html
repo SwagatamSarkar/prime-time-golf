@@ -15,6 +15,7 @@
     #info .hn{background:#f6d84e;color:#3a2c00;font-size:26px;font-weight:800;min-width:44px;align-items:center}
     #info .ht b{font-size:17px;display:block;line-height:1.15}
     #info .ht small{opacity:.8;font-size:12px}
+    #info .ht small i.df{font-style:normal} /* an <i>, not a <span>: '#info .bug span' would give a span flex and padding */
     #info .st{border-left:1px solid #fff2;align-items:center;min-width:58px;font-size:20px;font-weight:700}
     #info .st i{font-style:normal;font-size:9px;letter-spacing:1px;opacity:.7;font-weight:600}
     #intro{position:fixed;left:0;right:0;bottom:22%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;text-shadow:0 2px 12px #000c}
@@ -142,7 +143,7 @@
       button.course small:last-child{display:none}
       #mini{width:110px;height:130px}
       #dist{max-width:calc(100vw - 150px)}
-      #info .ht small .cn{display:none} /* portrait: keep par and the hole's length, drop the course name */
+      #info .ht small .cn,#info .ht small .df{display:none} /* portrait: keep par and the hole's length, drop the course name and the difficulty (Easy is now the default and its label made the panel run into the wind) */
       #info .st{min-width:46px;font-size:17px}
       #intro b{font-size:32px}
       #bar{bottom:150px}
@@ -207,7 +208,7 @@
       <div class="tag">Ten courses. Wind, water and hills. One more hole.</div>
       <div class="row modes"><button id="play" type="button" class="mode primary">New round<small>Pick a course, six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button><button id="majors" type="button" class="mode">Majors season<small>Four tournaments vs rivals</small></button><button id="challengesBtn" type="button" class="mode">Challenges<small>Pin, drive, putting</small></button></div>
       <div class="row opts"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button><button id="profileBtn" type="button">Records and unlocks</button><button id="settingsBtn" type="button">Settings</button></div>
-      <details class="how"><summary>How to play</summary><div class="hint">Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, V switches the camera, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off above). Putts are not timed. C asks the caddie. The white line is your predicted shot.</div></details>
+      <details class="how"><summary>How to play</summary><div class="hint">Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, V switches the camera, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off above). Putts are not timed, nor is anything on Easy. C asks the caddie. The white line is your predicted shot.</div></details>
       <div class="hint" id="menuNote"></div>
     </div>
     <div class="scr scr-challenges">

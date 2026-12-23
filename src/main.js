@@ -9,7 +9,7 @@ import { fovForAspect } from '@prime-time/engine/camera/lens.js';
 import { esc } from '@prime-time/engine/core/esc.js';
 import { COURSES, courseById, parOf, seededCourse } from './courses.js';
 import * as S from './sim.js';
-import { chargeStep, puttBarCap, puttPower, slidOff } from './swing.js';
+import { chargeStep, puttBarCap, puttBarRange, puttPower, slidOff } from './swing.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
 import { buildHole, buildBallRig, buildSky, setPathLine, paintHole, buildTracer, buildFxView, buildRain, buildSunGlow } from './view.js';
@@ -200,7 +200,7 @@ function updateHud() {
   if (!round) return;
   const h = S.holeOf(round), t = S.totals(round), b = round.ball;
   const strokes = S.strokesOn(round) + (state === 'aim' ? 1 : 0);
-  setHtml('info', `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small><span class="cn">${esc(course.name)} · </span>Par ${h.par} · ${dist(h.length)}${round.diff !== 'standard' ? ' · ' + round.rules.label : ''}</small></span><span class="st"><i>${challenge ? 'ATTEMPT' : 'STROKE'}</i>${challenge ? `${challenge.k + 1}/${challenge.plan.length}` : strokes}</span><span class="st"><i>${challenge ? 'SCORE' : 'ROUND'}</i>${challenge ? (challenge.scores.length ? C.format(challenge.id, C.total(challenge.id, challenge.scores)) : '–') : t.played ? S.toParText(t.toPar) : '–'}</span></div>`);
+  setHtml('info', `<div class="bug"><span class="hn">${round.hole + 1}</span><span class="ht"><b>${esc(h.name)}</b><small><span class="cn">${esc(course.name)} · </span>Par ${h.par} · ${dist(h.length)}${round.diff !== 'standard' ? `<i class="df"> · ${round.rules.label}</i>` : ''}</small></span><span class="st"><i>${challenge ? 'ATTEMPT' : 'STROKE'}</i>${challenge ? `${challenge.k + 1}/${challenge.plan.length}` : strokes}</span><span class="st"><i>${challenge ? 'SCORE' : 'ROUND'}</i>${challenge ? (challenge.scores.length ? C.format(challenge.id, C.total(challenge.id, challenge.scores)) : '–') : t.played ? S.toParText(t.toPar) : '–'}</span></div>`);
   const w = round.wind, sp = Math.hypot(w.x, w.z), arrow = Math.atan2(w.x, w.z) - aim;
   setHtml('wind', `Wind<br><span id="windArrow" style="transform:rotate(${arrow}rad)">↑</span><br>${speed(sp)}${round.rules.gust ? '<br>gusts' : ''}`);
   const clubsNew = setHtml('clubs', S.CLUBS.map((c) => `<button type="button" data-club="${c.id}" title="${c.label}" class="${c.id === club ? 'on' : ''}"><span class="full">${c.label}</span><span class="short">${c.short}</span></button>`).join(''));
@@ -231,7 +231,7 @@ function toast(text, sub = '', ms = 2200) {
 function recompute() {
   if (!round || state !== 'aim') return;
   const t0 = performance.now(), h = S.holeOf(round);
-  puttCap = club === 'putter' ? puttBarCap(S.distToPin(round), round.rules) : 1;
+  puttCap = club === 'putter' ? (guideFull() ? puttBarCap : puttBarRange)(S.distToPin(round), round.rules) : 1; // Pro: three fixed bar lengths
   if (guideFull()) {
     // before the player touches anything the line shows the caddie's power if it was asked, else a plain default
     const bar = charge > 0 ? charge : tipPower !== null ? barOf(tipPower) : 0.7, p = club === 'putter' ? puttPower(bar, puttCap) : Math.max(0.05, bar);
@@ -274,7 +274,7 @@ function showCard() {
 }
 // ------------------------------------------------------------ difficulty and the Majors season
 const DIFF_KEY = 'golf-diff', SEASON_KEY = 'golf-season-v1';
-let menuDiff = (() => { try { const d = localStorage.getItem(DIFF_KEY); return S.DIFFS[d] ? d : 'standard'; } catch { return 'standard'; } })();
+let menuDiff = (() => { try { const d = localStorage.getItem(DIFF_KEY); return S.DIFFS[d] ? d : 'easy'; } catch { return 'easy'; } })(); // Easy for a new player; a saved choice is kept
 function renderDiffs() { $('diffs').innerHTML = Object.values(S.DIFFS).map((d) => `<button type="button" data-diff="${d.id}" class="${d.id === menuDiff ? 'on' : ''}" title="${d.id === 'easy' ? 'Gentler wind, a wider sweet spot' : d.id === 'pro' ? 'Gusting wind, faster greens, a narrow sweet spot' : 'The original game'}">${d.label}</button>`).join(''); }
 $('diffs').addEventListener('click', (e) => { const b = e.target.closest('[data-diff]'); if (!b) return; menuDiff = b.dataset.diff; try { localStorage.setItem(DIFF_KEY, menuDiff); } catch { /* storage may be off */ } renderDiffs(); });
 const slim = (s) => ({ v: s.v, seed: s.seed, diff: s.diff, results: s.results.map((r) => ({ strokes: r.strokes })) });
@@ -487,7 +487,7 @@ function openHelp() {
   if (paused || state === 'menu' || state === 'card') return;
   paused = true; $('help').style.display = 'flex';
   $('help').innerHTML = `<h1>Help</h1><table>${KEYS.map(([k, t]) => `<tr><td>${esc(k)}</td><td>${esc(t)}</td></tr>`).join('')}</table>
-    <div class="hint">Timed tap: after the power is set a marker sweeps the bar. Tap as it crosses the zone between the two white marks (the green or blue middle) for a straight shot; early hooks, late slices. Putts are not timed. On a phone: drag to aim, tap a club, use the swing button.</div>
+    <div class="hint">Timed tap: after the power is set a marker sweeps the bar. Tap as it crosses the zone between the two white marks (the green or blue middle) for a straight shot; early hooks, late slices. Putts are not timed, and neither is anything on Easy. On a phone: drag to aim, tap a club, use the swing button.</div>
     <div class="row"><button id="hResume" type="button" class="mode primary">Resume</button><button id="hTut" type="button">Show the tutorial</button><button id="hBug" type="button">Copy bug report</button></div><div class="hint" id="hNote"></div>`;
   $('hResume').onclick = closeHelp; $('hTut').onclick = () => { closeHelp(); openTutorial(); };
   $('hBug').onclick = async () => { const t = await buildReport(); try { await navigator.clipboard.writeText(t); $('hNote').textContent = 'Copied. Paste it into a message and say what went wrong. Nothing is sent by the game.'; } catch { $('hNote').textContent = t.slice(0, 1500); } };
@@ -496,10 +496,10 @@ function closeHelp() { $('help').style.display = 'none'; paused = false; last = 
 $('helpBtn').addEventListener('click', openHelp);
 const TUT = [
   ['Aim', 'Drag across the screen, or use ← →, to point the shot. The white line is where the shot will go (Pro shows club distances instead).'],
-  ['Pick a club', 'Tap a club below, or use ↑ ↓. The gold mark on the power bar is what the caddie suggests (press C).'],
+  ['Pick a club', 'Tap a club below, or use ↑ ↓. The caddie (press C) picks the club and, on Easy and Standard, marks the aim and the power in gold; on Pro it names the club only.'],
   ['Set the power', 'Hold the swing button (or Space) to charge the bar, then let go. The bar runs back down after 100%, so let go in time. Slide your thumb off the button to cancel. On the green the bar is scaled to the putt.'],
-  ['Time the tap', 'A marker sweeps across a bar. Tap again as it crosses the zone between the two white marks (the green or blue middle) for a straight shot. Early hooks, late slices.'],
-  ['On the green', 'Choose the putter. Putts are not timed; the arrows point downhill, and a longer arrow means a steeper slope. Watch for the break.'],
+  ['Time the tap', 'A marker sweeps across a bar. Tap again as it crosses the zone between the two white marks (the green or blue middle) for a straight shot. Early hooks, late slices. (On Easy there is no tap: the shot is struck as soon as you release.)'],
+  ['On the green', 'Choose the putter. Putts are not timed; the arrows point downhill, and a longer arrow means a steeper slope. Watch for the break. On Pro the putting bar has three fixed lengths (short, medium, long), so judge the distance yourself.'],
 ];
 let tutStep = 0;
 function openTutorial() {
@@ -610,7 +610,7 @@ function swingRelease() {
   if (!charging) return; charging = false;
   const power = powerOf(charge);
   if (state === 'aim') {
-    if (timed && club !== 'putter') tap = { t: 0, power }; // putts are not timed
+    if (timed && club !== 'putter' && round.rules.id !== 'easy') tap = { t: 0, power }; // putts are not timed, nor is anything on Easy
     else swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
   }
   charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tipPower = null; updateHud();
@@ -629,6 +629,10 @@ const clubStep = (d) => { if (committed() || onlyClub()) return; const i = S.CLU
 function askCaddie() {
   if (state !== 'aim' || !round || committed()) return;
   const c = S.caddie(round); if (!c) return;
+  if (!guideFull()) { // Pro: the club only, no aim and no power mark
+    club = c.club; tipPower = null; dirty = true;
+    toast(`Caddie: ${S.CLUBS.find((x) => x.id === c.club).label}`, 'Club only: aim and power are yours', 2200); updateHud(); return;
+  }
   club = c.club; aim = c.aim; tipPower = c.power; dirty = true;
   toast(`Caddie: ${S.CLUBS.find((x) => x.id === c.club).label}`, `Aim marked, power about ${Math.round(c.power * 100)}% (the gold mark on the bar)`, 2200);
   updateHud();
@@ -667,7 +671,7 @@ $('clubs').addEventListener('click', (e) => { const c = e.target.closest('[data-
 const camBtn = $('camBtn'), showCam = () => { camBtn.textContent = `Camera: ${camMode}`; camBtn.classList.toggle('on', camMode === 'broadcast'); };
 const setCam = (m) => { camMode = m; try { localStorage.setItem(CAM_KEY, m); } catch { /* storage may be off */ } showCam(); };
 camBtn.addEventListener('click', () => setCam(camMode === 'broadcast' ? 'classic' : 'broadcast')); showCam();
-const timedBtn = $('timedBtn'), showTimed = () => { timedBtn.textContent = `Timed tap: ${timed ? 'on' : 'off'}`; timedBtn.classList.toggle('on', timed); };
+const timedBtn = $('timedBtn'), showTimed = () => { timedBtn.textContent = `Timed tap: ${timed ? 'on' : 'off'} (not on Easy)`; timedBtn.classList.toggle('on', timed); };
 timedBtn.addEventListener('click', () => { setTimed(!timed); showTimed(); }); showTimed();
 $('courses').addEventListener('click', (e) => { const c = e.target.closest('[data-course]'); if (c && !c.disabled) { menuCourse = c.dataset.course; renderMenu(); $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; } });
 let drag = null;

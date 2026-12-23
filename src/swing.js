@@ -39,5 +39,13 @@ export function puttBarCap(distance, rules = null) {
   cap = Math.round(cap * 1000) / 1000; capCache.set(key, cap); return cap;
 }
 
+// Pro: the bar does not follow the putt, it has one of three fixed lengths, so the bar no longer gives the distance away.
+export const PUTT_RANGES = [3, 10]; // short putts up to 3 m, medium up to 10 m, long beyond
+/** The Pro putting bar's reach (0.12 to 1): the same for every putt in a band. Each band's bar is the scaled bar for the band's far end, so its longest putt sits at two thirds of the bar. */
+export function puttBarRange(distance, rules = null) {
+  for (const top of PUTT_RANGES) if (distance <= top) return puttBarCap(top, rules);
+  return 1;
+}
+
 /** Is a pointer at (x, y) far enough off the swing button's box `r` ({left, right, top, bottom}) to count as sliding off to cancel? `slack` is in px. */
 export const slidOff = (x, y, r, slack = 36) => x < r.left - slack || x > r.right + slack || y < r.top - slack || y > r.bottom + slack;
