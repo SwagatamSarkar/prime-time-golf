@@ -6,6 +6,7 @@ import { forkRng } from '@prime-time/engine/core/rng.js';
 import { TREE_KINDS } from './themes.js';
 import { blocksView } from './sightline.js';
 import { treeParts } from './trees.js';
+import { buildStand } from './stand.js';
 import { addDetail } from './surface.js';
 import { arrows } from './slopegrid.js';
 import { flagGeometry, waveFlag } from './life.js';
@@ -167,7 +168,8 @@ function buildTrees(hole) {
 }
 
 /** A hole as a group: ground, water, cup and pin, tee markers, trees. dispose() frees it. */
-export function buildHole(hole, { step = 1.5 } = {}) {
+export function buildHole(hole, opts = {}) {
+  const { step = 1.5 } = opts;
   const group = new THREE.Group(), canvas = paintHole(hole);
   group.add(buildGround(hole, canvas, step));
   hole.shapes.water.forEach((_, i) => group.add(waterMesh(hole, i, hex(hole.theme.palette.water))));
@@ -185,6 +187,7 @@ export function buildHole(hole, { step = 1.5 } = {}) {
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: hex(hole.theme.palette.outer) }));
     apron.position.set((b.minX + b.maxX) / 2, lo - 0.3, (b.minZ + b.maxZ) / 2); apron.receiveShadow = true; group.add(apron); group.userData.baseY = lo - 0.3; }
   const trees = buildTrees(hole); group.add(trees);
+  if (opts.last) { const st = buildStand(hole); if (st) { group.add(st); group.userData.stand = st; } } // R2: a grandstand and a gallery at the last green
   const slope = buildSlopeGrid(hole); group.add(slope);
   return {
     group, flag, canvas, slope, clearView: trees.userData.clearView, baseY: group.userData.baseY ?? 0,

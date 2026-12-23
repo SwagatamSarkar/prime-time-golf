@@ -173,7 +173,7 @@ function loadHole(i, withIntro = true) {
   if (holeView) { scene.remove(holeView.group); holeView.dispose(); }
   const h = course.hole(i), r = round;
   applyTheme(course.theme, params.has('time') ? daylight({ morning: 0, midday: 4, evening: 8 }[params.get('time')] ?? 4, 9) : daylight(i, course.holes.length)); // ?time= previews the light
-  holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5 }); scene.add(holeView.group); bdY = holeView.baseY - 2;
+  holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5, last: i === course.holes.length - 1 }); scene.add(holeView.group); bdY = holeView.baseY - 2;
   swung = null; spot = null; fx.clear(); holedAt = -1; ballHide = 0;
   const lx = r.lie[0], lz = r.lie[1];
   aim = S.aimToPin(h, lx, lz); club = S.recommendClub(r); charge = 0; charging = false; tip = null; dirty = true;
@@ -906,5 +906,5 @@ if (linked) {
   note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
-window.__golf = { coachShow, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
+window.__golf = { coachShow, loadHole, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);

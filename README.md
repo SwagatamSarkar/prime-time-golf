@@ -55,6 +55,7 @@
 - **Weather:** clear, overcast, mist and rain (Settings, or `?weather=rain`), with rain streaks and sound. It changes how the course looks, not how the ball flies.
 - **Landing effects:** sand and grass kicked up, a water splash, and a sparkle, a sinking ball and a shaking flag in the cup.
 - **Backdrops:** real-looking mountain ranges, hills, mesas, a volcano and dunes built from the shared engine's terrain shapes (scaled up and hazed for distance), plus headlands and a lighthouse, a barn, a clubhouse, glass city skylines and an old town with spires and a castle, drawn in code behind each course. Each course has its own horizon colour, so mist and rain keep the course's hue.
+- **A grandstand and a gallery** at the last green: a roofed, stepped stand full of spectators behind the pin and small crowds on the rough around the green.
 - **Trees:** pines of drooping tiers, lumpy oaks and maples (gold on the autumn course), palms with arching fronds, saguaros, rocks and bushes, all drawn in code, each tree tinted a little differently.
 - **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report* (`node tools/replay.mjs report.txt` replays a pasted report through the sim and checks the card), a five-card first-run tutorial, and Settings for sound, reduced motion, weather, graphics, distances (metres or yards), a left-handed golfer and a colour-blind palette (the timing bar and power bar also carry marks, so they do not rely on colour).
 
@@ -96,7 +97,7 @@ npm run build
 - `view.js`, `surface.js`, `skyimage.js`, `skybox.js`: the 3D terrain, painted ground, water and sky. `trees.js`: the code-drawn trees, cacti, rocks and bushes.
 - `flyover.js`, `broadcast.js`: cameras. `golfer.js`: the golfer and clubs.
 - `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
-- `coach.js`: the coach line's comments and tips, pure and derived from the shot result. `swing.js`: the charge bar, the putting bar and slide-off-to-cancel.
+- `stand.js`: the last green's grandstand and gallery. `coach.js`: the coach line's comments and tips, pure and derived from the shot result. `swing.js`: the charge bar, the putting bar and slide-off-to-cancel.
 - `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`.
 - `records.js`, `challenges.js`: the profile (bests, streak, unlocks) and the three challenges.
 - `main.js`, `index.html`: input, HUD, minimap, splash and menus. `shareplay.js`: seeds, daily round, share links.
