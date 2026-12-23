@@ -50,7 +50,8 @@
 - **A living sky:** clouds drift, the flag ripples harder in a stronger wind, and now and then a flock of birds or a far-off plane with a contrail crosses the sky (not in rain or with reduced motion).
 - **Weather:** clear, overcast, mist and rain (Settings, or `?weather=rain`), with rain streaks and sound. It changes how the course looks, not how the ball flies.
 - **Landing effects:** sand and grass kicked up, a water splash, and a sparkle, a sinking ball and a shaking flag in the cup.
-- **Backdrops:** mountains, headlands and a lighthouse, a volcano and islands, a barn, mesas and a clubhouse, drawn in code behind each course.
+- **Backdrops:** real-looking mountain ranges, hills, mesas, a volcano and dunes built from the shared engine's terrain shapes (scaled up and hazed for distance), plus headlands and a lighthouse, a barn, a clubhouse, glass city skylines and an old town with spires and a castle, drawn in code behind each course. Each course has its own horizon colour, so mist and rain keep the course's hue.
+- **Trees:** pines of drooping tiers, lumpy oaks and maples (gold on the autumn course), palms with arching fronds, saguaros, rocks and bushes, all drawn in code, each tree tinted a little differently.
 - **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report* (`node tools/replay.mjs report.txt` replays a pasted report through the sim and checks the card), a five-card first-run tutorial, and Settings for sound, reduced motion, weather, graphics, distances (metres or yards), a left-handed golfer and a colour-blind palette (the timing bar and power bar also carry marks, so they do not rely on colour).
 
 ### Made from code
@@ -88,7 +89,7 @@ npm run build
 - `geom.js`: paths, ribbons, blobs, polygons. `terrain.js`: the height function.
 - `design.js`, `themes.js`, `courses.js`: a short hole spec becomes shapes, a surface grid, trees and a validator. To add a hole, add a spec.
 - `sim.js`: pure, tested physics and rules (flight, wind and gusts, slope rolling, trees, scoring, the caddie). `season.js`: the Majors season.
-- `view.js`, `surface.js`, `skyimage.js`, `skybox.js`: the 3D terrain, painted ground, trees, water and sky.
+- `view.js`, `surface.js`, `skyimage.js`, `skybox.js`: the 3D terrain, painted ground, water and sky. `trees.js`: the code-drawn trees, cacti, rocks and bushes.
 - `flyover.js`, `broadcast.js`: cameras. `golfer.js`: the golfer and clubs.
 - `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
 - `records.js`, `challenges.js`: the profile (bests, streak, unlocks) and the three challenges.

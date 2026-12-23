@@ -1,6 +1,6 @@
-# Handoff: Prime Time Golf, for R1 then R2 (fresh context)
+# Handoff: Prime Time Golf, for the rest of R2 (fresh context)
 
-Last updated Dec 22, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
+Last updated Dec 23, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
 
 ## What Sego decided
 - **Order:** Step 7 (done, merged), then **R1 (make it a game)**, then **R2 (one visual pass)**, then the v0.21.0 docs bump and tag, then freeze (bug fixes only) until tennis is upgraded. Gamepad is dropped; LPGA (women's game), shot shape and spin, weather that changes play are backlog.
@@ -14,7 +14,12 @@ Last updated Dec 22, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART
 - Not yet run: `tools/shots.cjs` (README screenshots and `public/og.jpg`; do it after R2 so it shows the final look; the `og.jpg` row in `ASSET_MANIFEST.md` is marked "added in").
 - `docs/Lessons learnt (golf).md` is uncommitted work from this session if it is not on `main`: commit it. Copy it into the engine's `docs/` at the plan update.
 
-## R1: make it a game (R1a to R1d done on Dec 23; R1d is in PR for the Pro caddie, Pro putt ranges, Easy default and no tap on Easy; the hand-play list is next, then R2)
+## R2 status (Dec 23, 2026): branch `feature/r2-visual-pass`, in PR
+**Done on the branch (all look-only; fingerprints unaffected):** `tools/lookshots.cjs` (contact sheets); backdrop haze in weather cut (`0.22 + 0.2 * grey`) and a per-theme horizon colour (`relight()`, `weather.js`); backdrops from the engine's terrain shapes (`TERRAIN_RING` in `src/backdrop.js`; mountains, hills, clubhouse, mesas, island; coast, skyline and old town unchanged); code-drawn trees (`src/trees.js`, used by `buildTrees` in `view.js`; no asset pack, Sego chose that on Dec 23); a low putting camera and 0.1 m tee markers; the picture shifted up 14% on short landscape screens and `tools/mobile.cjs` now checks the ball, feet, head and cup against the HUD.
+**Still to do in R2, in this order:** (1) the desktop grade on Cedar Ridge vs `?post=0`; (2) the **coach line** (Sego agreed Dec 23: a one-line message after each shot and a tip before a shot when needed; Easy full, Standard after the shot only, Pro off; Settings toggle; derived from the shot result, no `sim.js` change; own step and PR); (3) a grandstand and gallery at the last green; (4) Open Graph tags and image, haptics on the strike and the cup; (5) optional: tree sway, a sideways camera nudge so the golfer does not cover the cup on a long putt, terrain backdrops for the coast, city and old town; (6) `tools/shots.cjs` for the README screenshots and banner (`OG=1` for `public/og.jpg`); (7) Sego's frames and phone check, then the v0.21.0 docs bump and tag.
+**Check on a real phone:** frame rate with the terrain backdrops and the new trees (more triangles; not measurable here), and the washed-out look in mist and rain.
+
+## R1: make it a game (R1a to R1d done on Dec 23; R1d merged as PR #12; the R1 hand-play list is Sego's to do; R2 is under way, see above)
 **Merged on `main`:** R1a (PR #8: Pro without the guide, putting bar scaled to the putt in `src/swing.js`, slide-off-to-cancel, bar runs back down, HUD throttled to about 15 Hz and rebuilt only where it changed, portrait par and length, "Caddie" on touch screens), R1b (PR #9: `caddie()` passes the rules to `powerToTravel`; the one `sim.js` change Sego approved; Pro rows of the balance baseline moved), R1c (PR #10: pins drawn from the round seed via `seededCourse`/`pinSpotFor` in `src/courses.js`, `designHole(spec, theme, {pin})`; daily round on all ten courses; the Majors season draws four different courses from its seed with `tournaments(season)`, `SEASON_VERSION` 2, an old season is discarded; `BUILD` 0.5.0; fingerprint and balance baselines updated with `--update` on purpose). Every PR has its "Not verified" lines in the CHANGELOG (Unreleased).
 
 ### R1d, the next slice (Sego's answers to the Dec 23 review; ask before any `src/sim.js` change or `DIFFS` field: none is needed)

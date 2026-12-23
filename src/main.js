@@ -696,7 +696,10 @@ function applyLive(t) {
   sun.castShadow = SHADOWS && t !== 'low'; postNow = !!post && t !== 'low';
   renderer.setPixelRatio(pixelRatioFor(t, window.devicePixelRatio, startsLowUa(navigator.userAgent))); resize();
 }
-function resize() { renderer.setSize(innerWidth, innerHeight, false); if (post) post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; baseFov = fovForAspect(camera.aspect, 85, 40, 70); camera.fov = baseFov; camera.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); if (post) post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; baseFov = fovForAspect(camera.aspect, 85, 40, 70); camera.fov = baseFov;
+  // R2: on a short landscape screen the power bar and club row cover the bottom band where the ball and golfer's feet sit, so the picture is shifted up 14% (the top of the sky is under the hole panel anyway)
+  if (innerWidth > innerHeight && innerHeight < 520) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * 0.14), innerWidth, innerHeight); else camera.clearViewOffset();
+  camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 function simStep() {

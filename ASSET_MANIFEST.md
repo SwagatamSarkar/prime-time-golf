@@ -21,4 +21,4 @@ missing from this list or a row points at a file that is not there. Only CC0 thi
 Three.js (MIT) and the Prime Time engine (own work, all rights reserved) are bundled into the JavaScript.
 
 ## Not assets (generated at runtime)
-Courses, terrain, trees, backdrops, golfer, sounds (synthesised in `src/audio.js`), splash and UI are produced by code in `src/`.
+Courses, terrain, trees (`src/trees.js`), backdrops (the engine's `scenery/terrain.js` shapes plus drawn landmarks in `src/backdrop.js`), golfer, sounds (synthesised in `src/audio.js`), splash and UI are produced by code in `src/`.
