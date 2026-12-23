@@ -121,9 +121,31 @@ function waterMesh(hole, i, color) {
 
 // trees: code-drawn geometry from src/trees.js, one InstancedMesh for the trunks and one for the crowns of each kind (the crowns hide to clear the view, the trunks stay).
 const treeMats = {};
-function treeMat(crown, double) {
-  const key = (crown ? 'c' : 't') + (double ? 'd' : '');
-  return treeMats[key] || (treeMats[key] = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: double ? THREE.DoubleSide : THREE.FrontSide, emissive: crown ? 0x16200f : 0x000000 })); // a little self-light so the shaded side of a crown is green, not black
+/** Shared by every tree material: the clock, the wind (x, z, m/s) and a master scale (0 = still, for reduced motion). View only; the sim never reads it. */
+const treeSway = { uTime: { value: 0 }, uWind: { value: new THREE.Vector2() }, uScale: { value: 1 } };
+/** Call every frame: `now` in ms, `wind` is { x, z } as in the round, `still` stops the sway (reduced motion). */
+export function setTreeSway(now, wind, still = false) { treeSway.uTime.value = now / 1000; treeSway.uWind.value.set(wind.x, wind.z); treeSway.uScale.value = still ? 0 : 1; }
+/** Bend a vertex downwind by its height squared (so the foot is fixed and the crown moves most), swelling and easing with a slow wave plus a faster flutter; each tree has its own phase from where it stands. */
+function addSway(mat) {
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, treeSway);
+    sh.vertexShader = 'uniform float uTime; uniform vec2 uWind; uniform float uScale;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float sp = length(uWind), hh = max(transformed.y, 0.0) / 10.0, ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23;
+        vec3 dl = transpose(mat3(instanceMatrix)) * vec3(uWind.x, 0.0, uWind.y); dl = length(dl) > 0.0001 ? normalize(dl) : vec3(0.0);
+        float gust = 0.65 + 0.35 * sin(uTime * 1.1 + ph) + 0.12 * sin(uTime * 2.9 + ph * 1.7);
+        float amp = (0.05 + 0.045 * min(sp, 12.0)) * hh * hh * gust * uScale;
+        transformed.xz += dl.xz * amp + vec2(-dl.z, dl.x) * amp * 0.25 * sin(uTime * 1.7 + ph * 2.0);
+      #endif`);
+  };
+  return mat;
+}
+/** Rocks and cacti do not sway. */
+const SWAYS = (kind) => kind !== 'rock' && kind !== 'cactus';
+function treeMat(crown, double, sway) {
+  const key = (crown ? 'c' : 't') + (double ? 'd' : '') + (sway ? 's' : '');
+  if (!treeMats[key]) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: double ? THREE.DoubleSide : THREE.FrontSide, emissive: crown ? 0x16200f : 0x000000 }); treeMats[key] = sway ? addSway(m) : m; } // a little self-light so the shaded side of a crown is green, not black
+  return treeMats[key];
 }
 
 function buildTrees(hole) {
@@ -134,7 +156,7 @@ function buildTrees(hole) {
     const k = TREE_KINDS[kind], tp = treeParts(kind, TREE_KINDS);
     for (const [geo, isCrown] of [[tp.trunk, false], [tp.crown, true]]) {
       if (!geo) continue;
-      const mesh = new THREE.InstancedMesh(geo, treeMat(isCrown, tp.double && isCrown), list.length); mesh.castShadow = true;
+      const mesh = new THREE.InstancedMesh(geo, treeMat(isCrown, tp.double && isCrown, SWAYS(kind)), list.length); mesh.castShadow = true;
       const full = [];
       list.forEach((t, i) => {
         const sx = t.r / k.r, sy = t.h / k.h, spin = (i * 2.399) % 6.28, tilt = kind === 'palm' ? 0.06 * Math.sin(i * 1.7) : 0;
