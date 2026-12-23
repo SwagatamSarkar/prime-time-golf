@@ -332,9 +332,9 @@ export const toParText = (n) => (n === 0 ? 'E' : n > 0 ? `+${n}` : `${n}`);
 
 // ---------------------------------------------------------------- the caddie
 const PENALTY = { water: 400, oob: 400, sand: 24, deep: 16, rough: 7, tee: 0, fairway: 0, fringe: 0, green: 0 };
-function powerToTravel(hole, ball, club, aim, travel) {
+function powerToTravel(hole, ball, club, aim, travel, rules = null) {
   let lo = 0.04, hi = 1;
-  const reach = (p) => predictShot(hole, ball, { club, power: p, aim }, { maxSteps: 1200, every: 99 }).dist;
+  const reach = (p) => predictShot(hole, ball, { club, power: p, aim }, { maxSteps: 1200, every: 99, rules }).dist;
   if (reach(hi) <= travel) return 1;
   for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (reach(mid) < travel) lo = mid; else hi = mid; }
   return Math.round(((lo + hi) / 2) * 200) / 200;
@@ -372,7 +372,7 @@ export function caddie(r) {
   let best = null;
   for (const club of ids) for (const c of cands) {
     if ((club === 'wedge' || club === 'sand' || club === 'iron9') && c.travel > 110) continue;
-    const power = powerToTravel(h, b, club, c.aim, c.travel);
+    const power = powerToTravel(h, b, club, c.aim, c.travel, r.rules);
     const p = predictShot(h, b, { club, power, aim: c.aim }, { maxSteps: 1500, every: 99, rules: r.rules });
     const near = p.end.surface === 'green' || p.end.surface === 'fringe' || onGreen;
     const dp = near ? d2(p.end.x, p.end.z, h.pin[0], h.pin[1]) : remaining(h, p.end.x, p.end.z);
