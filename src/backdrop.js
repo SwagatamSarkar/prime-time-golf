@@ -129,7 +129,7 @@ outgoingLight = mix(outgoingLight, uHaze, uAll);
   return {
     group, kind,
     /** Tint toward the fog colour: far shapes more than near ones. `amount` 0..1 (weather raises it). */
-    setFog(color, amount = 0.5) { air.uHaze.value.copy(color); air.uLowFog.value = 0.1 + 0.3 * amount; air.uAll.value = 0.08 + 0.35 * amount; for (const t of tints) { t.mat.color.copy(t.c).lerp(color, Math.min(1, amount * 0.22 * (0.5 + t.depth * 0.5))); t.mat.emissive.copy(t.mat.color).multiplyScalar(EMIS); } },
+    setFog(color, amount = 0.5) { air.uHaze.value.copy(color); air.uLowFog.value = 0.1 + 0.3 * amount; air.uAll.value = 0.02 + 0.3 * amount; for (const t of tints) { t.mat.color.copy(t.c).lerp(color, Math.min(1, amount * 0.22 * (0.5 + t.depth * 0.5))); t.mat.emissive.copy(t.mat.color).multiplyScalar(EMIS); } },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
   };
 }

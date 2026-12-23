@@ -152,7 +152,7 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 ### Step R2: one visual pass, fixed scope (merges the scenery plan agreed Dec 22)
 - [x] A look-test contact-sheet tool first (so every change is judged on frames): `tools/lookshots.cjs`
 - [x] A low putting camera; HUD kept off the ball on a landscape phone (the phone pass checks it; the picture is shifted up 14% on short landscape screens); smaller tee markers (a sideways nudge so the golfer does not cover the cup on a long putt is not done)
-- [~] The desktop grade on Cedar Ridge (compare with `?post=0`) still to do; [x] a per-theme horizon colour instead of the overcast-photo fog, and less haze on backdrops in weather
+- [x] The desktop grade on Cedar Ridge (compare with `?post=0`): contrast, saturation and vignette eased; [x] a per-theme horizon colour instead of the overcast-photo fog, and less haze on backdrops in weather
 - [x] Backdrops from the engine's `scenery/terrain.js` heightfields (the hills, mesas and mountains), keeping the land belt and city skylines (the coast, city and old-town kinds still use drawn shapes)
 - [x] Trees: drawn in code instead of the CC0 pack (Sego, Dec 23: option 2, no asset; `src/trees.js`); wind sway not done; the Kenney Nature Kit stays an option
 - [ ] One grandstand and gallery at the last green

@@ -55,7 +55,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2500);
 // the cricket screen finish (engine render/post.js): HDR, a light bloom, then contrast, saturation and a vignette before the tone map. Standard tier on a desktop only; ?post=0 turns it off
 const POST_ON = tier === 'standard' && !startsLowUa(navigator.userAgent) && params.get('post') !== '0';
-Object.assign(POST_LOOK.day, { threshold: 1.0, strength: 0.14, radius: 0.55, contrast: 1.06, saturation: 1.14, vignette: 0.2, split: 0 });
+Object.assign(POST_LOOK.day, { threshold: 1.0, strength: 0.14, radius: 0.55, contrast: 1.0, saturation: 1.02, vignette: 0.1, split: 0 }); // R2: was contrast 1.06, saturation 1.14, vignette 0.2, which crushed the tree greens and shadows next to the ungraded view
 const post = POST_ON ? createPost(renderer, scene, camera) : null; if (post) post.setLook('day');
 // Auto quality (step 6): with Graphics on Auto and no ?quality=, a slow smoothed frame time steps the live look down (no shadows, no screen finish, lower pixel ratio),
 // and one step back up if it runs comfortably fast for a while. The page's own tier (set at load) is the ceiling. Looks only.
