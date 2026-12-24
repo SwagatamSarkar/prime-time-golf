@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: engine pin v0.11.0 to v0.15.0 (Dec 24, 2026), a better golfer up close
+- Pin engine v0.15.0 (tennis slice 2.1e): smoother 16-sided limbs, no jagged ring at the elbow or knee, and the golfer's `setKit` now asks for fingers and a thumb (`hands: 'fist'`), short sleeves, a plain polo (no hoops) and wristbands. Look only; the golf sim and fingerprints are untouched. Seen on a desktop aim-view frame of Meridian Links.
+- **Not verified:** the golfer in the swing and the replay close-ups, on a phone (low tier), and every course's kit colours; frame rate on a real GPU.
+
 ## Unreleased: engine pin v0.10.0 to v0.11.0 (Dec 24, 2026), the golfer's face
 - `package.json` and the lock now pin engine v0.11.0, whose figure rig has a better face (hair off the brows, a cap peak that sits on the rim, rounded brows, a soft mouth, a nose bridge, tapered sideburns, catchlights). Look only; no golf code changed. `npm test` 118 pass. Not verified: how the face looks at play distance in the game (only engine close-ups in software GL); the contact sheet and README screenshots were not re-made.
 
