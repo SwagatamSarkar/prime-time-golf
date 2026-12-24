@@ -63,6 +63,7 @@ export function reactionPose(p, mood, t) {
 export function createGolfer(scene, { detail = true } = {}) {
   setCharacterDetail(detail);
   const fig = createFigure(scene, { shirt: 0xc8102e, pants: 0x1f2a3a, hair: 0x3a2618, shoes: 0xf2f2f2, trim: 0xffffff });
+  fig.setKit({ hands: 'fist', sleeves: 'short', shirtTrim: 'plain', wristbands: true }); // engine v0.15: fingers, a polo without hoops (a close camera shows them as belts), short sleeves
   const club = new THREE.Group();
   const steel = new THREE.MeshPhongMaterial({ color: 0xcfd6dc, shininess: 80, specular: 0x666666 }), dark = new THREE.MeshPhongMaterial({ color: 0x20242a, shininess: 60, specular: 0x444444 }), rubber = new THREE.MeshLambertMaterial({ color: 0x18181a });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.008, 1, 6), steel);
