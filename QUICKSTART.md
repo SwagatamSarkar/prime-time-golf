@@ -1,4 +1,4 @@
-# Prime Time Golf: Quick Start (v0.21.0)
+# Prime Time Golf: Quick Start (v0.22.0)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-golf/
 
@@ -18,8 +18,8 @@ npm run dev                      # http://localhost:5173
 
 ## Playing
 1. Any key or click on the splash, then **New round**, pick a course and **Tee off**. Six holes.
-2. **Space:** hold to charge, release to set the power, tap again as the marker crosses the green middle (the timed tap; early hooks, late slices).
-3. **Left and right** (or drag) aim, **up and down** (or Q and E, or the wheel) pick the club, **C** asks the caddie, **G** shows the putting slope grid, **V** switches the camera (broadcast or classic), **H** or the Help button shows every control.
+2. **Swing:** press Space (or click the course) to start the bar, again to set the power, and again as the marker crosses the green middle (the timed tap; early hooks, late slices). Holding Space and letting go to set the power also works.
+3. **Left and right** (or drag, or click the course) aim, **up and down** (or Q and E, keys 1 to 8, or the wheel) pick the club, **C** asks the caddie, **G** shows the putting slope grid, **V** switches the camera (broadcast or classic), **H** or the Help button shows every control.
 4. Other modes: **Daily round**, **Majors season** (four tournaments against seven rivals), **Challenges**, **Records and unlocks**. Settings has sound, weather, graphics, units, handedness, a colour-blind palette and reduced motion.
 
 URL parameters (for testing): `?quality=low|standard`, `?weather=clear|overcast|mist|rain`, `?time=morning|midday|evening`, `?post=0` (no screen finish).
@@ -30,7 +30,7 @@ All of these run in CI (`.github/workflows/checks.yml`). The first three need no
 | Command | What it checks | Time |
 | --- | --- | --- |
 | `node tools/determinism.mjs` | every course and difficulty over many seeds repeats exactly, replays from a bug-report log to the same card, does not depend on order | 40 s |
-| `node tools/fingerprints.mjs` | 68 hashes of fixed shots, wind, layouts, terrain and scripted rounds against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change | 10 s |
+| `node tools/fingerprints.mjs` | 79 hashes of fixed shots, wind, layouts, terrain and scripted rounds against `tools/fingerprints.baseline.json`. `--update` only when play is meant to change | 10 s |
 | `node tools/balance.mjs` | scores by course and difficulty for a caddie player and a human-like player, and the Majors rivals; drift against `tools/balance.baseline.json`. It reports; it never tunes | about 20 min of CPU (an hour or more on a busy machine) |
 | `node tools/smoke.cjs` | splash, a hole, a swing, both cameras, a lost and restored WebGL context, no page errors | 1 min |
 | `node tools/mobile.cjs` | emulated phone pass: panels on screen, controls not overlapping, the ball and the golfer's feet and head (and the cup on a putt) clear of the HUD, a touch round | 5 min |
