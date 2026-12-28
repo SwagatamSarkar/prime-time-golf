@@ -3,7 +3,7 @@
 Last updated Dec 28, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
 
 ## Freeze status (Dec 28, 2026): v0.22.0, golf is frozen again: bug fixes only
-**0.22.0** (engine pin v0.22.0): a new golfer with a sculpted face and loose polo and trousers, a back light, desktop controls and a left-hander fix (CHANGELOG). The sim is untouched. **Not verified:** a real phone, laptop trackpad or GPU, frame rate, how the swing feels in motion, Firefox and Safari. The `v0.22.0` tag is not yet made.
+**0.22.0** (engine pin v0.22.0): a new golfer with a sculpted face and loose polo and trousers, a back light, desktop controls and a left-hander fix (CHANGELOG). The sim is untouched. **Not verified:** a real phone, laptop trackpad or GPU, frame rate, how the swing feels in motion, Firefox and Safari. Tagged `v0.22.0`.
 
 ## Earlier: the v0.21.0 freeze (Dec 23, 2026)
 Everything below this line is history. Release 1.5 (R1a to R1d, R2) and the R2 polish (tree sway, the putting camera sliding aside on a long putt, a cheering crowd, terrain backdrops for the coast, city and old town with stronger desert ridges) are merged; the splash note says desktop is best; the README shots and the splash and menu backdrops are re-made (and a start-up bug that put the wrong sky and hills behind the splash and menu is fixed); `package.json` says 0.21.0; the plan file's Status and the roadmap are updated in all four repos. **Bug fixes only until tennis is upgraded.**
