@@ -33,11 +33,17 @@ export function swingPose(p, a, putter = false) {
   p.pitch = 0.42 - clamp(-a / 2.5, 0, 1) * 0.36;
   p.yaw = putter ? -a * 0.12 : -a * 0.4; p.roll = 0;
   p.handR.copy(grip).add(V(-0.035, -0.02, 0)); p.handL.copy(grip).add(V(0.035, 0.02, 0));
-  p.footR.set(-0.22, 0, 0); p.footL.set(0.22, Math.max(0, -a - 1.5) * 0.02, 0);
+  p.footR.set(-0.22, 0, 0); p.footL.set(0.22, 0, 0);
+  // the weight goes to the trail foot going back and onto the lead foot going through, where the trail heel comes up and turns toward the target.
+  // A putt keeps both feet flat and the hips still.
+  const back = putter ? 0 : clamp(a / TOP, 0, 1), through = putter ? 0 : ease(clamp(a / FINISH, 0, 1));
+  p.hipsX = 0.11 * through - 0.03 * back;
+  p.shoeR.pitch = 0.95 * through; p.shoeR.yaw = -0.12 + 0.75 * through;
+  p.shoeL.pitch = 0; p.shoeL.yaw = 0.2;
   return head;
 }
 
-export const newPose = () => ({ hipsY: 0.84, pitch: 0.42, yaw: 0, roll: 0, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
+export const newPose = () => ({ hipsX: 0, hipsY: 0.84, pitch: 0.42, yaw: 0, roll: 0, shoeR: { pitch: 0, yaw: -0.12 }, shoeL: { pitch: 0, yaw: 0.2 }, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
 
 /** Reaction for a finished hole, `d` strokes against par: 'cheer', 'sad' or 'nod'. */
 export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
@@ -45,6 +51,7 @@ export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
 /** The pose `t` seconds into a reaction. Cheer: hops with both arms up. Nod: a hop and a wave. Sad: head down. Writes into `p`. */
 export function reactionPose(p, mood, t) {
   const k = ease(clamp(t / 0.35, 0, 1));
+  p.hipsX = 0; p.shoeR.pitch = p.shoeL.pitch = 0; p.shoeR.yaw = -0.12; p.shoeL.yaw = 0.12;
   p.hipsY = 0.9; p.yaw = 0; p.roll = 0; p.pitch = mood === 'sad' ? 0.35 * k : 0.04;
   p.footR.set(-0.17, 0, 0); p.footL.set(0.17, 0, 0);
   if (mood === 'cheer') {
@@ -60,10 +67,13 @@ export function reactionPose(p, mood, t) {
   }
 }
 
+/** Engine v0.22: one continuous body in a man's build, a loose polo with a collar and buttons, belted trousers. */
+export const GOLFER_KIT = { build: 'smooth', figure: 'man', neck: 'polo', sleeves: 'short', legwear: 'long', fit: 'loose', face: 'sculpted', hands: 'fist', shirtTrim: 'plain', wristbands: false };
+
 export function createGolfer(scene, { detail = true } = {}) {
   setCharacterDetail(detail);
   const fig = createFigure(scene, { shirt: 0xc8102e, pants: 0x1f2a3a, hair: 0x3a2618, shoes: 0xf2f2f2, trim: 0xffffff });
-  fig.setKit({ hands: 'fist', sleeves: 'short', shirtTrim: 'plain', wristbands: true }); // engine v0.15: fingers, a polo without hoops (a close camera shows them as belts), short sleeves
+  fig.setKit(GOLFER_KIT);
   const club = new THREE.Group();
   const steel = new THREE.MeshPhongMaterial({ color: 0xcfd6dc, shininess: 80, specular: 0x666666 }), dark = new THREE.MeshPhongMaterial({ color: 0x20242a, shininess: 60, specular: 0x444444 }), rubber = new THREE.MeshLambertMaterial({ color: 0x18181a });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.008, 1, 6), steel);
@@ -90,10 +100,14 @@ export function createGolfer(scene, { detail = true } = {}) {
     grip.position.copy(hand).addScaledVector(dir, 0.125); grip.scale.y = 0.25; grip.quaternion.copy(shaft.quaternion);
     const h = heads[kind]; h.position.copy(headAt); h.quaternion.setFromUnitVectors(UP, UPSHAFT.copy(dir).negate()); // the model's +y runs up the shaft
   }
+  // The rig mirrors a left-hander itself (setMirror), which the one-piece body needs: a negative scale on the root would turn it inside out.
+  function stand(x, y, z, heading, lefty = false) { fig.setMirror(lefty); fig.root.position.set(x, y, z); fig.root.rotation.y = heading; }
   return {
     figure: fig,
     /** Feet position in the world (y = ground height) and the direction the ball will be hit. A left-hander is the mirror image across the aim line (the caller puts them on the other side of the ball). */
-    place(x, y, z, aim, lefty = false) { fig.root.position.set(x, y, z); fig.root.scale.z = lefty ? -1 : 1; fig.root.rotation.y = Math.atan2(-Math.cos(aim), Math.sin(aim)); },
+    place(x, y, z, aim, lefty = false) { stand(x, y, z, Math.atan2(-Math.cos(aim), Math.sin(aim)) + (lefty ? Math.PI : 0), lefty); },
+    /** Stand at a spot facing `heading`, off the swing (a finished hole). */
+    stand,
     /** Stand at `angle` of the swing (0 = address). */
     swing(angle, putter, dt, lookAt = null) {
       mode = 'swing'; t = 0;

@@ -33,3 +33,23 @@ test('every hole-out reaction moves: cheers hop with arms up, nods wave, sad sta
   assert.notEqual(at('nod', 0.6).handR.x, at('nod', 0.7).handR.x);
   assert.ok(at('sad', 1).pitch > 0.3);
 });
+
+test('the weight goes to the lead foot and the trail heel comes up after a full shot, and a putt keeps both feet flat', () => {
+  const top = g.newPose(), end = g.newPose(), putt = g.newPose();
+  g.swingPose(top, g.backswing(1)); g.swingPose(end, g.swingAngle(2, g.backswing(1))); g.swingPose(putt, g.swingAngle(2, g.backswing(1, true), true), true);
+  assert.ok(top.hipsX < 0 && end.hipsX > 0.08);
+  assert.ok(end.shoeR.pitch > 0.7 && end.shoeL.pitch === 0 && end.footL.y === 0);
+  assert.ok(putt.shoeR.pitch === 0 && putt.hipsX === 0);
+  g.reactionPose(end, 'nod', 1); assert.ok(end.shoeR.pitch === 0 && end.hipsX === 0, 'a reaction starts from flat feet');
+});
+
+test('a left-hander is a true mirror image: the hands and feet land in mirrored places and the body is not turned inside out', async () => {
+  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } });
+  globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+  const THREE = await import('three'), scene = new THREE.Scene(), golfer = g.createGolfer(scene), J = golfer.figure.joints;
+  const at = (lefty) => { golfer.place(lefty ? -g.STAND : g.STAND, 0, 0, 0, lefty); golfer.swing(g.backswing(0.6), false, 0); scene.updateMatrixWorld(true); return [J.armL.c, J.armR.c, J.legL.c, J.legR.c, J.armL.b].map((v) => v.clone()); };
+  const r = at(false), l = at(true);
+  r.forEach((v, i) => assert.ok(Math.hypot(v.x + l[i].x, v.y - l[i].y, v.z - l[i].z) < 1e-6, `joint ${i}`));
+  assert.ok(golfer.figure.bones.every((b) => b.matrixWorld.determinant() > 0));
+  assert.ok(Math.abs(r[0].x) < g.STAND, 'the hands are between the feet and the ball');
+});

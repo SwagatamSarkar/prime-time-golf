@@ -91,7 +91,20 @@
     #swing{touch-action:none;-webkit-touch-callout:none;user-select:none}
     #swing.cancel{background:#ef6a4c;color:#fff}
     #bar.cancel{opacity:.4}
-    @media (pointer:coarse){#caddieBtn .kbd{display:none}}
+    kbd,.kbd{display:none}
+    body.desk .kbd{display:inline;opacity:.65}
+    body.desk #clubs kbd{display:inline;font:600 11px system-ui,sans-serif;opacity:.6;margin-right:6px}
+    #swing small{display:block;font-weight:500;font-size:11px;opacity:.75;margin-top:2px}
+    body.desk #swing{padding:11px 0}
+    body.desk canvas#c{cursor:crosshair}
+    #at{display:none;left:0;top:0;z-index:3;font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;background:#0a1a12cc;text-shadow:none}
+    button:focus{outline:none} button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:10px}
+    /* a wide window: the swing button joins the bar and the clubs in the middle, so the eyes and the mouse stay in one place */
+    @media (min-width:1200px) and (min-height:521px){
+      body.desk #swing{right:auto;left:calc(50% + 412px);bottom:14px;width:158px}
+      body.desk #bar{width:560px;height:18px;bottom:72px} body.desk #tapbar{width:560px;height:20px;bottom:100px}
+      body.desk #tapbar .edge{height:26px} body.desk #tapmark{height:28px}
+    }
     #dist small{opacity:.85}
     #courses{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
     #menu{touch-action:pan-y}
@@ -107,6 +120,7 @@
     button.mode small{font-weight:400;font-size:12px;opacity:.85}
     button.mode.primary{background:#f6d84e;color:#3a2c00}
     body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #quitBtn,body.inmenu #helpBtn,body.inmenu #swing{display:none !important}
+    body.holed #bar,body.holed #clubs,body.holed #caddieBtn{visibility:hidden} /* nothing to choose while the golfer celebrates */
     details.how{max-width:520px;font-size:13px;opacity:.9;text-shadow:0 1px 4px #000a}
     details.how summary{cursor:pointer;opacity:.85}
     .opts button{font-size:12px;padding:6px 10px;background:#0a1a12cc}
@@ -214,7 +228,8 @@
   <div class="hud" id="clubs"></div>
   <div class="hud" id="toast"></div>
   <div class="hud" id="coach" aria-live="polite"></div>
-  <div id="lowBtns"><button id="quitBtn" type="button">Menu</button><button id="helpBtn" type="button" aria-label="Help and pause">? Help</button></div>
+  <div id="lowBtns"><button id="quitBtn" type="button">Menu</button><button id="helpBtn" type="button" aria-label="Help and pause">? Help<span class="kbd"> (H)</span></button></div>
+  <div class="hud" id="at"></div>
   <button id="caddieBtn" type="button">Caddie<span class="kbd"> (C)</span></button>
   <button id="swing" type="button">Hold to swing</button>
   <div class="panel" id="splash" aria-live="polite">
@@ -222,7 +237,7 @@
     <div class="sp-line"><i></i></div>
     <div class="sp-tag">Wind. Water. Hills. One more hole.</div>
     <div class="sp-load"><div class="sp-bar"><i id="spBar"></i></div><div class="sp-prompt" id="spPrompt">Preparing the course</div></div>
-    <div class="sp-note">Best played on a desktop with a keyboard. Phones are for casual play.</div>
+    <div class="sp-note">Play with a keyboard, a mouse or touch.</div>
     <div class="sp-ver" id="spVer"></div>
   </div>
   <div class="panel" id="menu" data-screen="home">
@@ -231,7 +246,7 @@
       <div class="tag">Ten courses. Wind, water and hills. One more hole.</div>
       <div class="row modes"><button id="play" type="button" class="mode primary">New round<small>Pick a course, six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button><button id="majors" type="button" class="mode">Majors season<small>Four tournaments vs rivals</small></button><button id="challengesBtn" type="button" class="mode">Challenges<small>Pin, drive, putting</small></button></div>
       <div class="row opts"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button><button id="profileBtn" type="button">Records and unlocks</button><button id="settingsBtn" type="button">Settings</button></div>
-      <details class="how"><summary>How to play</summary><div class="hint">Aim with ← → (or drag), pick a club with ↑ ↓ or Q / E, V switches the camera, hold Space to charge and release to set the power, then tap again as the marker crosses the green middle: early hooks, late slices (switch it off above). Putts are not timed, nor is anything on Easy. C asks the caddie. The white line is your predicted shot.</div></details>
+      <details class="how"><summary>How to play</summary><div class="hint">Click the course to aim (or ← →, or drag), pick a club with 1 to 8 or ↑ ↓. Press Space to start the bar, again to set the power, and again as the marker crosses the green middle: early hooks, late slices (switch it off above). You can also hold Space and let go. V switches the camera. Putts are not timed, nor is anything on Easy. C asks the caddie. The white line is your predicted shot.</div></details>
       <div class="hint" id="menuNote"></div>
     </div>
     <div class="scr scr-challenges">

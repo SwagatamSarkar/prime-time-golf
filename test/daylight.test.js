@@ -19,3 +19,10 @@ test('damping closes the same gap per second at any frame rate', () => {
   assert.ok(Math.abs(after(30) - after(144)) < 1e-9);
   assert.equal(damp(0.08, 0), 0);
 });
+
+test('the back light is faint at midday and strongest, and more orange, on the last hole', async () => {
+  const { daylight, backLight } = await import('../src/daylight.js');
+  const mid = backLight(daylight(4, 9)), end = backLight(daylight(8, 9)), blue = (c) => c.color & 255;
+  assert.ok(mid.strength > 0.3 && mid.strength < 0.5 && end.strength > mid.strength * 1.8);
+  assert.ok(blue(end) < blue(mid) - 40);
+});

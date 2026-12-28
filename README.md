@@ -1,4 +1,4 @@
-# Prime Time Golf v0.21.0
+# Prime Time Golf v0.22.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -66,17 +66,20 @@
 
 ## Controls
 
-| Key | Action |
+| Key or mouse | Action |
 | --- | --- |
-| Space (hold, release, tap) | Charge, set power, time the swing |
-| Left / Right, or drag | Aim |
-| Up / Down, Q / E, mouse wheel | Choose a club |
+| Space, three presses | Start the bar, set the power, time the swing |
+| Space, hold and let go | The same with a hold: let go to set the power, then press to time it |
+| Click the course | Aim at that spot; its distance shows by the cursor |
+| Left / Right, A / D, or drag | Aim. One press is a nudge, a held key speeds up, Shift slows it |
+| 1 to 8, Up / Down, W / S, or the wheel | Choose a club |
 | C | Ask the caddie |
 | V | Camera: Broadcast or Classic |
 | G | Putting slope grid |
-| Enter / Space | Next hole, after holing out |
+| Space, Enter or a click | Next hole, after holing out |
+| Esc | Cancel a swing in progress, or pause; in the menus, go back |
 | H | Help and pause (copy a bug report from there) |
-| Esc | Cancel a swing in progress |
+| Arrow keys and Enter | Move through the menus and panels |
 | Menu button (two clicks) | Leave the round or challenge |
 | Any tap or key | Skip the hole intro, or open the home screen from the splash |
 
@@ -96,7 +99,7 @@ npm run build
 - `design.js`, `themes.js`, `courses.js`: a short hole spec becomes shapes, a surface grid, trees and a validator. To add a hole, add a spec.
 - `sim.js`: pure, tested physics and rules (flight, wind and gusts, slope rolling, trees, scoring, the caddie). `season.js`: the Majors season.
 - `view.js`, `surface.js`, `skyimage.js`, `skybox.js`: the 3D terrain, painted ground, water and sky. `trees.js`: the code-drawn trees, cacti, rocks and bushes.
-- `flyover.js`, `broadcast.js`: cameras. `golfer.js`: the golfer and clubs.
+- `flyover.js`, `broadcast.js`: cameras. `golfer.js`: the golfer and clubs. `desk.js`: keyboard and mouse rules (pure).
 - `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
 - `stand.js`: the last green's grandstand and gallery. `coach.js`: the coach line's comments and tips, pure and derived from the shot result. `swing.js`: the charge bar, the putting bar and slide-off-to-cancel.
 - `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`.

@@ -1,7 +1,7 @@
 # Project State: Prime Time Golf
 
-**Current version:** v0.21.0 (tagged Dec 23, 2026, from `main`): Release 1.5, R1a to R1d and R2 with its polish (tree sway, the putting camera slide, the cheering crowd, backdrops for the coast, city and old town). **Golf is frozen: bug fixes only until tennis is upgraded.** Owed by Sego: the hand-play list and the real-phone checks. What to do next: `HANDOFF.md`; steps: `docs/Golf roadmap.md`; every change: `CHANGELOG.md`.
-**Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.10.0).
+**Current version:** v0.22.0 (Dec 28, 2026; engine pin v0.22.0): a new golfer and face, a back light, desktop controls (`src/desk.js`). **Golf is frozen again: bug fixes only.** Owed by Sego: a play test on a real phone and laptop. Before it: v0.21.0 (tagged Dec 23): Release 1.5, R1a to R1d and R2 with its polish. What to do next: `HANDOFF.md`; steps: `docs/Golf roadmap.md`; every change: `CHANGELOG.md`.
+**Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.22.0).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Courses and players are fictional; no real names or logos.
 **Freeze (under review):** golf stops after Step 7 (decision Dec 22, 2026); an independent review the same day recommends Release 1.5 first (`docs/Golf roadmap.md`). No features until tennis is upgraded; bug fixes and the hand play test stay allowed. Backlog: LPGA (women's game), shot shape and spin, a CC0 tree pack (R2 drew the trees in code instead; Kenney's Nature Kit is still an option), weather that changes play.
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.22.0: a new golfer, a real face, and desktop controls
+Needs engine v0.22.0 (was v0.15.0). The sim is untouched: fingerprints 79 of 79. Golf's freeze is opened for this release at Sego's request.
+- **The golfer:** one continuous body in a man's build, a loose polo with a collar and buttons, and belted trousers (`GOLFER_KIT` in `src/golfer.js`). The weight goes to the lead foot in the follow-through and the trail heel comes up; a putt keeps both feet flat.
+- **The face:** the engine's sculpted head, with eyes that blink, a grin after a good hole and a frown after a bad one. The hole-out camera is closer, so it can be seen, and the clubs and the bar are hidden while the golfer reacts.
+- **Light:** a warm light behind the golfer, faint at midday and orange on the last holes (`backLight` in `src/daylight.js`). It never touches the ground.
+- **Fix, left-handers:** their shoes pointed backwards, and they turned right-handed after holing out. They now use the engine's own mirror.
+- **Desktop controls** (`src/desk.js`, from an outside review that found the phone better designed than the desktop):
+  - A quick press of Space struck the ball a few metres. It now starts the bar, and the next two presses set the power and the timing. Holding Space works as before.
+  - Click the course to aim there, with the distance beside the cursor. The power and timing presses can be a click anywhere.
+  - Arrow keys: one press is a nudge of about 0.7 m at 200 m (a tap was several metres), and holding speeds up.
+  - A trackpad flick is one or two clubs, not dozens. Keys 1 to 8 pick a club, and the numbers are on the buttons.
+  - Menus, the tutorial and the scorecard work from the keyboard, with a visible focus ring. Esc goes back, or pauses in play.
+  - On a wide window the swing button sits beside the clubs under a longer power bar, and the buttons name their keys.
+  - Fixes: a key held while the window lost the focus turned the aim for ever; letting go of the mouse anywhere released a swing held on Space; Cmd+C asked the caddie; Space could press the last button clicked.
+- The splash no longer says desktop is best. The tutorial has its own words for a laptop. Phone controls are unchanged, except that the timing tap can be anywhere on the course.
+- 9 new tests (127).
+- **Not verified:** a real phone, laptop trackpad or GPU; frame rate; how the swing feels in motion; Firefox and Safari; the review itself was not in the repo, so the desktop faults above are the ones found by reading and playing the code.
+
 ## Unreleased: engine pin v0.11.0 to v0.15.0 (Dec 24, 2026), a better golfer up close
 - Pin engine v0.15.0 (tennis slice 2.1e): smoother 16-sided limbs, no jagged ring at the elbow or knee, and the golfer's `setKit` now asks for fingers and a thumb (`hands: 'fist'`), short sleeves, a plain polo (no hoops) and wristbands. Look only; the golf sim and fingerprints are untouched. Seen on a desktop aim-view frame of Meridian Links.
 - **Not verified:** the golfer in the swing and the replay close-ups, on a phone (low tier), and every course's kit colours; frame rate on a real GPU.
