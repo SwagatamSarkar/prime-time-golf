@@ -4,7 +4,7 @@ Thanks for trying it. It is a golf game that runs in your browser: no install, n
 
 **Play:** https://swagatamsarkar.github.io/prime-time-golf/
 
-It plays best in a desktop browser with a keyboard and mouse. On a phone, hold it sideways: drag to aim, tap a club, hold the swing button to charge and let go, then tap again as the marker crosses the green middle.
+On a laptop, click the course to aim and press Space three times: start, power, timing. On a phone, hold it sideways: drag to aim, tap a club, hold the swing button to charge and let go, then tap again as the marker crosses the green middle.
 
 ## Playing in two minutes
 1. Press any key on the title, then **New round**, pick a course and **Tee off**. Six holes.

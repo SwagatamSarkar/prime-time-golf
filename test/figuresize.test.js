@@ -18,7 +18,7 @@ const FRAMINGS = {
   'aim (steady)':        { pos: [0, 7, -15],  look: [0, 0, 30],  golfer: [0, 0.9, 0] },    // 15 m behind the ball, 7 m up, looking 30 m down the line
   'aim (first frame)':   { pos: [0, 9, -16],  look: [0, 0, 100],  golfer: [0, 0.9, 0] },   // first frame of a hole: 16 m behind the tee, 9 m up, looking at the pin (look is a stand-in; only the distance to the golfer counts)
   'flight (settled)':    { pos: [0, 6, -20],  look: [0, 0, 0],    golfer: [0, 0.9, 0] },   // 20 m behind, 6 m up, on the ball (golfer left at the start spot)
-  'holed':               { pos: [6, 3.5, -9], look: [0, 1, 0],    golfer: [0, 0.9, 0] },   // beside and short of the pin
+  'holed':               { pos: [0.9, 1.9, -5.2], look: [-0.8, 2.3, -0.8], golfer: [-1.3, 0.9, -1] }, // short of the pin, close on the golfer
   'menu view':           { pos: [0, 14, -30], look: [0, 2, 60],   golfer: null },           // no round: nothing to measure
 };
 
