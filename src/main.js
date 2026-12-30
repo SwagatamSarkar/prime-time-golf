@@ -928,7 +928,7 @@ function render(now) {
       if (dirty && (!charging || now - lastRecompute > 66)) recompute(); // while the bar moves, re-predict about 15 times a second, not every step
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
       // R2: with the putter the camera drops behind the ball (a low, close view along the line, as on a broadcast putt) and looks at the cup, not 30 m down the aim
-      const putting = club === 'putter', pd = putting ? Math.min(40, S.distToPin(round)) : 0, back = putting ? Math.max(5, Math.min(9, 4 + 0.35 * pd)) : 15, up = putting ? back * 0.34 : 7, ahead = putting ? Math.max(4, Math.min(pd + 1, 16)) : 30;
+      const putting = club === 'putter', pd = putting ? Math.min(40, S.distToPin(round)) : 0, back = putting ? Math.max(5, Math.min(9, 4 + 0.35 * pd)) : 9, up = putting ? back * 0.34 : 4.2, ahead = putting ? Math.max(4, Math.min(pd + 1, 16)) : 30;
       // a long putt: slide the camera a little to the side (growing from 3 m to 9 m, up to 1.4 m) so the golfer, who stands at the ball, does not hide the cup
       const nudge = putting ? 1.4 * Math.max(0, Math.min(1, (pd - 3) / 6)) : 0;
       const wx = b.x - dx * back + dz * nudge, wz = b.z - dz * back - dx * nudge;

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: a closer aim camera
+- With any club but the putter, the aim camera is 9 m behind the ball and 4.2 m up (was 15 m and 7 m), so the golfer is larger on screen. The putting camera is unchanged.
+- View only: fingerprints 79 of 79; 127 tests and the emulated phone pass are clean.
+- Not verified: a real phone or laptop; how click-to-aim feels from the lower view; uphill and downhill tees on every course. On a short landscape screen the near tee markers now sit level with the power bar.
+
 ## 0.22.0: a new golfer, a real face, and desktop controls
 Needs engine v0.22.0 (was v0.15.0). The sim is untouched: fingerprints 79 of 79. Golf's freeze is opened for this release at Sego's request.
 - **The golfer:** one continuous body in a man's build, a loose polo with a collar and buttons, and belted trousers (`GOLFER_KIT` in `src/golfer.js`). The weight goes to the lead foot in the follow-through and the trail heel comes up; a putt keeps both feet flat.
