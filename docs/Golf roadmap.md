@@ -236,7 +236,7 @@ Later phases cover both tours: C's new 18-hole courses include forward tees, D's
 
 ### E. Menus and modes
 - [x] E1 Home screen with picture cards and a splash in the style of the newer games (built in 0.28.0)
-- [ ] E2 Course picker: a card per course with picture, identity line, length choice and a flyover
+- [x] E2 Course picker: a card per course with picture, identity line and flyover (built in 0.29.0; the length choice waits for C1)
 - [ ] E3 Career: a tour calendar of events, past seasons, achievements (see `tour.js` and `career.js` in tennis); extend the save code to carry the profile
 - [ ] E4 Practice range and putting green, with the coach line giving hints
 - Done when: a new player reaches the first tee in one tap, and every screen passes the phone check.

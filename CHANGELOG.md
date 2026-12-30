@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0: the course picker
+Released Dec 30, 2026. Engine v0.25.0, as before. A view change: the sim is untouched.
+
+- The course screen is a grid of picture cards, each a frame of that course's first tee (`public/courses/`, made by `tools/menushots.cjs`), with its name, type, par and identity line. The chosen course's name and line show in large type over its flyover (E2, without the round length choice, which needs C1).
+- On a phone held upright the cards are two to a row; sideways, five to a row with names only. A locked course says how to open it everywhere.
+- Not verified: a real phone or laptop, Firefox, Safari.
+
 ## 0.28.0: a new home screen and bluer skies
 Released Dec 30, 2026. Engine v0.25.0, as before. A view change: the sim is untouched.
 

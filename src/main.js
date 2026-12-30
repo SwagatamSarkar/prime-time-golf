@@ -13,7 +13,7 @@ import { coachMode, shotComment, preShotTip } from './coach.js';
 import { chargeStep, puttBarCap, puttBarRange, puttPower, slidOff } from './swing.js';
 import { canChange } from './states.js';
 import { SoundFX } from './audio.js';
-import { buildHole, buildBallRig, buildSky, setPathLine, paintHole, buildTracer, buildFxView, buildRain, buildSunGlow, setTreeSway } from './view.js';
+import { buildHole, buildBallRig, buildSky, setPathLine, buildTracer, buildFxView, buildRain, buildSunGlow, setTreeSway } from './view.js';
 import { buildBackdrop } from './backdrop.js';
 import { WEATHER, weatherFor, withWeather, fogRange, makeRain, rainStep } from './weather.js';
 import { createFx, sinkAmount, flagShake, landingKind } from './fx.js';
@@ -650,21 +650,16 @@ $('settings').addEventListener('click', (e) => {
 $('settings').addEventListener('input', (e) => { if (e.target.id === 'vol') { settings.volume = +e.target.value; sound.setVolume(settings.volume); saveSettings(); } });
 $('settingsBtn').onclick = () => setScreen('settings'); $('setBackHome').onclick = () => setScreen('home');
 
-const thumbs = new Map();
-/** A small top-down picture of a course's first hole, from the same painted ground the game uses (tee at the bottom). */
-function thumb(c) {
-  if (thumbs.has(c.id)) return thumbs.get(c.id);
-  let url = '';
-  try {
-    const src = paintHole(c.hole(0)), W = 84, H = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'), k = Math.min(W / src.width, H / src.height), w = src.width * k, h = src.height * k;
-    g.fillStyle = '#0b1a12'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(src, (W - w) / 2, (H - h) / 2, w, h);
-    url = cv.toDataURL('image/jpeg', 0.85);
-  } catch { /* no picture: the card still works */ }
-  thumbs.set(c.id, url); return url;
+/** A course's picture on the picker: a frame of its first tee (public/courses/, made by tools/menushots.cjs). */
+const picture = (c) => `./courses/${c.id}.jpg`;
+/** The chosen course in large type, over its flyover. */
+function renderHero() {
+  const c = courseById(menuCourse);
+  $('courseHero').innerHTML = `<b>${esc(c.name)}</b><small>${esc(c.theme.label)} · par ${parOf(c)}</small><span>${esc(c.theme.blurb)}</span>`;
 }
 function renderMenu() {
-  $('courses').innerHTML = COURSES.map((c) => `<button type="button" data-course="${c.id}" class="course ${c.id === menuCourse ? 'on' : ''} ${R.courseOpen(profile, c.id) ? '' : 'lock'}" ${R.courseOpen(profile, c.id) ? '' : 'disabled'}>${thumb(c) ? `<img alt="" src="${thumb(c)}" width="84" height="128">` : ''}<span class="ct"><b>${esc(c.name)}</b><small>${esc(c.theme.label)} · par ${parOf(c)}</small><small>${R.courseOpen(profile, c.id) ? esc(c.theme.blurb) : 'Locked: ' + esc(R.COURSE_UNLOCKS[c.id].need)}</small></span></button>`).join('');
+  $('courses').innerHTML = COURSES.map((c) => { const open = R.courseOpen(profile, c.id); return `<button type="button" data-course="${c.id}" class="course ${c.id === menuCourse ? 'on' : ''} ${open ? '' : 'lock'}" aria-pressed="${c.id === menuCourse}" ${open ? '' : 'disabled'}><img alt="" src="${picture(c)}" width="480" height="270"><span class="ct"><b>${esc(c.name)}</b><small class="facts">${esc(c.theme.label)} · par ${parOf(c)}</small><small class="line">${open ? esc(c.theme.blurb) : 'Locked: ' + esc(R.COURSE_UNLOCKS[c.id].need)}</small></span></button>`; }).join('');
+  renderHero();
   renderDiffs(); renderMajorsCard(); renderWho();
   // a newcomer gets one button that goes straight to the first tee
   { const fresh = !profile.rounds; $('quick').style.display = fresh ? '' : 'none'; $('play').classList.toggle('primary', !fresh); }
