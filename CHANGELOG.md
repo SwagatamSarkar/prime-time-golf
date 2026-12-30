@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.27.0: pick your golfer
-Engine v0.25.0, as before. A view change: the sim is untouched.
+Released Dec 30, 2026. Engine v0.25.0, as before. A view change: the sim is untouched.
 
 ### Pick and meet (W5)
 - The home screen has a Men's / Women's tour switch and a button for the golfer you play, which opens a picker: a card for each of the tour's eight golfers, with their look, style, one strength and one weakness in plain words. The pick is remembered, one golfer per tour.
