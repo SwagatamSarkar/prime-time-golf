@@ -14,7 +14,7 @@ const unit = (seed) => (Math.imul((seed >>> 0) ^ 0x9e3779b9, 2246822519) >>> 0) 
 export function weatherFor(seed, setting = 'auto') {
   if (WEATHER[setting]) return WEATHER[setting];
   const u = unit(seed);
-  return u < 0.55 ? WEATHER.clear : u < 0.75 ? WEATHER.overcast : u < 0.88 ? WEATHER.mist : WEATHER.rain;
+  return u < 0.78 ? WEATHER.clear : u < 0.87 ? WEATHER.overcast : u < 0.94 ? WEATHER.mist : WEATHER.rain;
 }
 /** The time-of-day light (from daylight.js) as changed by the weather. */
 export function withWeather(light, w) {

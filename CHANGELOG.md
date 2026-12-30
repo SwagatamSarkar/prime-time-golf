@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: blue skies, planting and calm sound
+- Clear days use a drawn blue sky with drifting clouds in place of the paler photographs. Auto weather is now clear about 78% of the time (was 55%).
+- Grass tufts, flower patches and bushes in the rough, and woodland beyond the edge of play, coloured for each course (`src/meadow.js`). The ball passes through them; the ground's shape is unchanged.
+- A breeze, birdsong or surf to suit the course, and slow soft music, all synthesised (`src/ambience.js`). Settings has a switch for each, and volume and mute apply.
+- Not verified: how any of it sounds, frame rate on a real phone, or all ten courses by eye.
+
 ## Unreleased: tee furniture
 - Yellow tee blocks replace the two white balls and sit just ahead of the ball, clear of the power bar. A hole sign (number, name, par, length) and a golf bag stand on the tee (`src/tee.js`).
 - View only: the ball does not hit them.

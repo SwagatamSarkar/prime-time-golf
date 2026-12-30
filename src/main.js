@@ -18,6 +18,7 @@ import { buildBackdrop } from './backdrop.js';
 import { WEATHER, weatherFor, withWeather, fogRange, makeRain, rainStep } from './weather.js';
 import { createFx, sinkAmount, flagShake, landingKind } from './fx.js';
 import { loadSkyImage } from './skybox.js';
+import { Ambience } from './ambience.js';
 import { damp } from './smooth.js';
 import { NUDGE, aimStep, dragScale, makeWheel, isTapPress, groundHit, nextButton } from './desk.js';
 import { startIndex } from '@prime-time/engine/core/padnav.js';
@@ -43,7 +44,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
 const SET_KEY = 'golf-settings';
-const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false, coach: true, haptics: true }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb, coach: typeof r.coach === 'boolean' ? r.coach : true, haptics: typeof r.haptics === 'boolean' ? r.haptics : true }; } catch { return d; } })();
+const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false, coach: true, haptics: true, ambience: true, music: true }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb, coach: typeof r.coach === 'boolean' ? r.coach : true, haptics: typeof r.haptics === 'boolean' ? r.haptics : true, ambience: r.ambience !== false, music: r.music !== false }; } catch { return d; } })();
 setYards(settings.yards);
 document.body.classList.toggle('cb', settings.cb);
 const needText = (t) => t.replace(/(\d+) m\b/g, (_, n) => dist(+n)); // unlock texts are written in metres
@@ -111,6 +112,9 @@ let tap = null; const TIMED_KEY = 'golf-timed';
 let timed = (() => { try { return localStorage.getItem(TIMED_KEY) !== '0'; } catch { return true; } })();
 const setTimed = (on) => { timed = on; try { localStorage.setItem(TIMED_KEY, on ? '1' : '0'); } catch { /* storage may be off */ } };
 const sound = new SoundFX(); sound.muted = settings.muted; sound.volume = sound.volume * settings.volume / 100;
+const ambience = new Ambience(sound);
+// the menu has sound too, from the first key or tap (a browser will not start audio before one)
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.init());
 let sky = null, skyTheme = null;
 
 // ------------------------------------------------------------ state
@@ -124,6 +128,7 @@ const setBest = (id, n) => { try { localStorage.setItem(bestKey(id), String(n));
 
 function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; document.body.classList.toggle('inmenu', state === 'menu' || state === 'card'); document.body.classList.toggle('holed', state === 'holed'); return true; }
 
+const BLUE_SKY = true; // clear days use the drawn sky; the photographs still give the sun's direction
 // light: the theme's own, graded by the time of day for this hole (src/daylight.js); a loaded sky picture supplies the sun direction and the fog colour
 let wx = WEATHER.clear; // the round's weather (the menu flyover is always clear)
 let theme = null, light = daylight(4, 9), skyImg = null; const baseSunDir = new THREE.Vector3(-70, 110, -50).normalize(), tintC = new THREE.Color();
@@ -140,15 +145,15 @@ function relight() {
   // so it has body, and (in clear weather) half-mixed with the sky picture's horizon so there is no seam where the land meets the picture. It was the picture's
   // horizon alone, near white on all three photos, which washed every course the same pale grey.
   const fog = horizonC.set(T.sky.fog).lerp(skyTopC.set(T.sky.top), 0.3);
-  if (skyImg && wx.sky) fog.lerp(skyImg.fog, 0.5);
+  if (skyImg && wx.sky && !BLUE_SKY) fog.lerp(skyImg.fog, 0.5);
   // weather greys are tinted by the theme too, and darker than before, so mist and rain keep the course's hue
   scene.fog.color.copy(fog).multiply(tintC).lerp(fogTo.setRGB(...wx.fogTo).lerp(horizonC.set(T.sky.fog), 0.25), wx.grey);
   [scene.fog.near, scene.fog.far] = fogRange(T.sky.fogNear * 1.15, T.sky.fogFar * 1.45, wx);
   // clear weather shows the sky picture; any other weather is a flat grey (the picture is a sunny sky)
-  const pic = skyImg && wx.sky;
+  const pic = skyImg && wx.sky && !BLUE_SKY;
   if (!pic) scene.background = scene.fog.color.clone();
   if (pic) { scene.background = skyImg.texture; scene.backgroundIntensity = skyImg.intensity * (0.5 + 0.5 * L.ambient); }
-  if (sky) { sky.group.visible = wx.sky; sky.blend(skyImg ? 0.4 : 1); }
+  if (sky) { sky.group.visible = wx.sky; sky.blend(pic ? 0.4 : 1); }
   if (bd) bd.setFog(scene.fog.color, 0.22 + 0.2 * wx.grey); // R2: was 0.55 * grey, which turned every far shape into a flat grey slab in overcast, mist and rain
   glow.visible = wx.sky; glow.material.opacity = Math.min(1, 0.85 * L.sun);
 }
@@ -552,6 +557,8 @@ function endTutorial() { $('tut').style.display = 'none'; paused = false; last =
 function renderSettings() {
   const seg = (id, opts, cur) => opts.map(([v, l]) => `<button type="button" data-set="${id}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('');
   $('settings').innerHTML = `<div class="set"><span class="hint">Sound</span>${seg('muted', [[false, 'On'], [true, 'Off']], settings.muted)}<input id="vol" type="range" min="0" max="100" value="${settings.volume}" aria-label="Volume"></div>
+    <div class="set"><span class="hint">Nature sounds (breeze, birds, surf)</span>${seg('ambience', [[true, 'On'], [false, 'Off']], settings.ambience)}</div>
+    <div class="set"><span class="hint">Music</span>${seg('music', [[true, 'On'], [false, 'Off']], settings.music)}</div>
     <div class="set"><span class="hint">Reduced motion (no hole flyover, no dust and splash effects)</span>${seg('reduce', [[false, 'Off'], [true, 'On']], settings.reduce)}</div>
     <div class="set"><span class="hint">Distances</span>${seg('yards', [[false, 'Metres'], [true, 'Yards']], settings.yards)}</div>
     <div class="set"><span class="hint">Golfer</span>${seg('lefty', [[false, 'Right-handed'], [true, 'Left-handed']], settings.lefty)}</div>
@@ -974,6 +981,7 @@ function render(now) {
     if (now - miniT > 100) { miniT = now; drawMini(); }
   }
   fx.step(dt); fxView.update();
+  if (theme) ambience.update({ theme: theme.id, on: settings.ambience, music: settings.music, rain: !inMenu && wx.rain > 0 });
   { const wet = !inMenu && wx.rain > 0 && !settings.reduce; rain.mesh.visible = wet; if (wet) { rainStep(rainDrops, dt, { slant: Math.atan2(round.wind.x, 6) * 0.08 + 0.1 }); rain.update(camera.position, camera.position.y - 22); }
     const hear = !inMenu && wx.rain > 0; if (hear !== rainOn) { rainOn = hear; sound.rain(hear); } }
   showTap();
