@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: help for first-time golfers
+- A new player's home screen leads with "First time? Play now", straight to the first tee on Easy.
+- On Easy, a beginner helper (`src/guide.js`) sets the club, aim and gold power mark for each shot, says what to do and what par means, and counts a release within 6% of the bar from the mark as on it.
+- Finished holes are put in plain words, with no groan for a high score. Help lists common golf words. Settings can switch the helper off.
+- The helper makes Easy easier, so Easy records set with it are not comparable with earlier ones. The sim is unchanged.
+- Not verified: with a real first-time player, on a real phone.
+
 ## Unreleased: a landmark for each course, dressing and water edges
 - Each course has its own landmark (windmill, gazebo, pavilion, rock arch, beacon, chalet, beach huts, barn, fountain, clock tower), placed beside the line of play (`src/venue.js`).
 - Marquees, pennants along the opening stretch, and a pale waterline with reeds and lily pads on ponds. The ball passes through all of it.

@@ -40,3 +40,8 @@ test('tips: bunker, crosswind, head and tail wind, slope, putts; nothing when ca
   assert.equal(preShotTip({ ...t, along: 0.08 }).text, 'Uphill lie'); assert.equal(preShotTip({ ...t, along: -0.08 }).text, 'Downhill lie');
   assert.equal(preShotTip({ ...t, putt: true, along: 0.05 }).text, 'Uphill putt'); assert.equal(preShotTip({ ...t, putt: true, along: 0.01 }), null);
 });
+
+test('a tee shot to a pin out of reach is not called short', () => {
+  const c = shotComment({ club: 'driver', putt: false, from: [0, 0], to: [0, 165], surface: 'fairway', pin: [0, 310], aim: 0, wind: { x: 0, z: 0 }, fmt: (m) => `${Math.round(m)} m` });
+  assert.match(c.text, /145 m to go/);
+});

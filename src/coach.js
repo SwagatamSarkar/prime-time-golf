@@ -14,6 +14,8 @@ export function windParts(wind, aim) {
   return { ahead: wind.x * fx + wind.z * fz, right: wind.x * rx + wind.z * rz };
 }
 
+const REACH = 220; // metres: within this, a club can be expected to get there
+
 /**
  * A comment on a shot that came to rest.
  * @param {{ club: string, putt: boolean, from: number[], to: number[], surface: string, pin: number[], aim: number, wind: {x:number,z:number}, fmt: (m:number)=>string }} s
@@ -33,7 +35,9 @@ export function shotComment(s) {
   const w = windParts(s.wind, s.aim), cross = Math.abs(w.right) >= 3 && Math.sign(w.right) === Math.sign(side), lat = Math.max(7, L * 0.06);
   const miss = Math.abs(side) > lat ? `${side > 0 ? 'Pushed right' : 'Pulled left'}` : '';
   const why = cross ? `The wind pushed it ${side > 0 ? 'right' : 'left'}` : '';
-  const longShort = over > Math.max(8, L * 0.07) ? 'long' : over < -Math.max(8, L * 0.07) ? 'short' : '';
+  // a pin further than a full drive is not "short": the shot was never going to reach it
+  const reachable = L <= REACH;
+  const longShort = over > Math.max(8, L * 0.07) ? 'long' : reachable && over < -Math.max(8, L * 0.07) ? 'short' : '';
   const advice = longShort === 'short' ? 'Take one more club next time' : longShort === 'long' ? 'Take one less club, or swing easier' : miss ? (cross ? 'Aim a little into the wind' : 'Check your aim before you swing') : '';
   switch (s.surface) {
     case 'green': return { text: left < 1.5 ? `On the green, ${fmt(left)} from the pin` : `On the green, ${fmt(left)} to go`, sub: 'Choose the putter' };
