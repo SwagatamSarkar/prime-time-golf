@@ -52,7 +52,7 @@
 | Kingsbridge Old Town | European old town: hedged and narrow, a canal, church spires and a hill castle | light | 23 |
 
 ### Presentation
-- **Sixteen golfers:** eight on a men's tour and eight on a women's, each with their own look. A picker is still to come; until then add `?golfer=marlowe` (or another id from `src/field.js`) to the address.
+- **Sixteen golfers:** eight on a men's tour and eight on a women's, each with their own look and strengths (power, accuracy, short game, putting); the women play from forward tees. A picker is still to come; until then add `?golfer=marlowe` (or another id from `src/field.js`) to the address. The daily round and the season play the standard game for now.
 - **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
 - **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
 - **Hole intro, score bug, ball tracer,** blue skies on clear days and photographed skies in other weather, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).

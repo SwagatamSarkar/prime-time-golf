@@ -17,11 +17,11 @@ function open(hole, x, z, r) {
   for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7]]) if (!DRY.has(hole.surfaceAt(x + dx, z + dz))) return false;
   return true;
 }
-/** The best spot beside the line of play between shares `from` and `to` of it: dry, off the fairway, with as few trees as possible. { x, z, y, yaw } (local +z faces the line). */
+/** The best spot beside the line of play between shares `from` and `to` of it (measured from the tee in use): dry, off the fairway, with as few trees as possible. { x, z, y, yaw } (local +z faces the line). */
 export function besideLine(hole, { from, to, side = 1, r = 6 }) {
   let best = null, score = Infinity;
   for (const s of [side, -side]) for (let off = 22; off <= 60; off += 3) for (let k = 0; k <= 6; k++) {
-    const on = atS(hole.path, hole.path.total * (from + ((to - from) * k) / 6)), x = on.x + on.tz * off * s, z = on.z - on.tx * off * s;
+    const t0 = hole.teeS || 0, on = atS(hole.path, t0 + (hole.path.total - t0) * (from + ((to - from) * k) / 6)), x = on.x + on.tz * off * s, z = on.z - on.tx * off * s;
     if (!open(hole, x, z, r)) continue;
     const n = hole.trees.filter((t) => Math.hypot(t.x - x, t.z - z) < r + t.r).length, v = n * 100 + off + (s === side ? 0 : 20);
     if (v < score) { score = v; best = { x, z, y: hole.height(x, z), yaw: Math.atan2(on.x - x, on.z - z) }; }

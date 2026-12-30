@@ -1,5 +1,10 @@
 # Handoff: Prime Time Golf v0.24.0 (fresh context)
 
+> **Dec 30, 2026: W3 (ratings, distances, forward tees) is built as v0.25.0 on `feature/w3-ratings`. Read this block first.**
+> - **State:** a sim change; the 79 earlier fingerprints are unchanged and 40 women's ones are new. `src/ratings.js` holds the step sizes and the women's speed (0.9) and hole share (0.83). It waits for every check, balance included.
+> - **Next:** W4 (seasons). Ask Sego whether a season in progress is finished the old way or restarted. Records and share fields per tour are W4; forward-tee rounds are not saved as records until then.
+> - **CI:** view-only PRs may merge without waiting for the balance run (Sego, Dec 30).
+
 > **Dec 30, 2026: v0.24.0 (W2, figures) is merged (PR #32) and tagged. Read this block first.**
 > - **State:** W1 (PR #31) and W2 (PR #32) are merged; engine pin v0.25.0. In `package-lock.json` only the pin entry changed in W2; its app version still says 0.22.0 (fix with the next version bump).
 > - **Next:** W3 (ratings, women's distances and forward tees; a sim change). Sego approved the step sizes (Dec 30): per rating step about 2% club speed for power, about 8% for spread, short-game control and putting; all-neutral gives today's numbers.
