@@ -149,7 +149,7 @@ function relight() {
   // R2: the horizon colour is the theme's own (sand for the desert, blue-grey for the alpine and the coast, cream for the old town), taken a little toward its sky
   // so it has body, and (in clear weather) half-mixed with the sky picture's horizon so there is no seam where the land meets the picture. It was the picture's
   // horizon alone, near white on all three photos, which washed every course the same pale grey.
-  const fog = horizonC.set(T.sky.fog).lerp(skyTopC.set(T.sky.top), 0.3);
+  const fog = horizonC.set(T.sky.fog).lerp(skyTopC.set(T.sky.top), 0.45);
   if (skyImg && wx.sky && !BLUE_SKY) fog.lerp(skyImg.fog, 0.5);
   // weather greys are tinted by the theme too, and darker than before, so mist and rain keep the course's hue
   scene.fog.color.copy(fog).multiply(tintC).lerp(fogTo.setRGB(...wx.fogTo).lerp(horizonC.set(T.sky.fog), 0.25), wx.grey);
@@ -376,7 +376,7 @@ function renderGolfers() {
 /** A new pick: everything kept per tour (the season, the records line) follows it. */
 function setPick(next) {
   pick = next; who = picked(pick); playing = who; savePick(localStorage, pick);
-  loadSeason(); applyLook(); renderWho(); renderMajorsCard(); $('menuNote').textContent = recordsLine();
+  loadSeason(); applyLook(); renderWho(); renderMajorsCard(); $('menuNote').textContent = homeNote();
 }
 $('tours').addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (b) { setPick({ ...pick, tour: b.dataset.tour }); if ($('menu').dataset.screen === 'golfers') renderGolfers(); } });
 $('golferTours').addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (b) { setPick({ ...pick, tour: b.dataset.tour }); renderGolfers(); } });
@@ -390,6 +390,8 @@ function noteDrive(b) {
   const m = Math.round(Math.hypot(b.x - l.from[0], b.z - l.from[1]));
   if (m > book().drive) { book().drive = m; saveProfile(); driveNote = `New longest drive: ${dist(m)}`; if (!challenge) toast('Longest drive', dist(m), 1800); }
 }
+let linkNote = null; // set when the page was opened from a shared link
+const homeNote = () => (linkNote ? linkNote() : recordsLine());
 function recordsLine(tour = who.tour) {
   const bits = [], rec = R.tourBook(profile, tour);
   if (rec.drive) bits.push(`longest drive ${dist(rec.drive)}`);
@@ -415,7 +417,7 @@ const majorsTitle = (tour) => (tour === 'women' ? "Women's majors" : 'Majors sea
 function renderMajorsCard() {
   const el = $('majors'); if (!el) return;
   const sub = !season ? 'Four tournaments vs rivals' : M.isDone(season) ? 'Season complete: see the results' : `Continue: tournament ${M.nextIndex(season) + 1} of 4`;
-  el.innerHTML = `${majorsTitle(who.tour)}<small>${sub}</small>`;
+  el.querySelector('span').innerHTML = `<b>${majorsTitle(who.tour)}</b><small>${sub}</small>`;
 }
 function showSeason(note = '') {
   $('menu').style.display = 'none'; $('card').style.display = 'none'; $('season').style.display = 'flex'; focusPanel();
@@ -672,6 +674,7 @@ function renderMenu() {
 // ------------------------------------------------------------ menu splash: a flight over the chosen course
 let preview = null; // { course id, hole, t }
 let showcase = 'metro'; // the splash flies over Liberty Heights (a US skyline) and the home screen over Kingsbridge Old Town (Europe), as do the README shots; setup and challenges follow the chosen course
+const PV_LIFT = 12; // the menu's flight looks this far up (m), so the sky shows behind the title
 const FLY_S = 26;   // seconds per hole
 const pvPos = new THREE.Vector3(), pvLook = new THREE.Vector3(), tmpA = new THREE.Vector3();
 function showPreview() {
@@ -696,7 +699,7 @@ function previewFrame(dt, now) {
   // glide toward the pose rather than jumping to it, so small steps in the ground or path never show as a bump; snap on a new hole
   if (preview.fresh) { pvPos.set(...f.pos); pvLook.set(...f.look); preview.fresh = false; }
   else { const k = damp(0.12, dt); pvPos.lerp(tmpA.set(...f.pos), k); pvLook.lerp(tmpA.set(...f.look), k); }
-  camera.position.copy(pvPos); camera.lookAt(pvLook);
+  camera.position.copy(pvPos); camera.lookAt(pvLook.x, pvLook.y + PV_LIFT, pvLook.z);
   holeView.update(now); holeView.slope.visible = false;
 }
 
@@ -864,7 +867,7 @@ function showPointer() {
   $('at').style.display = p ? 'block' : 'none';
   if (p) $('at').style.transform = `translate(${Math.min(innerWidth - 80, mouse.x + 16)}px,${mouse.y - 26}px)`;
 }
-const setScreen = (n) => { $('menu').dataset.screen = n; if (n === 'golfers') { renderGolfers(); $('menu').scrollTop = 0; } if (n === 'home') renderWho(); focusPanel(); showcase = n === 'setup' || n === 'challenges' ? null : 'oldtown'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
+const setScreen = (n) => { $('menu').dataset.screen = n; if (n === 'golfers') { renderGolfers(); $('menu').scrollTop = 0; } if (n === 'home') renderWho(); focusPanel(); showcase = n === 'setup' || n === 'challenges' ? null : 'oldtown'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = homeNote(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
 $('play').onclick = () => setScreen('setup');
 $('start').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
 $('setupBack').onclick = () => setScreen('home');
@@ -1068,7 +1071,7 @@ function render(now) {
 }
 document.body.classList.add('inmenu');
 const linked = roundFromLink(location.hash);
-const note = $('menuNote'); note.textContent = recordsLine();
+const note = $('menuNote'); note.textContent = homeNote();
 renderMenu(); if (!holeView) applyTheme(COURSES[0].theme); // not after the menu's flight has built its own course: that put the first course's sky and backdrop behind another course's hole
 // Splash: the title builds over the course flyover; the menu opens on a tap or key once the bar is full.
 {
@@ -1086,7 +1089,9 @@ if (linked) {
   const c = courseById(linked.course);
   // a link with no golfer is the men's default's round (or an older `?golfer=` link's), whoever is picked here
   const linkGolfer = linked.golfer || golferById(params.get('golfer')).id;
-  note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}${linkGolfer !== who.id ? ` · you play as ${golferById(linkGolfer).name}` : ''}`; $('play').textContent = 'Play shared round';
+  // the link's line stays on the home screen (the records line used to replace it as the splash closed), and follows the golfer picked
+  linkNote = () => `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}${linkGolfer !== who.id ? ` · you play as ${golferById(linkGolfer).name}` : ''}`;
+  note.textContent = homeNote(); $('play').querySelector('b').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id, golfer: linkGolfer }); };
 }
 window.__golf = { coachShow, loadHole, crowd, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };

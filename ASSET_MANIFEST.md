@@ -15,6 +15,10 @@ missing from this list or a row points at a file that is not there. Only CC0 thi
 | `public/assets/sky/links.hdr` | 1K sky HDRI | Poly Haven kloofendal_48d_partly_cloudy_puresky | CC0 | `src/skybox.js` |
 | `public/assets/sky/parkland.hdr` | 1K sky HDRI | Poly Haven farm_field_puresky | CC0 | `src/skybox.js` |
 | `public/assets/sky/desert.hdr` | 1K sky HDRI | Poly Haven kloppenheim_05_puresky | CC0 | `src/skybox.js` |
+| `public/menu/round.jpg` | Home screen tile, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `index.html` |
+| `public/menu/daily.jpg` | Home screen tile, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `index.html` |
+| `public/menu/majors.jpg` | Home screen tile, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `index.html` |
+| `public/menu/challenges.jpg` | Home screen tile, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `index.html` |
 | `public/og.jpg` | Link-preview banner, made by `tools/shots.cjs` (`OG=1`; added Dec 23, 2026, in R2) | Own work | n/a | page `<meta>` |
 
 ## Bundled libraries
