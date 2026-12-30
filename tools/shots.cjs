@@ -11,8 +11,8 @@ const jpg = (file) => ({ path: file, type: 'jpeg', quality: 86 });
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
   const browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const open = async (w, h) => {
-    const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
+  const open = async (w, h, scale = 2) => { // screenshots at 2x so they stay sharp
+    const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale })).newPage();
     page.on('pageerror', (e) => { console.error('page error:', e.message); process.exitCode = 1; });
     await page.addInitScript(() => localStorage.setItem('golf-settings', '{"tut":true}'));
     await page.goto(URL); await page.waitForFunction(() => window.__golf, null, { timeout: 120000 });
@@ -38,7 +38,7 @@ const jpg = (file) => ({ path: file, type: 'jpeg', quality: 86 });
   await drive('links', 'flight.jpg', 3000);
   page = await tee('alpine'); await shot(page, 'aim.jpg'); await page.close();
   // the banner: the splash at 2:1
-  page = await open(1280, 640); await page.waitForTimeout(4000);
+  page = await open(1280, 640, 1); await page.waitForTimeout(4000);
   await page.screenshot(jpg(path.join(ROOT, 'docs/banner.jpg'))); console.log('docs/banner.jpg');
   if (process.env.OG) { fs.copyFileSync(path.join(ROOT, 'docs/banner.jpg'), path.join(ROOT, 'public/og.jpg')); console.log('public/og.jpg'); }
   await browser.close();
