@@ -1,10 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.24.0: sixteen golfers
+Released Dec 30, 2026. Engine v0.25.0 (athlete frames for men and women, each with its own face). The sim is untouched: fingerprints 79 of 79.
+
+### Figures (W2)
+- Every golfer of `src/field.js` can be drawn: their own frame, face, skin, hair, cap or visor, shirt pattern, trousers, shorts or skirt, glove and hand. New `src/wardrobe.js` draws what the rig does not.
+- There is no picker yet (W5): `?golfer=<id>` plays as that golfer. Today's golfer is still the default and follows the handedness setting; he is drawn with the new athlete frame.
+- Unlocked outfits work on both tours.
+- Poses: the cheer is a wide V with the club held up at its own length (it used to stretch to the ground), a sad golfer looks at the grass, the lead glove is on the right hand for left-handers, the visor's band wraps onto the hair, and the skirt's waistband follows the body's lean.
+- `tools/golfers.html` with `tools/golfersheet.cjs` renders all sixteen in any pose, outfit or club.
+- Not verified: a real phone, laptop or GPU, frame rate, how the swing and reactions look in motion, Firefox and Safari. Faces are too small to read on a hole, shoulders are still a bit square, close up the tank tops show thin ragged lines at the shoulders and the men's crop and shaved heads look like skull caps, small patches of leg can show through a skirt at the finish, and on a phone held sideways the score message crosses a cheering golfer's hands and chest.
 
 ### The golfers (W1)
 - `src/field.js`: sixteen fictional golfers, eight on a men's tour and eight on a women's, each with a look, a hand and four ratings (power, accuracy, short game, putting) that add to the same total. The men are today's golfer and the season's seven rivals.
-- Data only: nothing in the game reads it yet, so nothing changes on screen or in the sim (fingerprints 79 of 79).
+- Data only; W2 draws them.
 - Not verified: whether the looks can be told apart once drawn (W2), how strong each rating sheet is in play (W3, W4), and whether every new name is free of a real golfer's (only a brief web search).
 
 ## 0.23.0: a closer camera, a richer course, help for new players

@@ -1,6 +1,6 @@
 # Prime Time Golf roadmap
 
-Updated Dec 30, 2026 (v0.23.0). **Golf is open: the current work is "Release 4 onward" near the end of this file.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1) (Sego, Dec 30). Releases 1 to 3 below are history; their freeze notes no longer apply. Release 1.5 is done (v0.21.0) and v0.22.0 followed.
+Updated Dec 30, 2026 (v0.24.0). **Golf is open: the current work is "Release 4 onward" near the end of this file.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1) (Sego, Dec 30). Releases 1 to 3 below are history; their freeze notes no longer apply. Release 1.5 is done (v0.21.0) and v0.22.0 followed.
 
 Order of games: golf, then tennis, then a small soccer (5v5) prototype. Baseball is parked apart from obvious bugs.
 
@@ -170,7 +170,7 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 This is the current work. It reopens golf from the freeze and takes priority over the older open items in Steps 8 to 13, which are folded in below where they are wanted (gamepad, night, match play, localisation and online stay parked).
 
 ### Before the freeze (Sego, Dec 30, 2026)
-Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1). In order: W1, W2, W3, W4, W5, E1, E2; next is **W1**. This replaces the order at the end of this section until the freeze. The other slices wait. Phone and laptop play tests are still owed.
+Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1). In order: W1, W2, W3, W4, W5, E1, E2; W1 and W2 are built, next is **W3**. This replaces the order at the end of this section until the freeze. The other slices wait. Phone and laptop play tests are still owed.
 
 ### How to run a slice with Claude Code
 One slice per session. Prompt: **"Implement slice <id> from docs/Golf roadmap.md. Read CLAUDE.md, HANDOFF.md and the Release 4 rules first."**
@@ -208,7 +208,7 @@ Two tours with the same features: a PGA-style men's tour (today's game, extended
 Each tour has eight distinct golfers. The player picks one; the other seven are the rivals. **With the default golfer and settings, today's rounds, records, share links, the daily round and every existing fingerprint stay exactly as they are.**
 
 - [x] W1 **The golfers** (built; Sego approved the names and ratings, Dec 30). Pure `src/field.js`, sixteen in all: id, name, tour, look (skin, hair colour and style, outfit), handedness, and four ratings (power, accuracy, short game, putting). Every golfer has the same rating total; each has a clear strength and weakness (long hitter, fairway metronome, wedge artist, putting ace and so on), mirrored across the tours. The men are today's golfer (the default, every rating neutral, a balanced all-rounder) and the seven rivals in `src/season.js`, keeping their names. Sego approves names and sheet before W2.
-- [ ] W2 **Figures.** `src/golfer.js` draws whichever golfer is chosen, using the engine's `figure: 'man'` or `'woman'` (see tennis `rigfigures.js`). All eight in a tour must be told apart at camera distance: build hair, headwear, build and kit differences in golf, or add them to the engine in its own repo and bump the tag. Unlockable outfits work on both tours. Check grip, club head on the ground, swing, reactions and left-handers. View only.
+- [x] W2 **Figures** (built in 0.24.0; Sego judges the looks from frames). `src/golfer.js` draws whichever golfer is chosen, using the engine's `figure: 'athleteMan'` or `'athlete'` (engine 0.25.0). All eight in a tour must be told apart at camera distance: build hair, headwear, build and kit differences in golf, or add them to the engine in its own repo and bump the tag. Unlockable outfits work on both tours. Check grip, club head on the ground, swing, reactions and left-handers. View only.
 - [ ] W3 **Ratings, distances and tees (sim).** Ratings scale speed, spread, short-game control and putting in small steps on both tours; all-neutral gives today's numbers. The women's tour also gets its own club speeds and a forward tee on every existing hole, chosen by a `tour` setting that defaults to the men's game. Each forward tee needs a fair carry over hazards (check all 60 holes) and women's par where the length calls for it. Ask Sego for the size of the steps. Log tour and golfer for replay; record baselines for both tours.
 - [ ] W4 **Seasons.** Four fictional majors per tour against that tour's other seven golfers, with their ratings shaping `rivalRound`. Separate saved seasons, save codes, records and share-link fields. Ratings change how the men's rivals score, so bump `SEASON_VERSION` and ask Sego whether a season in progress is finished the old way or restarted.
 - [ ] W5 **Pick and meet.** A tour choice on the home screen, a golfer picker with a card per golfer (look, strengths in plain words), and the same card at the first tee. The first-timer button still works in one tap with the default golfer. Passes the phone check.

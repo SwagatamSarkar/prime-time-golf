@@ -1,4 +1,4 @@
-# Prime Time Golf v0.23.0
+# Prime Time Golf v0.24.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -52,6 +52,7 @@
 | Kingsbridge Old Town | European old town: hedged and narrow, a canal, church spires and a hill castle | light | 23 |
 
 ### Presentation
+- **Sixteen golfers:** eight on a men's tour and eight on a women's, each with their own look. A picker is still to come; until then add `?golfer=marlowe` (or another id from `src/field.js`) to the address.
 - **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
 - **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
 - **Hole intro, score bug, ball tracer,** blue skies on clear days and photographed skies in other weather, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
@@ -103,7 +104,7 @@ npm run build
 - `design.js`, `themes.js`, `courses.js`: a short hole spec becomes shapes, a surface grid, trees and a validator. To add a hole, add a spec.
 - `sim.js`: pure, tested physics and rules (flight, wind and gusts, slope rolling, trees, scoring, the caddie). `season.js`: the Majors season.
 - `view.js`, `surface.js`, `skyimage.js`, `skybox.js`: the 3D terrain, painted ground, water and sky. `trees.js`: the code-drawn trees, cacti, rocks and bushes.
-- `flyover.js`, `broadcast.js`: cameras. `golfer.js`: the golfer and clubs. `desk.js`: keyboard and mouse rules (pure).
+- `flyover.js`, `broadcast.js`: cameras. `field.js`: the sixteen golfers (pure data). `golfer.js`: their poses and clubs. `wardrobe.js`: hair, headwear, skirt, glove and shoes. `desk.js`: keyboard and mouse rules (pure).
 - `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
 - `stand.js`: the last green's grandstand and gallery. `coach.js`: the coach line's comments and tips, pure and derived from the shot result. `swing.js`: the charge bar, the putting bar and slide-off-to-cancel.
 - `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`.

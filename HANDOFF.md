@@ -1,6 +1,14 @@
-# Handoff: Prime Time Golf v0.23.0 (fresh context)
+# Handoff: Prime Time Golf v0.24.0 (fresh context)
 
-> **Dec 30, 2026: v0.23.0 is out and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); W1 is built (`src/field.js`); next is W2 in `docs/Golf roadmap.md`, one slice per session (Sego approved the sixteen names and ratings, Dec 30). Freeze notes below are history.
+> **Dec 30, 2026: W2 (figures) is built as v0.24.0 on `feature/w2-figures` (worktree `Games/Repos/prime-time-golf-w1`). Read this block first.**
+> - **State:** W1 (PR #31) is merged. W2 goes in by its own PR: all checks, then **ask before merging**, then tag `v0.24.0` from `main`. Engine pin v0.25.0. In `package-lock.json` only the pin entry changed; its app version still says 0.22.0.
+> - **Next:** W3 (ratings, distances and forward tees; a sim change: ask Sego for the size of the steps first).
+> - **Sego judges the looks from frames** (`tools/golfersheet.cjs`). Sego can't play-test on a phone or laptop for now.
+> - **Seen, not fixed:** shoulders a bit square; close up, ragged lines at the shoulders of the tank tops (engine) and skull-cap-like crop and shaved hair; faces too small to read on a hole (W5's card); small patches of leg through a skirt at the finish; on a sideways phone the score message crosses a cheering golfer. README screenshots and `og.jpg` still show the old figure (small in them).
+> - **Dev server:** stop it by port (`kill $(lsof -t -iTCP:5199 -sTCP:LISTEN)`), not by the `npm run dev` pid.
+> - **Tennis** could use the frames later (engine pin, one line; hair would move to the engine). It is frozen: only if asked.
+
+> **Dec 30, 2026: v0.23.0 is out and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); W1 and W2 are built; next is W3 in `docs/Golf roadmap.md`, one slice per session (Sego approved the sixteen names and ratings, Dec 30). Freeze notes below are history.
 
 Last updated Dec 30, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
 

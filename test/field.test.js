@@ -30,11 +30,11 @@ test('no two golfers in a tour play alike, and the tours mirror each other', () 
   assert.deepEqual(tourGolfers('women').map(sheet), tourGolfers('men').map(sheet));
 });
 
-test('within a tour each golfer has their own shirt colour and their own head (hair style and cap)', () => {
+test('within a tour each golfer has their own shirt colour and their own head (hair style, hair colour and headwear)', () => {
   for (const t of TOURS) {
     const g = tourGolfers(t);
     assert.equal(new Set(g.map((x) => x.look.shirt)).size, 8, t);
-    assert.equal(new Set(g.map((x) => [x.look.hairStyle, x.look.cap, x.look.hair].join())).size, 8, t);
+    assert.equal(new Set(g.map((x) => [x.look.hairStyle, x.look.hat, x.look.hair].join())).size, 8, t);
   }
 });
 

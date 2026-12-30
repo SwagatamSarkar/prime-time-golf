@@ -2,6 +2,8 @@
 // Figure frame: +x is the figure's left (toward the target for a right-hander), +z is forward (toward the ball), +y up.
 import * as THREE from 'three';
 import { createFigure, setCharacterDetail } from '@prime-time/engine/figure/rig.js';
+import { defaultGolfer } from './field.js';
+import { buildHair, buildHeadwear, buildSkirt, buildGlove, buildShoes } from './wardrobe.js';
 
 export const STAND = 0.9;          // metres from the ball to the golfer's feet line
 export const DOWNSWING_S = 0.22;   // release to impact; the ball is struck at the end of it
@@ -29,8 +31,8 @@ export function swingPose(p, a, putter = false) {
   const grip = PIVOT.clone().addScaledVector(DOWN, Math.cos(a) * ARM).addScaledVector(BACK, Math.sin(a) * ARM);
   const hinge = putter ? a : clamp(a * 1.7, -4.3, 4.3); // the wrists cock: the shaft turns further than the arms
   const head = grip.clone().addScaledVector(SHAFT, Math.cos(hinge) * SHAFT_LEN).addScaledVector(BACK, Math.sin(hinge) * SHAFT_LEN);
-  p.hipsY = 0.84 + Math.min(0.04, Math.max(0, -a) * 0.02);
-  p.pitch = 0.42 - clamp(-a / 2.5, 0, 1) * 0.36;
+  p.hipsY = 0.892 + Math.min(0.04, Math.max(0, -a) * 0.02);
+  p.pitch = 0.36 - clamp(-a / 2.5, 0, 1) * 0.3;
   p.yaw = putter ? -a * 0.12 : -a * 0.4; p.roll = 0;
   p.handR.copy(grip).add(V(-0.035, -0.02, 0)); p.handL.copy(grip).add(V(0.035, 0.02, 0));
   p.footR.set(-0.22, 0, 0); p.footL.set(0.22, 0, 0);
@@ -43,7 +45,18 @@ export function swingPose(p, a, putter = false) {
   return head;
 }
 
-export const newPose = () => ({ hipsX: 0, hipsY: 0.84, pitch: 0.42, yaw: 0, roll: 0, shoeR: { pitch: 0, yaw: -0.12 }, shoeL: { pitch: 0, yaw: 0.2 }, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
+export const newPose = () => ({ hipsX: 0, hipsY: 0.892, pitch: 0.36, yaw: 0, roll: 0, shoeR: { pitch: 0, yaw: -0.12 }, shoeL: { pitch: 0, yaw: 0.2 }, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
+
+/**
+ * Where the club head is while reacting: on the grass beside the lead foot, or held up overhead in a cheer. The club
+ * keeps its length in the raised hand.
+ */
+export function reactionClub(hand, mood, t) {
+  const head = V(hand.x + 0.12, 0.05, hand.z + 0.35);
+  if (mood !== 'cheer') return head;
+  const k = ease(clamp(t / 0.35, 0, 1));
+  return head.sub(hand).normalize().lerp(V(0.35, 0.93, 0.05), k).normalize().multiplyScalar(SHAFT_LEN).add(hand);
+}
 
 /** Reaction for a finished hole, `d` strokes against par: 'cheer', 'sad' or 'nod'. */
 export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
@@ -57,7 +70,8 @@ export function reactionPose(p, mood, t) {
   if (mood === 'cheer') {
     const hop = t < 2.6 ? Math.abs(Math.sin(t * 6.5)) * 0.2 : 0, pump = Math.sin(Math.min(t, 2.6) * 11) * 0.12;
     p.hipsY += hop; p.footR.y = hop * 0.9; p.footL.y = hop * 0.9; p.roll = Math.sin(t * 6.5) * 0.08 * (t < 2.6 ? 1 : 0);
-    p.handR.set(-0.34, 0.8 + (1.15 + pump) * k, 0.1); p.handL.set(0.34, 0.8 + (1.15 - pump) * k, 0.1);
+    // nearly straight arms in a wide V, so they stay clear of the face
+    p.handR.set(-0.3 - 0.3 * k, 0.8 + hop + (1.24 + pump) * k, -0.06); p.handL.set(0.3 + 0.3 * k, 0.8 + hop + (1.24 - pump) * k, -0.06);
   } else if (mood === 'nod') {
     const hop = t > 0.15 && t < 0.55 ? Math.sin((t - 0.15) / 0.4 * Math.PI) * 0.1 : 0, wave = Math.sin(t * 8) * 0.12 * (t < 2 ? 1 : 0);
     p.hipsY += hop; p.footR.y = hop; p.footL.y = hop;
@@ -70,10 +84,41 @@ export function reactionPose(p, mood, t) {
 /** Engine v0.22: one continuous body in a man's build, a loose polo with a collar and buttons, belted trousers. */
 export const GOLFER_KIT = { build: 'smooth', figure: 'man', neck: 'polo', sleeves: 'short', legwear: 'long', fit: 'loose', face: 'sculpted', hands: 'fist', shirtTrim: 'plain', wristbands: false };
 
+/**
+ * The rig's kit for a golfer of `field.js`. `outfit` is an unlocked outfit's colours (shirt, pants, trim), worn over the
+ * golfer's own on either tour; null for their own. The rig's own cap is always off: wardrobe.js draws the headwear.
+ */
+export function kitFor(who, outfit = null) {
+  const l = who.look, c = outfit || l, woman = who.tour === 'women';
+  // `hands` is set once at creation: sending it again would put the rig's older, flat hands back.
+  const { hands, ...base } = GOLFER_KIT;
+  return {
+    ...base, figure: woman ? 'athlete' : 'athleteMan', fit: 'loose', headwear: 'none',
+    legwear: l.legwear === 'skirt' ? 'bare' : l.legwear, sleeves: l.sleeves, design: l.design, height: l.build[0], girth: l.build[1],
+    // the rig's own curls stand out past wardrobe.js's curly shape, beside the face
+    skin: l.skin, hair: l.hair, hairStyle: l.hairStyle === 'curly' ? 'crop' : l.hairStyle, shirt: c.shirt, pants: c.pants, trim: c.trim,
+  };
+}
+
+/** Which of wardrobe.js's hair shapes a golfer wears over the rig's close cap; null for a shaved head. */
+const CUTS = { shaved: null, curly: 'shortCurly', bun: 'shortBun', crop: 'short' };
+export const hairFor = (who) => (who.tour === 'women' ? who.look.hairStyle : CUTS[who.look.hairStyle]);
+
 export function createGolfer(scene, { detail = true } = {}) {
   setCharacterDetail(detail);
-  const fig = createFigure(scene, { shirt: 0xc8102e, pants: 0x1f2a3a, hair: 0x3a2618, shoes: 0xf2f2f2, trim: 0xffffff });
+  const fig = createFigure(scene, { shoes: 0xf2f2f2 });
   fig.setKit(GOLFER_KIT);
+  const headwear = buildHeadwear(fig.head), shoes = buildShoes(fig), skirt = buildSkirt(fig.hips), hair = buildHair(fig.head), glove = buildGlove(fig);
+  function dress(who, outfit = null) {
+    const kit = kitFor(who, outfit), l = who.look;
+    fig.setKit(kit);
+    hair(hairFor(who), l.hat === 'cap', l.hair);
+    headwear(l.hat, outfit || l.hatColor === null ? kit.shirt : l.hatColor, kit.trim, hairFor(who));
+    shoes(kit.height);
+    fig.head.scale.setScalar(1.11); // the rig's head is a touch large for a golfer seen close up
+    skirt.mesh.visible = l.legwear === 'skirt'; if (skirt.mesh.visible) skirt.colour(kit.pants, kit.trim);
+  }
+  dress(defaultGolfer());
   const club = new THREE.Group();
   const steel = new THREE.MeshPhongMaterial({ color: 0xcfd6dc, shininess: 80, specular: 0x666666 }), dark = new THREE.MeshPhongMaterial({ color: 0x20242a, shininess: 60, specular: 0x444444 }), rubber = new THREE.MeshLambertMaterial({ color: 0x18181a });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.008, 1, 6), steel);
@@ -90,7 +135,7 @@ export function createGolfer(scene, { detail = true } = {}) {
   const headFor = (id) => ({ driver: 'driver', wood: 'driver', iron5: 'iron', iron: 'iron', iron9: 'iron', wedge: 'wedge', sand: 'wedge', putter: 'putter' }[id] || 'iron');
   let kind = 'driver'; heads.driver.visible = true;
   shaft.castShadow = true; club.add(shaft, grip); fig.root.add(club);
-  const pose = newPose(), UP = V(0, 1, 0), dir = V();
+  const pose = newPose(), UP = V(0, 1, 0), dir = V(), look = V();
   let t = 0, mode = 'swing';
 
   const UPSHAFT = V();
@@ -102,8 +147,11 @@ export function createGolfer(scene, { detail = true } = {}) {
   }
   // The rig mirrors a left-hander itself (setMirror), which the one-piece body needs: a negative scale on the root would turn it inside out.
   function stand(x, y, z, heading, lefty = false) { fig.setMirror(lefty); fig.root.position.set(x, y, z); fig.root.rotation.y = heading; }
+  function update() { fig.update(pose); glove(); if (skirt.mesh.visible) skirt.drape(fig.joints, fig.torso.rotation.x); }
   return {
     figure: fig,
+    /** Draw this golfer of `field.js`, in an unlocked outfit's colours or (null) their own. */
+    dress,
     /** Feet position in the world (y = ground height) and the direction the ball will be hit. A left-hander is the mirror image across the aim line (the caller puts them on the other side of the ball). */
     place(x, y, z, aim, lefty = false) { stand(x, y, z, Math.atan2(-Math.cos(aim), Math.sin(aim)) + (lefty ? Math.PI : 0), lefty); },
     /** Stand at a spot facing `heading`, off the swing (a finished hole). */
@@ -114,14 +162,16 @@ export function createGolfer(scene, { detail = true } = {}) {
       const headAt = swingPose(pose, angle, putter);
       pose.dt = dt; pose.lookAt = lookAt;
       setClub(headAt, pose.handL);
-      fig.setFace('focus'); fig.update(pose);
+      fig.setFace('neutral'); update();
     },
     react(mood, dt) {
       if (mode !== mood) { mode = mood; t = 0; }
-      t += dt; reactionPose(pose, mood, t); pose.dt = dt; pose.lookAt = null;
-      // the club hangs from the left hand
-      setClub(V(pose.handL.x + 0.12, 0.05, pose.handL.z + 0.35), pose.handL);
-      fig.setFace(mood === 'sad' ? 'sad' : 'joy'); fig.update(pose);
+      t += dt; reactionPose(pose, mood, t); pose.dt = dt;
+      // a sad golfer looks at the grass just ahead
+      pose.lookAt = mood === 'sad' ? fig.root.localToWorld(look.set(0, 0, 2.6)) : null;
+      // the club is in the left (lead) hand
+      setClub(reactionClub(pose.handL, mood, t), pose.handL);
+      fig.setFace(mood === 'sad' ? 'sad' : 'joy'); update();
     },
     /** Which club is in hand: 'driver', 'iron', 'wedge' or 'putter'. */
     setClub(id) { const next = headFor(id); if (next === kind) return; heads[kind].visible = false; kind = next; heads[kind].visible = true; },
