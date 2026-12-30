@@ -12,7 +12,10 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COURSES, seededCourse } from '../src/courses.js';
 import * as S from '../src/sim.js';
-import { RIVALS, rivalRound } from '../src/season.js';
+import { RIVALS, rivalRound, rivalsFor } from '../src/season.js';
+import { defaultGolfer } from '../src/field.js';
+
+const ALL_RIVALS = [...RIVALS, ...rivalsFor(defaultGolfer('women').id)]; // both tours: ids differ
 import { mulberry } from './lib/scripted.mjs';
 
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith(`--${n}=`)); return a ? a.split('=')[1] : d; };
@@ -54,7 +57,7 @@ for (const c of courses) for (const d of diffs) for (const kind of ['caddie', 'h
 const rivals = {};
 for (const c of courses) for (const d of diffs) {
   const p = c.holes.reduce((n, h) => n + h.par, 0);
-  rivals[`${c.id}/${d}`] = Object.fromEntries(RIVALS.map((rv) => [rv.id, +mean(Array.from({ length: 200 }, (_, i) => rivalRound(rv, c, 9000 + i, 0, d).reduce((n, v) => n + v, 0) - p)).toFixed(2)]));
+  rivals[`${c.id}/${d}`] = Object.fromEntries(ALL_RIVALS.map((rv) => [rv.id, +mean(Array.from({ length: 200 }, (_, i) => rivalRound(rv, c, 9000 + i, 0, d).reduce((n, v) => n + v, 0) - p)).toFixed(2)]));
 }
 
 // ---- report
@@ -62,13 +65,13 @@ const pad = (v, n) => String(v).padStart(n), sgn = (v) => (v > 0 ? '+' : '') + v
 console.log(`Balance run: ${SEEDS} rounds per cell, ${((Date.now() - t0) / 1000).toFixed(0)} s. Score is strokes against par for the six holes.\n`);
 console.log('course       diff      | caddie: to par  sd  birdies dbl+ pen pick | human: to par  sd  birdies dbl+ pen pick | rivals best..worst (to par)');
 for (const c of courses) for (const d of diffs) {
-  const a = res[`${c.id}/${d}/caddie`], b = res[`${c.id}/${d}/human`], rv = Object.values(rivals[`${c.id}/${d}`]);
+  const a = res[`${c.id}/${d}/caddie`], b = res[`${c.id}/${d}/human`], rv = RIVALS.map((r) => rivals[`${c.id}/${d}`][r.id]);
   console.log(`${c.id.padEnd(12)} ${d.padEnd(9)} | ${pad(sgn(a.toPar), 14)} ${pad(a.sd, 4)} ${pad(a.birdies, 7)} ${pad(a.doubles, 4)} ${pad(a.penalties, 3)} ${pad(a.pickups, 4)} | ${pad(sgn(b.toPar), 13)} ${pad(b.sd, 4)} ${pad(b.birdies, 7)} ${pad(b.doubles, 4)} ${pad(b.penalties, 3)} ${pad(b.pickups, 4)} | ${sgn(Math.min(...rv))} .. ${sgn(Math.max(...rv))}`);
 }
 // where do the players land among the rivals (on average strokes, ties go against the player)
 console.log('\nPlace among the seven rivals by mean score (1 = beats them all), standard difficulty:');
 for (const c of courses) {
-  const rv = Object.entries(rivals[`${c.id}/standard`]), row = ['caddie', 'human'].map((k) => `${k} ${1 + rv.filter(([, v]) => v <= res[`${c.id}/standard/${k}`].toPar).length}`);
+  const rv = RIVALS.map((r) => [r.id, rivals[`${c.id}/standard`][r.id]]), row = ['caddie', 'human'].map((k) => `${k} ${1 + rv.filter(([, v]) => v <= res[`${c.id}/standard/${k}`].toPar).length}`);
   console.log(`  ${c.id.padEnd(12)} ${row.join('   ')}   (rivals ${rv.map(([id, v]) => `${id} ${sgn(v)}`).join(', ')})`);
 }
 // holes that look off on their own (caddie, standard)

@@ -1,4 +1,10 @@
-# Handoff: Prime Time Golf v0.24.0 (fresh context)
+# Handoff: Prime Time Golf v0.26.0 (fresh context)
+
+> **Dec 30, 2026: W4 (seasons) is built as v0.26.0 on `feature/w4-seasons`. Read this block first.**
+> - **State:** a season and records per tour, ratings shape the rivals, `SEASON_VERSION` 3 (an old season is restarted, Sego's choice). Physics fingerprints 119 of 119; the rival rows of the balance baseline moved. It waits for every check, balance included.
+> - **Judgment call to confirm:** the daily round and the challenges now use the chosen golfer (default golfer unchanged).
+> - **Open:** women's rivals are not adjusted for the scripted women scoring about a stroke better; tuning waits until after W4 (Sego).
+> - **Next:** W5 (tour choice and golfer picker).
 
 > **Dec 30, 2026: W3 (ratings, distances, forward tees) is built as v0.25.0 on `feature/w3-ratings`. Read this block first.**
 > - **State:** a sim change; the 79 earlier fingerprints are unchanged and 40 women's ones are new. `src/ratings.js` holds the step sizes and the women's speed (0.9) and hole share (0.83). It waits for every check, balance included.

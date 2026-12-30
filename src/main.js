@@ -125,9 +125,9 @@ let state = 'menu', round = null, session = null, holeView = null, course = COUR
 let aim = 0, club = 'driver', charge = 0, charging = false, camPos = new THREE.Vector3(0, 8, -14), camLook = new THREE.Vector3(), acc = 0, last = performance.now();
 let toastTimer = 0, dirty = true, tip = null, challenge = null;
 const keys = new Set();
-const bestKey = (id) => `golf-best-${id}`;
-const best = (id) => { try { return Number(localStorage.getItem(bestKey(id))) || null; } catch { return null; } };
-const setBest = (id, n) => { try { localStorage.setItem(bestKey(id), String(n)); } catch { /* storage may be off */ } };
+const bestKey = (id, tour) => (tour === 'women' ? `golf-best-women-${id}` : `golf-best-${id}`);
+const best = (id, tour = 'men') => { try { return Number(localStorage.getItem(bestKey(id, tour))) || null; } catch { return null; } };
+const setBest = (id, tour, n) => { try { localStorage.setItem(bestKey(id, tour), String(n)); } catch { /* storage may be off */ } };
 
 function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; document.body.classList.toggle('inmenu', state === 'menu' || state === 'card'); document.body.classList.toggle('holed', state === 'holed'); return true; }
 
@@ -204,11 +204,11 @@ const pickWeather = (seed) => { const q = params.get('weather'); wx = WEATHER[q]
 function startRound(kind) {
   driveNote = ''; challenge = null;
   preview = null;
-  // The golfer's ratings and tee apply to ordinary and shared rounds. The daily round and the season stay the standard game until W4.
-  const plays = kind.kind === 'daily' || kind.season ? defaultGolfer('men') : who;
-  session = kind; session.golfer = plays === defaultGolfer('men') ? null : plays.id;
-  guideKey = ''; course = seededCourse(courseById(kind.course || menuCourse), kind.seed, forwardTee(plays)); session.course = course.id; // the cup is drawn from the round's seed
-  round = S.newRound(course, kind.seed, kind.diff || 'standard', modsFor(plays));
+  // Every round is played as a golfer, with their ratings and tee: a season or a shared link names one, otherwise it is yours.
+  playing = kind.golfer ? golferById(kind.golfer) : who; applyLook();
+  session = kind; session.golfer = playing.id;
+  guideKey = ''; course = seededCourse(courseById(kind.course || menuCourse), kind.seed, forwardTee(playing)); session.course = course.id; // the cup is drawn from the round's seed
+  round = S.newRound(course, kind.seed, kind.diff || 'standard', modsFor(playing));
   seedRandom(kind.seed); pickWeather(kind.seed);
   $('menu').style.display = 'none'; $('card').style.display = 'none';
   go('aim'); loadHole(0);
@@ -304,15 +304,15 @@ function drawMini() {
 function showCard() {
   go('card');
   if (session && session.season) { showTournamentCard(); return; }
-  const t = S.totals(round), prev = best(course.id), daily = session.kind === 'daily', ranked = !offRecord();
-  if (ranked && (!prev || t.strokes < prev)) setBest(course.id, t.strokes);
+  const t = S.totals(round), tour = playing.tour, prev = best(course.id, tour), daily = session.kind === 'daily';
+  if (!prev || t.strokes < prev) setBest(course.id, tour, t.strokes);
   const cards = course.holes.map((_, i) => S.cardScore(round, i)), { imp, fresh } = logRound({ strokes: cards, toPar: t.toPar, daily });
   const streak = daily ? R.liveStreak(profile, session.date) : 0;
-  const rows = course.holes.map((hs, i) => `<tr><td>${i + 1}</td><td>${esc(hs.name)}</td><td>${hs.par}</td><td>${cards[i]}</td><td>${esc(S.scoreName(cards[i], hs.par))}</td><td>${R.holeBest(profile, course.id, i)}${imp.get(i) ? ' ★' : ''}</td></tr>`).join('');
-  const link = location.origin + location.pathname + (session.golfer ? `?golfer=${session.golfer}` : '') + linkFor({ seed: session.seed, build: BUILD, course: course.id, diff: round.diff });
+  const rows = course.holes.map((hs, i) => `<tr><td>${i + 1}</td><td>${esc(hs.name)}</td><td>${hs.par}</td><td>${cards[i]}</td><td>${esc(S.scoreName(cards[i], hs.par))}</td><td>${R.holeBest(book(), course.id, i)}${imp.get(i) ? ' ★' : ''}</td></tr>`).join('');
+  const link = location.origin + location.pathname + linkFor({ seed: session.seed, build: BUILD, course: course.id, diff: round.diff, golfer: session.golfer });
   $('card').style.display = 'flex'; focusPanel();
   $('card').innerHTML = `<h1>${S.toParText(t.toPar)} · ${t.strokes} strokes</h1><div class="hint">${esc(course.name)}</div><table><tr><th>#</th><th>Hole</th><th>Par</th><th>Score</th><th></th><th>Best</th></tr>${rows}</table>
-    <div class="hint">Par ${parOf(course)}${ranked ? ` · best ${Math.min(prev || 999, t.strokes)}${!prev || t.strokes < prev ? ' (new best)' : ''}` : ' · forward tees: records are not kept yet'}</div><div class="hint">${esc(driveNote)}${driveNote ? ' · ' : ''}${esc(recordsLine())}</div>${streak > 1 ? `<div class="hint gold">Daily streak: ${streak} days</div>` : ''}${freshHtml(fresh)}
+    <div class="hint">Par ${parOf(course)} · best ${Math.min(prev || 999, t.strokes)}${!prev || t.strokes < prev ? ' (new best)' : ''}</div><div class="hint">${esc(driveNote)}${driveNote ? ' · ' : ''}${esc(recordsLine(tour))}</div>${streak > 1 ? `<div class="hint gold">Daily streak: ${streak} days</div>` : ''}${freshHtml(fresh)}
     <div class="row"><button id="again" type="button" class="primary">New round</button><button id="same" type="button">Same round again</button><button id="copy" type="button">Copy round link</button><button id="copyRes" type="button">Copy result</button><button id="tomenu" type="button">Menu</button></div>
     <div class="hint" id="cardNote"></div>`;
   $('again').onclick = () => startRound({ ...randomRound(), course: course.id, diff: session.diff });
@@ -322,14 +322,21 @@ function showCard() {
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('cardNote').textContent = 'Link copied. It opens this round (same course and seed).'; } catch { $('cardNote').textContent = link; } };
 }
 // ------------------------------------------------------------ difficulty and the Majors season
-const DIFF_KEY = 'golf-diff', SEASON_KEY = 'golf-season-v1';
+const DIFF_KEY = 'golf-diff';
+const SEASON_KEYS = { men: 'golf-season-v1', women: 'golf-season-women-v1' }; // one saved season per tour
+// Who is playing: until the picker (W5), `?golfer=<id>` from field.js; anything else is today's golfer.
+const who = golferById(params.get('golfer'));
+let playing = who; // the golfer of the round in play: a season or a shared link may name another
+const book = () => R.tourBook(profile, playing.tour);
 let menuDiff = (() => { try { const d = localStorage.getItem(DIFF_KEY); return S.DIFFS[d] ? d : 'easy'; } catch { return 'easy'; } })(); // Easy for a new player; a saved choice is kept
 function renderDiffs() { $('diffs').innerHTML = Object.values(S.DIFFS).map((d) => `<button type="button" data-diff="${d.id}" class="${d.id === menuDiff ? 'on' : ''}" title="${d.id === 'easy' ? 'Gentler wind, a wider sweet spot' : d.id === 'pro' ? 'Gusting wind, faster greens, a narrow sweet spot' : 'The original game'}">${d.label}</button>`).join(''); }
 $('diffs').addEventListener('click', (e) => { const b = e.target.closest('[data-diff]'); if (!b) return; menuDiff = b.dataset.diff; try { localStorage.setItem(DIFF_KEY, menuDiff); } catch { /* storage may be off */ } renderDiffs(); });
-const slim = (s) => ({ v: s.v, seed: s.seed, diff: s.diff, results: s.results.map((r) => ({ strokes: r.strokes })) });
-function loadSeason() { try { const raw = localStorage.getItem(SEASON_KEY); return raw ? M.cleanSeason(JSON.parse(raw)) : null; } catch { return null; } }
-function saveSeason() { try { localStorage.setItem(SEASON_KEY, JSON.stringify(slim(season))); } catch { /* storage may be off */ } }
-let season = loadSeason();
+const slim = (s) => ({ v: s.v, seed: s.seed, diff: s.diff, golfer: s.golfer, results: s.results.map((r) => ({ strokes: r.strokes })) });
+const storedSeason = () => { try { return JSON.parse(localStorage.getItem(SEASON_KEYS[who.tour]) || 'null'); } catch { return null; } };
+function saveSeason(s = season) { try { localStorage.setItem(SEASON_KEYS[M.seasonGolfer(s).tour], JSON.stringify(slim(s))); } catch { /* storage may be off */ } }
+let season = M.cleanSeason(storedSeason());
+// a season from before golfer ratings cannot be finished (the rivals would score differently): say so when a new one is made
+let oldSeason = !season && Number(storedSeason()?.v) < M.SEASON_VERSION;
 // ------------------------------------------------------------ profile: records, bests, streak, unlocks (step 5)
 const profile = R.load(localStorage);
 const saveProfile = () => R.save(localStorage, profile);
@@ -339,40 +346,34 @@ const saveProfile = () => R.save(localStorage, profile);
   if (season) profile.rounds = Math.max(profile.rounds, season.results.length);
   R.claim(profile); saveProfile();
 })();
-// Who is playing: until the picker (W5), `?golfer=<id>` from field.js; anything else is today's golfer.
-const who = golferById(params.get('golfer'));
 // Today's golfer follows the handedness setting; any other golfer has their own.
-const isLefty = () => (who === defaultGolfer('men') ? settings.lefty : who.hand === 'left');
+const isLefty = () => (playing === defaultGolfer('men') ? settings.lefty : playing.hand === 'left');
 function applyLook() {
   const o = R.OUTFITS.find((x) => x.id === profile.outfit), t = R.TRACERS.find((x) => x.id === profile.tracer);
-  golfer.dress(who, o.id === 'club' ? null : o); tracer.mesh.material.color.set(t.color);
+  golfer.dress(playing, o.id === 'club' ? null : o); tracer.mesh.material.color.set(t.color);
 }
 applyLook();
 let driveNote = '';
 /** A driver shot that came to rest: how far it went from where it was hit. Putts, chips and penalty drops do not count. */
-/** Rounds from the forward tees are shorter, so they stay out of the records until the tours keep their own (W4). */
-const offRecord = () => !!session && !!session.golfer && forwardTee(golferById(session.golfer));
 function noteDrive(b) {
-  if (offRecord()) return;
   const l = round && round.last; if (!l || l.club !== 'driver') return;
   const m = Math.round(Math.hypot(b.x - l.from[0], b.z - l.from[1]));
-  if (m > profile.drive) { profile.drive = m; saveProfile(); driveNote = `New longest drive: ${dist(m)}`; if (!challenge) toast('Longest drive', dist(m), 1800); }
+  if (m > book().drive) { book().drive = m; saveProfile(); driveNote = `New longest drive: ${dist(m)}`; if (!challenge) toast('Longest drive', dist(m), 1800); }
 }
-function recordsLine() {
-  const bits = [];
-  if (profile.drive) bits.push(`longest drive ${dist(profile.drive)}`);
-  if (profile.aces) bits.push(`holes in one ${profile.aces}`);
+function recordsLine(tour = who.tour) {
+  const bits = [], rec = R.tourBook(profile, tour);
+  if (rec.drive) bits.push(`longest drive ${dist(rec.drive)}`);
+  if (rec.aces) bits.push(`holes in one ${rec.aces}`);
   const st = R.liveStreak(profile, dateKey()); if (st > 0) bits.push(`daily streak ${st}`);
-  return bits.length ? `Records: ${bits.join(' · ')}` : '';
+  return bits.length ? `${tour === 'women' ? "Women's records" : 'Records'}: ${bits.join(' · ')}` : '';
 }
 /** Everything a finished round changes in the profile: hole bests, rounds, the daily streak, wins, unlocks. */
 function logRound({ strokes, toPar, daily = false, win = false, seasonDone = false }) {
-  if (offRecord()) return { imp: new Map(), fresh: [] };
-  const imp = new Map(R.noteHoles(profile, course.id, strokes).map((x) => [x.index, x.was]));
+  const imp = new Map(R.noteHoles(book(), course.id, strokes).map((x) => [x.index, x.was]));
   R.noteRound(profile, toPar);
   if (daily) R.noteDaily(profile, session.date);
-  if (win) profile.wins++;
-  if (seasonDone) profile.seasons++;
+  if (win) book().wins++;
+  if (seasonDone) book().seasons++;
   const fresh = R.claim(profile); saveProfile(); applyLook();
   return { imp, fresh };
 }
@@ -380,10 +381,11 @@ const freshHtml = (fresh) => (fresh.length ? `<div class="hint gold">Unlocked: $
 const copyText = async (text, el) => { try { await navigator.clipboard.writeText(text); el.textContent = 'Copied to the clipboard.'; } catch { el.textContent = text; } };
 const ord = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10 < 4 ? n % 10 : 0]);
 const sumOf = (a) => a.reduce((n, v) => n + v, 0);
+const majorsTitle = (tour) => (tour === 'women' ? "Women's majors" : 'Majors season');
 function renderMajorsCard() {
   const el = $('majors'); if (!el) return;
   const sub = !season ? 'Four tournaments vs rivals' : M.isDone(season) ? 'Season complete: see the results' : `Continue: tournament ${M.nextIndex(season) + 1} of 4`;
-  el.innerHTML = `Majors season<small>${sub}</small>`;
+  el.innerHTML = `${majorsTitle(who.tour)}<small>${sub}</small>`;
 }
 function showSeason(note = '') {
   $('menu').style.display = 'none'; $('card').style.display = 'none'; $('season').style.display = 'flex'; focusPanel();
@@ -396,16 +398,20 @@ function showSeason(note = '') {
   const rows = st.map((e) => `<tr class="${e.you ? 'you' : ''}"><td>${e.place}</td><td>${esc(e.name)}</td><td>${e.points}</td><td>${e.wins}</td></tr>`).join('');
   const banner = done ? { champion: 'Season champion!', podium: 'On the podium', finished: 'Season complete' }[res] : '';
   const nt = tours[Math.min(next, 3)];
-  $('season').innerHTML = `<h1>Majors season · ${esc(df.label)}</h1>${banner ? `<div class="hint"><b>${banner}</b> · ${st.find((e) => e.you).points} points</div>` : ''}
+  const me = M.seasonGolfer(season);
+  $('season').innerHTML = `<h1>${majorsTitle(me.tour)} · ${esc(df.label)}</h1>${me === defaultGolfer('men') && me === who ? '' : `<div class="hint">You play as ${esc(me.name)}${me === who ? '' : ` (a new season takes ${esc(who.name)})`}</div>`}${banner ? `<div class="hint"><b>${banner}</b> · ${st.find((e) => e.you).points} points</div>` : ''}
     ${cards}
     <div class="row">${done ? '' : `<button id="sPlay" type="button" class="mode primary">Play ${esc(nt.name)}<small>${esc(courseById(nt.course).name)} · ${esc(df.label)}</small></button>`}</div>
     <table><tr><th>#</th><th>Player</th><th>Points</th><th>Wins</th></tr>${rows}</table>
     <div class="row opts"><button id="sCopy" type="button">Copy save code</button><button id="sLoad" type="button">Load a code</button><button id="sNew" type="button">New season</button><button id="sMenu" type="button">Menu</button></div>
     <div class="hint" id="sNote">${esc(note)}</div>`;
-  if (!done) $('sPlay').onclick = () => { sound.init(); $('season').style.display = 'none'; startRound({ kind: 'season', seed: M.tournamentSeed(season, next), course: nt.course, diff: season.diff, season: true, tIndex: next }); };
+  if (!done) $('sPlay').onclick = () => { sound.init(); $('season').style.display = 'none'; startRound({ kind: 'season', seed: M.tournamentSeed(season, next), course: nt.course, diff: season.diff, golfer: season.golfer, season: true, tIndex: next }); };
   $('sCopy').onclick = async () => { const code = M.seasonCode(season); try { await navigator.clipboard.writeText(code); $('sNote').textContent = 'Save code copied. Paste it with "Load a code" on another device.'; } catch { $('sNote').textContent = code; } };
-  $('sLoad').onclick = () => { const text = prompt('Paste your season code'); if (!text) return; const r = M.seasonFromCode(text); if (!r.ok) { $('sNote').textContent = r.error; return; } season = r.season; saveSeason(); showSeason('Season loaded.'); };
-  $('sNew').onclick = () => { if (season.results.length && !done && !confirm('Start a new season? This one will be lost.')) return; season = M.newSeason({ seed: randomRound().seed, diff: menuDiff }); saveSeason(); showSeason('New season started.'); };
+  $('sLoad').onclick = () => { const text = prompt('Paste your season code'); if (!text) return; const r = M.seasonFromCode(text); if (!r.ok) { $('sNote').textContent = r.error; return; }
+    const tour = M.seasonGolfer(r.season).tour; saveSeason(r.season);
+    if (tour !== who.tour) { $('sNote').textContent = `That code is a ${tour}'s tour season. It is saved: open the game as a golfer of that tour to play it.`; return; }
+    season = r.season; showSeason('Season loaded.'); };
+  $('sNew').onclick = () => { if (season.results.length && !done && !confirm('Start a new season? This one will be lost.')) return; season = M.newSeason({ seed: randomRound().seed, diff: menuDiff, golfer: who.id }); saveSeason(); showSeason('New season started.'); };
   $('sMenu').onclick = () => { $('season').style.display = 'none'; go('menu'); preview = null; $('menu').style.display = 'flex'; setScreen('home'); renderMenu(); };
 }
 function showTournamentCard() {
@@ -423,7 +429,11 @@ function showTournamentCard() {
   $('toSeason').onclick = () => showSeason();
   $('tomenu').onclick = () => { go('menu'); preview = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; setScreen('home'); renderMenu(); };
 }
-$('majors').onclick = () => { sound.init(); if (!season) { season = M.newSeason({ seed: randomRound().seed, diff: menuDiff }); saveSeason(); } showSeason(); };
+$('majors').onclick = () => {
+  sound.init(); let note = '';
+  if (!season) { season = M.newSeason({ seed: randomRound().seed, diff: menuDiff, golfer: who.id }); saveSeason(); if (oldSeason) { note = 'Golfer ratings now shape how rivals score, so your season starts again. Your records are kept.'; oldSeason = false; } }
+  showSeason(note);
+};
 
 
 // ------------------------------------------------------------ challenges: closest to the pin, longest drive, putting contest
@@ -431,9 +441,10 @@ const toMenuHome = () => { go('menu'); preview = null; challenge = null; $('card
 function startChallenge(id) {
   const c = courseById(menuCourse); if (!R.courseOpen(profile, c.id)) return;
   sound.init(); preview = null; driveNote = '';
-  const seed = randomRound().seed; course = seededCourse(c, seed);
-  session = { kind: 'challenge', challenge: id, seed, course: c.id, diff: menuDiff }; // challenges are the standard game
-  round = S.newRound(course, seed, menuDiff); seedRandom(seed); pickWeather(seed);
+  playing = who; applyLook();
+  const seed = randomRound().seed; course = seededCourse(c, seed, forwardTee(playing));
+  session = { kind: 'challenge', challenge: id, seed, course: c.id, diff: menuDiff, golfer: playing.id };
+  round = S.newRound(course, seed, menuDiff, modsFor(playing)); seedRandom(seed); pickWeather(seed);
   challenge = { id, plan: C.plan(id, course, seed), k: 0, scores: [], notes: [], wait: 0 };
   $('menu').style.display = 'none'; $('card').style.display = 'none';
   go('aim'); loadAttempt();
@@ -465,8 +476,8 @@ function nextAttempt() {
   go('aim'); loadAttempt();
 }
 function finishChallenge() {
-  const id = challenge.id, ch = C.CHALLENGES[id], tot = C.total(id, challenge.scores), key = `${id}:${course.id}`, prevBest = profile.ch[key] ? profile.ch[key].best : null;
-  const isBest = R.noteChallenge(profile, id, course.id, tot, ch.higher);
+  const id = challenge.id, ch = C.CHALLENGES[id], tot = C.total(id, challenge.scores), key = `${id}:${course.id}`, prevBest = book().ch[key] ? book().ch[key].best : null;
+  const isBest = R.noteChallenge(book(), id, course.id, tot, ch.higher);
   const fresh = R.claim(profile); saveProfile(); applyLook();
   go('holed'); go('card');
   const rows = challenge.scores.map((v, i) => `<tr><td>${i + 1}</td><td>${challenge.plan[i].dist ? dist(challenge.plan[i].dist) : esc(courseById(course.id).hole(challenge.plan[i].hole).name)}</td><td>${esc(challenge.notes[i])}</td><td>${C.format(id, v)}</td></tr>`).join('');
@@ -484,22 +495,22 @@ function finishChallenge() {
 function renderChallenges() {
   const open = (c) => R.courseOpen(profile, c.id);
   $('chCourses').innerHTML = COURSES.map((c) => `<button type="button" data-course="${c.id}" class="${c.id === menuCourse ? 'on' : ''}" ${open(c) ? '' : 'disabled title="Locked"'}>${esc(c.name)}</button>`).join('');
-  $('chList').innerHTML = C.ORDER.map((id) => { const ch = C.CHALLENGES[id], b = profile.ch[`${id}:${menuCourse}`]; return `<button type="button" class="course" data-ch="${id}"><span class="ct"><b>${esc(ch.name)}</b><small>${esc(ch.blurb)}</small><small>${b ? `Best ${C.format(id, b.best)} · played ${b.plays}` : 'Not played on this course yet'}</small></span></button>`; }).join('');
+  $('chList').innerHTML = C.ORDER.map((id) => { const ch = C.CHALLENGES[id], b = R.tourBook(profile, who.tour).ch[`${id}:${menuCourse}`]; return `<button type="button" class="course" data-ch="${id}"><span class="ct"><b>${esc(ch.name)}</b><small>${esc(ch.blurb)}</small><small>${b ? `Best ${C.format(id, b.best)} · played ${b.plays}` : 'Not played on this course yet'}</small></span></button>`; }).join('');
 }
 function renderProfile() {
-  const today = dateKey(), hb = COURSES.map((c) => `<tr><td>${esc(c.name)}</td><td>${best(c.id) || '–'}</td><td>${course_aces(c.id)}</td></tr>`).join('');
+  const rec = R.tourBook(profile, who.tour), today = dateKey(), hb = COURSES.map((c) => `<tr><td>${esc(c.name)}</td><td>${best(c.id, who.tour) || '–'}</td><td>${course_aces(c.id)}</td></tr>`).join('');
   const item = (kind, list, cur) => list.map((x) => { const id = `${kind}:${x.id}`, ok = R.isEarned(profile, id); return `<button type="button" data-pick="${id}" class="${x.id === cur ? 'on' : ''} ${ok ? '' : 'lock'}" ${ok ? '' : 'disabled'} title="${esc(needText(x.need))}">${esc(x.label)}${ok ? '' : `<small>${esc(needText(x.need))}</small>`}</button>`; }).join('');
   const mag = R.courseOpen(profile, 'magnolia');
-  $('profile').innerHTML = `<table><tr><th>Longest drive</th><td>${profile.drive ? dist(profile.drive) : '–'}</td><th>Holes in one</th><td>${profile.aces}</td></tr>
+  $('profile').innerHTML = `${who.tour === 'women' ? `<div class="hint">Women's tour records (rounds and streaks count for both tours)</div>` : ''}<table><tr><th>Longest drive</th><td>${rec.drive ? dist(rec.drive) : '–'}</td><th>Holes in one</th><td>${rec.aces}</td></tr>
     <tr><th>Rounds finished</th><td>${profile.rounds}</td><th>Under par</th><td>${profile.under}</td></tr>
     <tr><th>Daily streak</th><td>${R.liveStreak(profile, today)}</td><th>Best streak</th><td>${profile.streak.best}</td></tr>
-    <tr><th>Majors won</th><td>${profile.wins}</td><th>Seasons finished</th><td>${profile.seasons}</td></tr></table>
+    <tr><th>Majors won</th><td>${rec.wins}</td><th>Seasons finished</th><td>${rec.seasons}</td></tr></table>
     <table><tr><th>Course</th><th>Best round</th><th>Holes in one</th></tr>${hb}</table>
     <div class="hint">Outfit</div><div class="row unl">${item('outfit', R.OUTFITS, profile.outfit)}</div>
     <div class="hint">Ball tracer</div><div class="row unl">${item('tracer', R.TRACERS, profile.tracer)}</div>
     <div class="hint">Magnolia National: ${mag ? 'open' : 'locked. ' + R.COURSE_UNLOCKS.magnolia.need}</div>`;
 }
-const course_aces = (id) => { const c = courseById(id); let n = 0; c.holes.forEach((_, i) => { if (R.holeBest(profile, id, i) === 1) n++; }); return n ? n + ' ace' + (n > 1 ? 's' : '') : '–'; };
+const course_aces = (id) => { const c = courseById(id); let n = 0; c.holes.forEach((_, i) => { if (R.holeBest(R.tourBook(profile, who.tour), id, i) === 1) n++; }); return n ? n + ' ace' + (n > 1 ? 's' : '') : '–'; };
 $('chCourses').addEventListener('click', (e) => { const b = e.target.closest('[data-course]'); if (b && !b.disabled) { menuCourse = b.dataset.course; renderChallenges(); } });
 $('chList').addEventListener('click', (e) => { const b = e.target.closest('[data-ch]'); if (b) startChallenge(b.dataset.ch); });
 $('profile').addEventListener('click', (e) => {
@@ -527,7 +538,7 @@ function frameStats() {
 async function buildReport() {
   let log = null;
   if (round && session) {
-    log = new EventLog({ seed: session.seed, build: BUILD, mode: session.kind, game: 'golf', cfg: { course: course.id, diff: round.diff, challenge: session.challenge || null, golfer: session.golfer || null, version: __APP_VERSION__ } });
+    log = new EventLog({ seed: session.seed, build: BUILD, mode: session.kind, game: 'golf', cfg: { course: course.id, diff: round.diff, challenge: session.challenge || null, golfer: session.golfer === defaultGolfer('men').id ? null : session.golfer, version: __APP_VERSION__ } });
     for (const [hole, club, power, aimMilli, timing] of round.log) log.ball({ hole, club, power, aim: aimMilli, timing: timing ?? null });
     log.finish({ strokes: round.strokes, penalties: round.penalties }, round.log.length);
   }
@@ -874,7 +885,7 @@ function simStep() {
 }
 function finishHole() {
   go('holed'); swung = null;
-  if (round.strokes[round.hole] === 1 && !round.penalties[round.hole]) { profile.aces++; const fresh = R.claim(profile); saveProfile(); applyLook(); setTimeout(() => toast('Hole in one!', `${profile.aces} in total${fresh.length ? ' · unlocked ' + fresh.map((u) => u.label).join(', ') : ''}`, 2600), 900); }
+  if (round.strokes[round.hole] === 1 && !round.penalties[round.hole]) { book().aces++; const fresh = R.claim(profile); saveProfile(); applyLook(); setTimeout(() => toast('Hole in one!', `${book().aces} in total${fresh.length ? ' · unlocked ' + fresh.map((u) => u.label).join(', ') : ''}`, 2600), 900); }
   const i = round.hole, h = S.holeOf(round), n = S.cardScore(round, i), name = S.scoreName(n, h.par), d = n - h.par;
   mood = moodFor(d);
   toast(name, helping() ? scoreWords(n, d) : `${n} stroke${n === 1 ? '' : 's'} · Space for the next hole`, 6000);
@@ -1041,7 +1052,7 @@ renderMenu(); if (!holeView) applyTheme(COURSES[0].theme); // not after the menu
 }
 if (linked) {
   const c = courseById(linked.course);
-  note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}`; $('play').textContent = 'Play shared round';
+  note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}${linked.golfer ? ` · you play as ${golferById(linked.golfer).name}` : ''}`; $('play').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
 }
 window.__golf = { coachShow, loadHole, crowd, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };

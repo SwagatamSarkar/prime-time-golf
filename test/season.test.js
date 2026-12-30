@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { courseById, COURSES } from '../src/courses.js';
 import * as M from '../src/season.js';
+import { GOLFERS, tourGolfers, golferById } from '../src/field.js';
 
 const card = (seed, i, over = 1) => courseById(M.tournaments({ seed })[i].course).holes.map((h) => h.par + over); // strokes: par + over on every hole, on the course this season's seed gives tournament i
 
@@ -62,10 +63,44 @@ test('a season survives a save code, and a damaged or forged code is refused', (
   assert.equal(M.cleanSeason(null), null);
 });
 
-test('the draw reaches all ten courses across seasons, and an old (version 1) save is dropped', () => {
+test('the draw reaches all ten courses across seasons, and older saves are dropped', () => {
   const seen = new Set(); for (let seed = 1; seed <= 60; seed++) for (const t of M.tournaments({ seed })) seen.add(t.course);
   assert.equal(seen.size, COURSES.length); assert.equal(COURSES.length, 10);
-  assert.equal(M.SEASON_VERSION, 2);
-  assert.equal(M.cleanSeason({ v: 1, seed: 3, diff: 'standard', results: [] }), null, 'a version-1 season is discarded, not replayed on new courses');
-  assert.ok(M.cleanSeason({ v: 2, seed: 3, diff: 'standard', results: [] }));
+  assert.equal(M.SEASON_VERSION, 3);
+  for (const v of [1, 2]) assert.equal(M.cleanSeason({ v, seed: 3, diff: 'standard', golfer: 'ashby', results: [] }), null, `a version-${v} season is restarted, not replayed with new rivals`);
+  assert.ok(M.cleanSeason({ v: 3, seed: 3, diff: 'standard', golfer: 'ashby', results: [] }));
+  assert.equal(M.cleanSeason({ v: 3, seed: 3, diff: 'standard', golfer: 'nobody', results: [] }), null);
+});
+
+test('each tour has its own four majors and the other seven golfers as rivals', () => {
+  for (const tour of ['men', 'women']) {
+    const field = tourGolfers(tour);
+    for (const g of field) {
+      const rv = M.rivalsFor(g.id);
+      assert.equal(rv.length, 7);
+      assert.deepEqual([...rv.map((r) => r.id), g.id].sort(), field.map((x) => x.id).sort(), 'the rest of the same tour');
+      assert.deepEqual(rv.map((r) => r.skill), M.RIVALS.map((r) => r.skill), 'the field is as strong whoever you pick');
+    }
+    const names = M.tournaments(M.newSeason({ seed: 4, golfer: field[0].id })).map((t) => t.name);
+    assert.deepEqual(names, M.MAJORS[tour]);
+  }
+  assert.equal(new Set([...M.MAJORS.men, ...M.MAJORS.women]).size, 8);
+  assert.deepEqual(M.rivalsFor('ashby').map((r) => r.id), ['vance', 'okafor', 'brandt', 'ito', 'duarte', 'lindqvist', 'moreau']);
+});
+
+test('ratings move a rival between holes, not over a whole round', () => {
+  const long = golferById('vance').ratings;
+  assert.ok(M.ratingEdge(long, 5) > 0 && M.ratingEdge(long, 3) < 0, 'a long hitter gains on par 5s and gives it back on par 3s');
+  assert.equal(M.ratingEdge(golferById('ashby').ratings, 4), 0);
+  for (const g of GOLFERS) for (const c of COURSES) assert.ok(Math.abs(c.holes.reduce((n, h) => n + M.ratingEdge(g.ratings, h.par), 0)) <= 0.25, `${g.id} on ${c.id}`);
+});
+
+test('a women\'s season plays through and survives its save code', () => {
+  let s = M.newSeason({ seed: 8, golfer: 'strand' });
+  for (let i = 0; i < 4; i++) s = M.finishTournament(s, card(8, i, -1));
+  assert.ok(M.isDone(s)); assert.equal(M.seasonResult(s), 'champion');
+  const names = M.standings(s).map((e) => e.name);
+  assert.ok(names.includes('E. Marlowe') && !names.includes('A. Strand') && !names.includes('A. Vance'));
+  const back = M.seasonFromCode(M.seasonCode(s));
+  assert.ok(back.ok); assert.deepEqual(back.season, s); assert.equal(back.season.golfer, 'strand');
 });

@@ -2,6 +2,7 @@
 // take a storage-like object so tests can pass a fake. Everything unlocked is derived from the profile, so it cannot drift.
 export const PROFILE_KEY = 'golf-profile-v1';
 
+const blankBook = () => ({ drive: 0, aces: 0, wins: 0, seasons: 0, holes: {}, ch: {} });
 export const blank = () => ({
   v: 1, drive: 0, aces: 0, rounds: 0, under: 0, wins: 0, seasons: 0,
   holes: {},            // "course:index" -> fewest strokes on that hole
@@ -9,15 +10,25 @@ export const blank = () => ({
   streak: { last: '', count: 0, best: 0 },
   unlocked: [],         // ids already announced
   outfit: 'club', tracer: 'red',
+  // The women's tour's own records. The men's are the fields above, as they have always been; rounds, the daily streak and unlocks are shared.
+  women: blankBook(),
 });
 
 const num = (v, max = 1e6) => Math.max(0, Math.min(max, Math.floor(+v || 0)));
+/** A tour's records: { drive, aces, wins, seasons, holes, ch }, part of the profile (changing it changes the profile). */
+export const tourBook = (p, tour) => (tour === 'women' ? p.women : p);
+
+function cleanBook(raw) {
+  const o = blankBook(); if (!raw || typeof raw !== 'object') return o;
+  Object.assign(o, { drive: num(raw.drive, 1000), aces: num(raw.aces), wins: num(raw.wins), seasons: num(raw.seasons) });
+  for (const [k, v] of Object.entries(raw.holes || {})) if (/^[a-z]+:\d{1,2}$/.test(k) && v >= 1 && v <= 30) o.holes[k] = Math.floor(v);
+  for (const [k, v] of Object.entries(raw.ch || {})) if (/^[a-z]+:[a-z]+$/.test(k) && v && Number.isFinite(+v.best)) o.ch[k] = { best: +v.best, plays: num(v.plays) };
+  return o;
+}
 /** Accepts anything read from storage and returns a clean profile. */
 export function clean(raw) {
   const b = blank(); if (!raw || typeof raw !== 'object') return b;
-  const o = { ...b, drive: num(raw.drive, 1000), aces: num(raw.aces), rounds: num(raw.rounds), under: num(raw.under), wins: num(raw.wins), seasons: num(raw.seasons) };
-  for (const [k, v] of Object.entries(raw.holes || {})) if (/^[a-z]+:\d{1,2}$/.test(k) && v >= 1 && v <= 30) o.holes[k] = Math.floor(v);
-  for (const [k, v] of Object.entries(raw.ch || {})) if (/^[a-z]+:[a-z]+$/.test(k) && v && Number.isFinite(+v.best)) o.ch[k] = { best: +v.best, plays: num(v.plays) };
+  const o = { ...b, ...cleanBook(raw), rounds: num(raw.rounds), under: num(raw.under), women: cleanBook(raw.women) };
   const s = raw.streak || {};
   o.streak = { last: /^\d{4}-\d{2}-\d{2}$/.test(s.last) ? s.last : '', count: num(s.count, 9999), best: num(s.best, 9999) };
   o.unlocked = Array.isArray(raw.unlocked) ? raw.unlocked.filter((x) => typeof x === 'string').slice(0, 100) : [];
@@ -30,20 +41,24 @@ export function save(storage, p) { try { storage.setItem(PROFILE_KEY, JSON.strin
 
 // ---------------------------------------------------------------- unlockables
 const has = (p, id) => p.unlocked.includes(id);
+// Unlocks are shared: what either tour has done counts.
+const books = (p) => [p, p.women || {}];
+const total = (p, k) => books(p).reduce((n, b) => n + (b[k] || 0), 0);
+const longest = (p) => Math.max(...books(p).map((b) => b.drive || 0));
 export const OUTFITS = [
   { id: 'club', label: 'Club red', shirt: 0xc8102e, pants: 0x1f2a3a, trim: 0xffffff, need: 'Always available', test: () => true },
   { id: 'navy', label: 'Navy', shirt: 0x1d3a7a, pants: 0xe8e8e8, trim: 0xf6d84e, need: 'Finish 2 rounds', test: (p) => p.rounds >= 2 },
   { id: 'white', label: 'Tour white', shirt: 0xf2f2f2, pants: 0x2c3a2c, trim: 0xc8102e, need: 'Finish a round under par', test: (p) => p.under >= 1 },
   { id: 'sunset', label: 'Sunset', shirt: 0xe9822b, pants: 0x2a2a35, trim: 0xffffff, need: 'Play the daily round 3 days in a row', test: (p) => p.streak.best >= 3 },
-  { id: 'green', label: 'Champion green', shirt: 0x1f6b3a, pants: 0xf0ead0, trim: 0xf6d84e, need: 'Win a Majors tournament', test: (p) => p.wins >= 1 },
-  { id: 'midnight', label: 'Midnight', shirt: 0x14141c, pants: 0x14141c, trim: 0xf6d84e, need: 'Make a hole in one', test: (p) => p.aces >= 1 },
+  { id: 'green', label: 'Champion green', shirt: 0x1f6b3a, pants: 0xf0ead0, trim: 0xf6d84e, need: 'Win a Majors tournament', test: (p) => total(p, 'wins') >= 1 },
+  { id: 'midnight', label: 'Midnight', shirt: 0x14141c, pants: 0x14141c, trim: 0xf6d84e, need: 'Make a hole in one', test: (p) => total(p, 'aces') >= 1 },
 ];
 export const TRACERS = [
   { id: 'red', label: 'Red', color: 0xff5a3c, need: 'Always available', test: () => true },
-  { id: 'yellow', label: 'Yellow', color: 0xffe14a, need: 'Drive 200 m', test: (p) => p.drive >= 200 },
+  { id: 'yellow', label: 'Yellow', color: 0xffe14a, need: 'Drive 200 m', test: (p) => longest(p) >= 200 },
   { id: 'cyan', label: 'Cyan', color: 0x4ad8ff, need: 'Finish 5 rounds', test: (p) => p.rounds >= 5 },
-  { id: 'white', label: 'White', color: 0xffffff, need: 'Score 12 or more in a putting contest', test: (p) => Object.entries(p.ch).some(([k, v]) => k.startsWith('putt:') && v.best >= 12) },
-  { id: 'gold', label: 'Gold', color: 0xf6c437, need: 'Finish a Majors season', test: (p) => p.seasons >= 1 },
+  { id: 'white', label: 'White', color: 0xffffff, need: 'Score 12 or more in a putting contest', test: (p) => books(p).some((b) => Object.entries(b.ch || {}).some(([k, v]) => k.startsWith('putt:') && v.best >= 12)) },
+  { id: 'gold', label: 'Gold', color: 0xf6c437, need: 'Finish a Majors season', test: (p) => total(p, 'seasons') >= 1 },
 ];
 export const COURSE_UNLOCKS = { magnolia: { need: 'Finish 2 rounds or tournaments', test: (p) => p.rounds >= 2 } };
 

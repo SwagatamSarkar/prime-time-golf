@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.26.0: seasons and records for both tours
+Engine v0.25.0, as before. The course and ball physics are untouched: fingerprints 119 of 119. The Majors rivals score differently.
+
+### Seasons (W4)
+- Each tour has its own four majors against its other seven golfers, and one saved season each. A season belongs to the golfer it was started with.
+- A rival's ratings now shape their rounds: power tells on long holes, accuracy on short ones and in the wind. Over a round the effect is small; skill still decides most of it. On Standard the men's rivals move by 0.16 strokes a round at most.
+- **A season in progress from an older version is restarted** (with a note on screen), and old season codes are refused. Records are kept.
+- Records are kept per tour: best rounds, hole bests, longest drive, holes in one, challenge bests, majors and seasons won. Rounds played, the daily streak and unlocks are shared.
+- The daily round and the challenges are now played as your golfer, with their ratings and tee. With the default golfer nothing changes. Forward-tee rounds are now saved as records.
+- A share link carries the golfer (`g`); a default golfer's link is the same as before. Older `?golfer=` links still work.
+- Until the picker (W5), `?golfer=<id>` chooses the golfer and so the tour.
+- Not verified: a real phone or laptop, a full season played by hand on either tour, and how hard the women's rivals are for a real player (the scripted women score about a stroke a round better than the men, and the rivals are not adjusted for it).
+
 ## 0.25.0: ratings, women's distances and forward tees
 Engine v0.25.0, as before. A change to the sim, but not to the standard game: with the default golfer the 79 earlier fingerprints are unchanged.
 
