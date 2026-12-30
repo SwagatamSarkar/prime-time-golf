@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: a landmark for each course, dressing and water edges
+- Each course has its own landmark (windmill, gazebo, pavilion, rock arch, beacon, chalet, beach huts, barn, fountain, clock tower), placed beside the line of play (`src/venue.js`).
+- Marquees, pennants along the opening stretch, and a pale waterline with reeds and lily pads on ponds. The ball passes through all of it.
+- Not verified: frame rate on a real phone (the browser checks run noticeably slower in software rendering); every hole by eye; some landmarks sit behind trees from some tees.
+
 ## Unreleased: blue skies, planting and calm sound
 - Clear days use a drawn blue sky with drifting clouds in place of the paler photographs. Auto weather is now clear about 78% of the time (was 55%).
 - Grass tufts, flower patches and bushes in the rough, and woodland beyond the edge of play, coloured for each course (`src/meadow.js`). The ball passes through them; the ground's shape is unchanged.

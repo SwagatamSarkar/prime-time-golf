@@ -12,6 +12,7 @@ import { arrows } from './slopegrid.js';
 import { flagGeometry, waveFlag } from './life.js';
 import { buildTee } from './tee.js';
 import { buildMeadow } from './meadow.js';
+import { buildVenue } from './venue.js';
 
 const PX = 3; // texture pixels per metre
 
@@ -211,13 +212,14 @@ export function buildHole(hole, opts = {}) {
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: hex(hole.theme.palette.outer) }));
     apron.position.set((b.minX + b.maxX) / 2, lo - 0.3, (b.minZ + b.maxZ) / 2); apron.receiveShadow = true; group.add(apron); group.userData.baseY = lo - 0.3; }
   const trees = buildTrees(hole); group.add(trees);
+  const venue = buildVenue(hole); group.add(venue.group);
   group.add(buildMeadow(hole, step > 2 ? 0.6 : 1)); // thinner on the low tier (the coarser ground)
   if (opts.last) { const st = buildStand(hole); if (st) { group.add(st); group.userData.stand = st; } } // R2: a grandstand and a gallery at the last green
   const slope = buildSlopeGrid(hole); group.add(slope);
   return {
     group, flag, canvas, slope, clearView: trees.userData.clearView, baseY: group.userData.baseY ?? 0,
     /** Slide the ripples; call every frame with the time in ms. */
-    update(now, wind = 3) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); waveFlag(flagGeo, now, wind); },
+    update(now, wind = 3) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); waveFlag(flagGeo, now, wind); venue.update(now, treeSway.uScale.value === 0); },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose(); m.dispose(); } }); },
   };
 }
