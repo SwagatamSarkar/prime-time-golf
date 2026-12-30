@@ -1,9 +1,9 @@
 # Project State: Prime Time Golf
 
-> **Dec 30, 2026: v0.23.0 is out and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); W1 is built (`src/field.js`); next is W2 in `docs/Golf roadmap.md`, one slice per session (names and ratings approved, Dec 30), one slice per session. Freeze notes below are history.
+> **Dec 30, 2026: v0.24.0 (the sixteen golfers) and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); W1 and W2 are built; next is W3 in `docs/Golf roadmap.md` (ask Sego for the size of the rating steps first), one slice per session. Freeze notes below are history.
 
-**Current version:** v0.23.0 (Dec 30, 2026; engine pin v0.22.0): a closer aim camera, tee furniture, blue skies, planting and sound, a landmark per course and help for first-time players. **Golf is open** until the women's tour and menu work are in. Owed by Sego: a play test on a real phone and laptop. Before it: v0.22.0 (Dec 28): a new golfer and face, a back light, desktop controls (`src/desk.js`); v0.21.0 (tagged Dec 23): Release 1.5, R1a to R1d and R2 with its polish. What to do next: `HANDOFF.md`; steps: `docs/Golf roadmap.md`; every change: `CHANGELOG.md`.
-**Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.22.0).
+**Current version:** v0.24.0 (Dec 30, 2026; engine pin v0.25.0): sixteen golfers on two tours, drawn but not yet selectable (`?golfer=<id>`). Before it, v0.23.0: a closer aim camera, tee furniture, blue skies, planting and sound, a landmark per course and help for first-time players. **Golf is open** until the women's tour and menu work are in. Owed by Sego: a play test on a real phone and laptop. Before it: v0.22.0 (Dec 28): a new golfer and face, a back light, desktop controls (`src/desk.js`); v0.21.0 (tagged Dec 23): Release 1.5, R1a to R1d and R2 with its polish. What to do next: `HANDOFF.md`; steps: `docs/Golf roadmap.md`; every change: `CHANGELOG.md`.
+**Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.25.0).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Courses and players are fictional; no real names or logos.
 **Freeze:** open as of Dec 30, 2026; golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1). After that, bug fixes only.
 
@@ -14,8 +14,8 @@
 4. Ask Sego scope questions before changing the sim in any way: it changes the fingerprints.
 
 ## Architecture
-Pure (no three.js, no DOM, seeded, tested): `coach.js` (coach line comments), `sim.js` (ball flight, bounces, rolls, strokes, caddie), `courses.js` with `design.js`, `geom.js` and `terrain.js` (holes from short descriptions), `season.js` (Majors, rivals), `challenges.js`, `records.js`, `shareplay.js`, `replay.js` (bug-report replay), `units.js`, `states.js`, `flyover.js`, `sightline.js`, `daylight.js`, `weather.js`, `slopegrid.js`, `skyimage.js`, `smooth.js`.
-View only (the sim never reads them): `view.js` (ground, water, trees, sky dome, ball rig), `surface.js` (ground textures), `backdrop.js` (distant scenery; engine terrain shapes plus drawn landmarks), `trees.js` (code-drawn trees), `stand.js` (grandstand and gallery at the last green), `skybox.js` (photographed sky), `golfer.js`, `life.js` (birds, plane), `fx.js`, `broadcast.js`, `themes.js`, `audio.js`.
+Pure (no three.js, no DOM, seeded, tested): `coach.js` (coach line comments), `field.js` (the sixteen golfers), `sim.js` (ball flight, bounces, rolls, strokes, caddie), `courses.js` with `design.js`, `geom.js` and `terrain.js` (holes from short descriptions), `season.js` (Majors, rivals), `challenges.js`, `records.js`, `shareplay.js`, `replay.js` (bug-report replay), `units.js`, `states.js`, `flyover.js`, `sightline.js`, `daylight.js`, `weather.js`, `slopegrid.js`, `skyimage.js`, `smooth.js`.
+View only (the sim never reads them): `view.js` (ground, water, trees, sky dome, ball rig), `surface.js` (ground textures), `backdrop.js` (distant scenery; engine terrain shapes plus drawn landmarks), `trees.js` (code-drawn trees), `stand.js` (grandstand and gallery at the last green), `skybox.js` (photographed sky), `golfer.js`, `wardrobe.js`, `life.js` (birds, plane), `fx.js`, `broadcast.js`, `themes.js`, `audio.js`.
 Browser: `main.js` (loop, input, screens, quality tiers, debug hook `window.__golf`).
 
 | Tool | What it does |

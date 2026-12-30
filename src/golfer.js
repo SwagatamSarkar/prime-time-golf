@@ -113,7 +113,7 @@ export function createGolfer(scene, { detail = true } = {}) {
     const kit = kitFor(who, outfit), l = who.look;
     fig.setKit(kit);
     hair(hairFor(who), l.hat === 'cap', l.hair);
-    headwear(l.hat, outfit || l.hatColor === null ? kit.shirt : l.hatColor, kit.trim);
+    headwear(l.hat, outfit || l.hatColor === null ? kit.shirt : l.hatColor, kit.trim, hairFor(who));
     shoes(kit.height);
     fig.head.scale.setScalar(1.11); // the rig's head is a touch large for a golfer seen close up
     skirt.mesh.visible = l.legwear === 'skirt'; if (skirt.mesh.visible) skirt.colour(kit.pants, kit.trim);

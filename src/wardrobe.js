@@ -56,15 +56,32 @@ export function buildHair(head) {
   };
 }
 
-/** A cap and a visor on the head, sharing a peak; `wear(kind, color, peak)` shows one of them, or neither for null. */
+/** A cap and a visor on the head, sharing a peak; `wear(kind, color, peak, style)` shows one of them, or neither for null; `style` is the hair under a visor's band. */
 export function buildHeadwear(head) {
   const { crown, peak } = capParts(), main = lambert(), brim = lambert(THREE.DoubleSide);
   const g = new THREE.Group(); g.rotation.x = -0.08; g.position.set(0, 0.018, -0.004); // tipped back, so the eyes show
   const top = mesh(crown, main), button = mesh(new THREE.SphereGeometry(0.009, 8, 6).scale(1, 0.6, 1).translate(0, 0.162, -0.006), brim);
-  // the visor's band: a short open wall standing on the peak's edge all the way round
-  const band = mesh(new THREE.CylinderGeometry(1, 1, 0.034, 28, 1, true).scale(0.137, 1, 0.152).translate(0, 0.058, -0.008), lambert(THREE.DoubleSide));
+  // the visor's band: a narrow strap from the peak round the back of the head, wrapped onto whatever hair is under it
+  const round = new THREE.CylinderGeometry(1, 1, 0.026, 40, 1, true), unit = round.attributes.position.array.slice(), band = mesh(round, lambert(THREE.DoubleSide)), at = new THREE.Vector3(), fitted = new Map();
+  function fit(style) {
+    if (!fitted.has(style)) {
+      const hair = style ? hairShape(style, false) : null, geo = round.clone(), P = geo.attributes.position;
+      g.updateMatrix();
+      for (let i = 0; i < P.count; i++) {
+        const l = Math.hypot(unit[i * 3], unit[i * 3 + 2]), sx = unit[i * 3] / l, sz = unit[i * 3 + 2] / l, y = 0.052 + unit[i * 3 + 1];
+        const skull = 1 / Math.hypot(sx / 0.121, sz / 0.134); // never inside the head
+        let r = 0.2;
+        if (hair) while (r > skull) { at.set(sx * r, y, sz * r - 0.008).applyMatrix4(g.matrix); if (hair(at.x, at.y, at.z) < 0) break; r -= 0.002; }
+        const R = hair ? Math.max(skull, r + 0.004) : skull;
+        P.setXYZ(i, sx * R, y, sz * R - 0.008);
+      }
+      geo.computeVertexNormals(); geo.computeBoundingSphere(); fitted.set(style, geo);
+    }
+    band.geometry = fitted.get(style);
+  }
   g.add(top, button, band, mesh(peak, brim)); g.visible = false; head.add(g);
-  return function wear(kind, color, peakColor) {
+  return function wear(kind, color, peakColor, style = null) {
+    if (kind === 'visor') fit(style);
     g.visible = kind === 'cap' || kind === 'visor';
     top.visible = button.visible = kind === 'cap'; band.visible = kind === 'visor';
     if (g.visible) { main.color.set(color); band.material.color.set(color); brim.color.set(peakColor); }

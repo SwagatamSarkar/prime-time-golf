@@ -1,4 +1,4 @@
-# Prime Time Golf: Quick Start (v0.23.0)
+# Prime Time Golf: Quick Start (v0.24.0)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-golf/
 
@@ -35,6 +35,7 @@ All of these run in CI (`.github/workflows/checks.yml`). The first three need no
 | `node tools/smoke.cjs` | splash, a hole, a swing, both cameras, a lost and restored WebGL context, no page errors | 1 min |
 | `node tools/mobile.cjs` | emulated phone pass: panels on screen, controls not overlapping, the ball and the golfer's feet and head (and the cup on a putt) clear of the HUD, a touch round | 5 min |
 | `node tools/lookshots.cjs` | look test: one aim frame per course (phone by default, `DESK=1` for desktop; `COURSES=`, `WEATHER=clear,rain`, `TIME=`, `QS=&post=0`) tiled into one contact sheet. Read-only; judge a visual change on these frames | a few min |
+| `node tools/golfersheet.cjs` | all sixteen golfers as contact sheets (`TOURS=`, `VIEWS=`, `POSES=`, `QS=&outfit=navy`, `&ids=`), from `tools/golfers.html`; needs the dev server | a few min |
 | `node tools/replay.mjs report.txt` | replays a pasted bug report through the sim and compares the card | seconds |
 
 The browser tools need the dev server (`npm run dev -- --port 5199`) or `npm run build && npx vite preview --port 5199`, and Playwright. Playwright is not a golf dependency: set `PLAYWRIGHT` to its folder (default: the cricket repo's copy, read-only; CI installs it with `--no-save`). Software GL is slow, so the waits are long. Do not edit files while a browser tool runs against the dev server: it reloads and breaks the run.

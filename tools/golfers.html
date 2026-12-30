@@ -3,7 +3,7 @@
 <style>body{margin:0;background:#111;font:14px system-ui,sans-serif;color:#fff}#wrap{position:relative;width:max-content}canvas{display:block}.l{position:absolute;text-shadow:0 1px 3px #000}</style>
 <div id="wrap"></div>
 <script type="module">
-// Dev only (not in the build): every golfer of a tour, drawn by src/golfer.js. ?tour=men|women&view=front|side|back&pose=address|top|finish|putt|cheer|nod|sad&club=driver|iron|wedge|putter&detail=1&outfit=navy
+// Dev only (not in the build): every golfer of a tour, drawn by src/golfer.js. ?tour=men|women&view=front|side|back|face&pose=address|top|finish|putt|cheer|nod|sad&club=driver|iron|wedge|putter&detail=1&outfit=navy
 import * as THREE from 'three';
 import { createGolfer, STAND } from '../src/golfer.js';
 import { tourGolfers, golferById } from '../src/field.js';
@@ -17,7 +17,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(
 const camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 50);
 // the camera in the golfer's frame: +x toward the target, +z toward the ball
 const FACE = view === 'face';
-const EYE = FACE ? [0.4, 1.4, 2] : { front: [0.9, 1.15, 4.6], side: [-4.4, 1.5, 1.2], back: [-1.6, 1.6, -4.2] }[view] || [0.9, 1.25, 4.6];
+const EYE = { front: [0.9, 1.15, 4.6], side: [-4.4, 1.5, 1.2], back: [-1.6, 1.6, -4.2] }[view] || [0.9, 1.25, 4.6];
 (ids ? ids.map(golferById) : tourGolfers(tour)).forEach((who, i) => {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x86bdf0);
   scene.add(new THREE.HemisphereLight(0xdfeeff, 0x44602c, 1.7));
@@ -33,9 +33,14 @@ const EYE = FACE ? [0.4, 1.4, 2] : { front: [0.9, 1.15, 4.6], side: [-4.4, 1.5, 
   for (let k = 0; k < 90; k++) mood ? g.react(pose, 1 / 60) : g.swing(angle, putter, 1 / 60);
   const x = (i % COLS) * W, y = (ROWS - 1 - Math.floor(i / COLS)) * H;
   renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H);
-  camera.position.set(EYE[0], EYE[1], EYE[2]); if (FACE) { camera.fov = ids ? 13 : 17; camera.updateProjectionMatrix(); }
+  camera.position.set(EYE[0], EYE[1], EYE[2]); if (FACE) { camera.fov = ids ? 14 : 19; camera.updateProjectionMatrix(); }
   if (pose === 'cheer' && !FACE) { camera.fov = 33; camera.updateProjectionMatrix(); } // room for the raised arms
-  camera.lookAt(0, FACE ? (ids ? 1.45 : 1.36) : pose === 'cheer' ? 1.15 : 0.95, 0.2); renderer.render(scene, camera);
+  camera.lookAt(0, pose === 'cheer' ? 1.15 : 0.95, 0.2);
+  if (FACE) { // head and shoulders, wherever the pose puts the head
+    scene.updateMatrixWorld(true); const at = g.figure.head.getWorldPosition(new THREE.Vector3());
+    camera.position.set(at.x + 0.45, at.y + 0.12, at.z + 2); camera.lookAt(at.x, at.y - 0.05, at.z);
+  }
+  renderer.render(scene, camera);
   const l = document.createElement('div'); l.className = 'l'; l.textContent = `${who.name} · ${who.style}${lefty ? ' · left' : ''}`; l.style.left = `${x + 8}px`; l.style.top = `${Math.floor(i / COLS) * H + 8}px`; wrap.appendChild(l);
 });
 window.__done = true;
