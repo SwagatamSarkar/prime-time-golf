@@ -1,5 +1,4 @@
-// What the engine's figure rig does not draw for a golfer: a cap or visor in any colour, sunglasses, a skirt and a golf
-// glove. View only; code-drawn, no assets.
+// What the engine's figure rig does not draw for a golfer: a cap or visor in any colour, a skirt, a golf glove and neater shoes. View only; code-drawn, no assets.
 import * as THREE from 'three';
 import { capParts, meshField, smoothGeometry } from '@prime-time/engine/figure/body.js';
 
@@ -13,7 +12,22 @@ const egg = (x, y, z, c, r) => (Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1],
 const smin = (a, b, k = 0.028) => { const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k)); return b + (a - b) * h - k * h * (1 - h); };
 // balls along a line, tapering: a lock or a tail
 const lock = (x, y, z, pts) => pts.reduce((d, [c, r]) => smin(d, Math.hypot(x - c[0], y - c[1], z - c[2]) - r), 1);
+// a man's cut: a swept top, short at the sides and back, clear of the ears
+function cropShape(style, capped) {
+  const curly = style === 'shortCurly';
+  return (x, y, z) => {
+    let d = smin(egg(x, y, z, [0, 0.032, -0.012], [0.124, 0.13, 0.134]), egg(x, y, z, [0.016, 0.108, 0.04], [0.09, 0.042, 0.082]), 0.04);
+    if (curly) d -= 0.008 * Math.sin(x * 140) * Math.sin(y * 140) * Math.sin(z * 140) + 0.003;
+    d = Math.max(d, -egg(x, y, z, [0, -0.04, 0.105], [0.11, 0.122, 0.11])); // the face
+    d = Math.max(d, 0.004 + 0.5 * z + 0.8 * Math.max(0, Math.abs(x) - 0.094) - y); // the hairline: down to the nape, up round the ears
+    if (capped) d = Math.max(d, y - 0.068 + 0.2 * Math.min(0, z));
+    if (style === 'shortBun') d = smin(d, egg(x, y, z, [0, 0.07, -0.145], [0.055, 0.052, 0.048]), 0.008);
+    return d;
+  };
+}
+
 function hairShape(style, capped) {
+  if (style.startsWith('short')) return cropShape(style, capped);
   const curly = style === 'curly';
   return (x, y, z) => {
     let d = smin(egg(x, y, z, [0, 0.028, -0.014], [0.132, 0.136, 0.14]), egg(x, y, z, [0, -0.04, -0.046], [0.11, 0.1, 0.092]));
@@ -22,7 +36,7 @@ function hairShape(style, capped) {
     if (curly) d -= 0.009 * Math.sin(x * 140) * Math.sin(y * 140) * Math.sin(z * 140) + 0.004;
     d = Math.max(d, -egg(x, y, z, [0.006, -0.038, 0.112], [0.094, 0.116, 0.105])); // the face
     d = Math.max(d, -0.135 - y);
-    if (capped) d = Math.max(d, y - 0.05 + 0.1 * Math.min(0, z)); // under a cap only what shows below its edge
+    if (capped) d = Math.max(d, y - 0.068 + 0.2 * Math.min(0, z)); // under a cap only what shows below its edge
     // a tail or a knot stands clear of the head, to read from behind, where the game camera is
     if (style === 'ponytail') d = smin(d, lock(x, y, z, [[[0, 0.02, -0.15], 0.036], [[0, -0.02, -0.182], 0.05], [[0, -0.08, -0.19], 0.047], [[0, -0.14, -0.182], 0.033], [[0, -0.19, -0.17], 0.017]]), 0.012);
     if (style === 'bun') d = smin(d, egg(x, y, z, [0, 0.03, -0.165], [0.064, 0.06, 0.052]), 0.008);
@@ -30,7 +44,7 @@ function hairShape(style, capped) {
   };
 }
 
-/** A woman's hair on the head; `wear(style, capped, color)` shows it, or hides it for a null style. */
+/** Hair with some shape on the head; `wear(style, capped, color)` shows it, or hides it for a null style. */
 export function buildHair(head) {
   const mat = lambert(), m = mesh(new THREE.BufferGeometry(), mat), made = new Map();
   m.visible = false; head.add(m);
@@ -45,7 +59,7 @@ export function buildHair(head) {
 /** A cap and a visor on the head, sharing a peak; `wear(kind, color, peak)` shows one of them, or neither for null. */
 export function buildHeadwear(head) {
   const { crown, peak } = capParts(), main = lambert(), brim = lambert(THREE.DoubleSide);
-  const g = new THREE.Group(); g.rotation.x = -0.06;
+  const g = new THREE.Group(); g.rotation.x = -0.13; g.position.set(0, 0.018, -0.004); // tipped back, so the eyes show
   const top = mesh(crown, main), button = mesh(new THREE.SphereGeometry(0.009, 8, 6).scale(1, 0.6, 1).translate(0, 0.162, -0.006), brim);
   // the visor's band: a short open wall standing on the peak's edge all the way round
   const band = mesh(new THREE.CylinderGeometry(1, 1, 0.034, 28, 1, true).scale(0.137, 1, 0.152).translate(0, 0.058, -0.008), lambert(THREE.DoubleSide));
@@ -55,16 +69,6 @@ export function buildHeadwear(head) {
     top.visible = button.visible = kind === 'cap'; band.visible = kind === 'visor';
     if (g.visible) { main.color.set(color); band.material.color.set(color); brim.color.set(peakColor); }
   };
-}
-
-/** Sunglasses: two dark lenses, a bridge and the arms back to the ears. Returns the group, hidden. */
-export function buildShades(head) {
-  const g = new THREE.Group(), dark = new THREE.MeshPhongMaterial({ color: 0x0c0e12, shininess: 90, specular: 0x99aabb });
-  const bit = (w, h, d, x, y, z, ry = 0) => { const m = mesh(new THREE.BoxGeometry(w, h, d), dark); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); };
-  for (const s of [-1, 1]) { bit(0.046, 0.022, 0.006, s * 0.033, 0.008, 0.127, s * 0.28); bit(0.006, 0.007, 0.11, s * 0.085, 0.015, 0.075, s * -0.45); }
-  bit(0.02, 0.006, 0.006, 0, 0.018, 0.13);
-  g.visible = false; head.add(g);
-  return g;
 }
 
 // ---------------------------------------------------------------- skirt
@@ -129,4 +133,10 @@ export function buildGlove(figure) {
     const near = hands.map((h) => h.getWorldPosition(at).distanceToSquared(lead));
     hands.forEach((h, i) => { h.material = near[i] <= near[1 - i] ? glove : skin; });
   };
+}
+
+/** The rig's trainers are large for a golfer: draw them a size down. Call after each change of kit, which resets their size. */
+export function buildShoes(figure) {
+  const count = smoothGeometry('shoe').attributes.position.count;
+  return function trim(height) { figure.body.traverse((o) => { if (o.isMesh && o.geometry.attributes.position.count === count) o.scale.set(0.84 * height, 0.86 * height, 0.86 * height); }); };
 }

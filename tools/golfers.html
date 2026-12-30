@@ -16,7 +16,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(
 const camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 50);
 // the camera in the golfer's frame: +x toward the target, +z toward the ball
 const FACE = view === 'face';
-const EYE = FACE ? [0.35, 1.55, 2] : { front: [0.9, 1.25, 4.6], side: [-4.4, 1.5, 1.2], back: [-1.6, 1.6, -4.2] }[view] || [0.9, 1.25, 4.6];
+const EYE = FACE ? [0.4, 1.4, 2] : { front: [0.9, 1.15, 4.6], side: [-4.4, 1.5, 1.2], back: [-1.6, 1.6, -4.2] }[view] || [0.9, 1.25, 4.6];
 tourGolfers(tour).forEach((who, i) => {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x86bdf0);
   scene.add(new THREE.HemisphereLight(0xdfeeff, 0x44602c, 1.7));
@@ -32,7 +32,7 @@ tourGolfers(tour).forEach((who, i) => {
   const x = (i % 4) * W, y = (1 - Math.floor(i / 4)) * H;
   renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H);
   camera.position.set(EYE[0], EYE[1], EYE[2]); if (FACE) { camera.fov = 17; camera.updateProjectionMatrix(); }
-  camera.lookAt(0, FACE ? 1.38 : 0.95, 0.2); renderer.render(scene, camera);
+  camera.lookAt(0, FACE ? 1.36 : 0.95, 0.2); renderer.render(scene, camera);
   const l = document.createElement('div'); l.className = 'l'; l.textContent = `${who.name} · ${who.style}${lefty ? ' · left' : ''}`; l.style.left = `${x + 8}px`; l.style.top = `${Math.floor(i / 4) * H + 8}px`; wrap.appendChild(l);
 });
 window.__done = true;
