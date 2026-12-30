@@ -75,3 +75,16 @@ test('the shared result is a line per fact and a square per hole', () => {
   assert.ok(t.includes('-2 (21 strokes)') && t.includes('3 day streak') && t.split('\n').pop() === 'https://x.test/'); // the link is the last line of the shared text
   assert.ok(!R.shareText({ title: 't', course: 'c', toPar: 0, strokes: 23, diffs: [0], streak: 1, url: 'u' }).includes('streak'));
 });
+
+test('each tour keeps its own records, and either one unlocks', () => {
+  const p = R.blank(), w = R.tourBook(p, 'women');
+  R.claim(p); // the always-available items
+  assert.equal(R.tourBook(p, 'men'), p);
+  R.noteHoles(w, 'links', [3]); w.drive = 210; w.aces = 1; R.noteChallenge(w, 'putt', 'links', 12, true);
+  assert.equal(R.holeBest(p, 'links', 0), 0); assert.equal(p.drive, 0); assert.deepEqual(p.ch, {});
+  const got = R.claim(p).map((x) => x.id).sort();
+  assert.deepEqual(got, ['outfit:midnight', 'tracer:white', 'tracer:yellow']);
+  const back = R.clean(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(back.women, p.women);
+  assert.deepEqual(R.clean({ v: 1, drive: 150 }).women, R.blank().women, 'a profile from before the tours keeps its records as the men\'s');
+});

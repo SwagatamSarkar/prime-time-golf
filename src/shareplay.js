@@ -3,15 +3,19 @@
 import { randomSeed } from '@prime-time/engine/core/rng.js';
 import { dateKey, dailySeed, makeShareHash, readShareParams, shareNote } from '@prime-time/engine/modes/share.js';
 
+import { defaultGolfer, golferById } from './field.js';
+
 export const SHARE_KEY = 'golf';
 export const dailyRound = (date, build) => ({ kind: 'daily', date, seed: dailySeed(date, build) });
 export const randomRound = () => ({ kind: 'random', seed: randomSeed() });
-export const linkFor = ({ seed, build, course, diff }) => makeShareHash(SHARE_KEY, { c: course || '', d: diff && diff !== 'standard' ? diff : '' }, seed, build);
+// `g` is the golfer, left out for the men's default so that today's links stay as they are.
+export const linkFor = ({ seed, build, course, diff, golfer }) => makeShareHash(SHARE_KEY, { c: course || '', d: diff && diff !== 'standard' ? diff : '', ...(golfer && golfer !== defaultGolfer('men').id ? { g: golfer } : {}) }, seed, build);
 export function roundFromLink(text) {
   const r = readShareParams(text, SHARE_KEY);
   if (!r) return null;
   const c = r.params && typeof r.params.get === 'function' ? r.params.get('c') : null;
   const d = r.params && typeof r.params.get === 'function' ? r.params.get('d') : null;
-  return { kind: 'shared', seed: r.seed, build: r.build, course: c || null, diff: d || 'standard' };
+  const g = r.params && typeof r.params.get === 'function' ? r.params.get('g') : null;
+  return { kind: 'shared', seed: r.seed, build: r.build, course: c || null, diff: d || 'standard', ...(g ? { golfer: golferById(g).id } : {}) };
 }
 export { dateKey, shareNote };
