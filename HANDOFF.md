@@ -1,6 +1,6 @@
 # Handoff: Prime Time Golf v0.29.0 (fresh context)
 
-> **Dec 30, 2026: v0.29.0 (E2: course picker cards).** Golf pauses once this and the balance PR are in; the rest of the roadmap comes later.
+> **Dec 30, 2026: v0.29.0 (E2: course picker cards).** README pictures are re-made. Golf pauses once this and the balance PR are in; the rest of the roadmap comes later.
 
 > **Dec 30, 2026: v0.28.0 (E1: home screen picture tiles, bluer clear-day sky).** Sego asked for blue skies (the old ones looked cloudy). Next: the balance PR (sim, waits for the balance run), then E2, then pause golf. README screenshots still show the old menu and sky: remake them (`tools/shots.cjs`) with E2.
 
