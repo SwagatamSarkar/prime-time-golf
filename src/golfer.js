@@ -2,6 +2,8 @@
 // Figure frame: +x is the figure's left (toward the target for a right-hander), +z is forward (toward the ball), +y up.
 import * as THREE from 'three';
 import { createFigure, setCharacterDetail } from '@prime-time/engine/figure/rig.js';
+import { defaultGolfer } from './field.js';
+import { buildHair, buildHeadwear, buildShades, buildSkirt, buildGlove } from './wardrobe.js';
 
 export const STAND = 0.9;          // metres from the ball to the golfer's feet line
 export const DOWNSWING_S = 0.22;   // release to impact; the ball is struck at the end of it
@@ -70,10 +72,37 @@ export function reactionPose(p, mood, t) {
 /** Engine v0.22: one continuous body in a man's build, a loose polo with a collar and buttons, belted trousers. */
 export const GOLFER_KIT = { build: 'smooth', figure: 'man', neck: 'polo', sleeves: 'short', legwear: 'long', fit: 'loose', face: 'sculpted', hands: 'fist', shirtTrim: 'plain', wristbands: false };
 
+/**
+ * The rig's kit for a golfer of `field.js`. `outfit` is an unlocked outfit's colours (shirt, pants, trim), worn over the
+ * golfer's own on either tour; null for their own. The rig's own cap is always off: wardrobe.js draws the headwear.
+ */
+export function kitFor(who, outfit = null) {
+  const l = who.look, c = outfit || l, woman = who.tour === 'women';
+  // `hands` is set once at creation: sending it again would put the rig's older, flat hands back.
+  const { hands, ...base } = GOLFER_KIT;
+  return {
+    ...base, figure: woman ? 'athlete' : 'man', fit: 'loose', headwear: 'none',
+    legwear: l.legwear === 'skirt' ? 'bare' : l.legwear, sleeves: l.sleeves, design: l.design, height: l.build[0], girth: l.build[1],
+    skin: l.skin, hair: l.hair, hairStyle: l.hairStyle, shirt: c.shirt, pants: c.pants, trim: c.trim,
+  };
+}
+
 export function createGolfer(scene, { detail = true } = {}) {
   setCharacterDetail(detail);
-  const fig = createFigure(scene, { shirt: 0xc8102e, pants: 0x1f2a3a, hair: 0x3a2618, shoes: 0xf2f2f2, trim: 0xffffff });
+  const fig = createFigure(scene, { shoes: 0xf2f2f2 });
   fig.setKit(GOLFER_KIT);
+  const headwear = buildHeadwear(fig.head), shades = buildShades(fig.head), skirt = buildSkirt(fig.hips), hair = buildHair(fig.head), glove = buildGlove(fig);
+  let face = 'focus'; // at address: a man frowns over the ball, a woman's face stays easy
+  function dress(who, outfit = null) {
+    face = who.tour === 'women' ? 'neutral' : 'focus';
+    const kit = kitFor(who, outfit), l = who.look;
+    fig.setKit(kit);
+    hair(who.tour === 'women' ? l.hairStyle : null, l.hat === 'cap', l.hair);
+    headwear(l.hat, outfit || l.hatColor === null ? kit.shirt : l.hatColor, kit.trim);
+    shades.visible = l.shades;
+    skirt.mesh.visible = l.legwear === 'skirt'; if (skirt.mesh.visible) skirt.colour(kit.pants, kit.trim);
+  }
+  dress(defaultGolfer());
   const club = new THREE.Group();
   const steel = new THREE.MeshPhongMaterial({ color: 0xcfd6dc, shininess: 80, specular: 0x666666 }), dark = new THREE.MeshPhongMaterial({ color: 0x20242a, shininess: 60, specular: 0x444444 }), rubber = new THREE.MeshLambertMaterial({ color: 0x18181a });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.008, 1, 6), steel);
@@ -102,8 +131,11 @@ export function createGolfer(scene, { detail = true } = {}) {
   }
   // The rig mirrors a left-hander itself (setMirror), which the one-piece body needs: a negative scale on the root would turn it inside out.
   function stand(x, y, z, heading, lefty = false) { fig.setMirror(lefty); fig.root.position.set(x, y, z); fig.root.rotation.y = heading; }
+  function update() { fig.update(pose); glove(); if (skirt.mesh.visible) skirt.drape(fig.joints); }
   return {
     figure: fig,
+    /** Draw this golfer of `field.js`, in an unlocked outfit's colours or (null) their own. */
+    dress,
     /** Feet position in the world (y = ground height) and the direction the ball will be hit. A left-hander is the mirror image across the aim line (the caller puts them on the other side of the ball). */
     place(x, y, z, aim, lefty = false) { stand(x, y, z, Math.atan2(-Math.cos(aim), Math.sin(aim)) + (lefty ? Math.PI : 0), lefty); },
     /** Stand at a spot facing `heading`, off the swing (a finished hole). */
@@ -114,14 +146,14 @@ export function createGolfer(scene, { detail = true } = {}) {
       const headAt = swingPose(pose, angle, putter);
       pose.dt = dt; pose.lookAt = lookAt;
       setClub(headAt, pose.handL);
-      fig.setFace('focus'); fig.update(pose);
+      fig.setFace(face); update();
     },
     react(mood, dt) {
       if (mode !== mood) { mode = mood; t = 0; }
       t += dt; reactionPose(pose, mood, t); pose.dt = dt; pose.lookAt = null;
       // the club hangs from the left hand
       setClub(V(pose.handL.x + 0.12, 0.05, pose.handL.z + 0.35), pose.handL);
-      fig.setFace(mood === 'sad' ? 'sad' : 'joy'); fig.update(pose);
+      fig.setFace(mood === 'sad' ? 'sad' : 'joy'); update();
     },
     /** Which club is in hand: 'driver', 'iron', 'wedge' or 'putter'. */
     setClub(id) { const next = headFor(id); if (next === kind) return; heads[kind].visible = false; kind = next; heads[kind].visible = true; },

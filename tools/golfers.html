@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8"><title>Golfer sheet</title>
+<style>body{margin:0;background:#111;font:14px system-ui,sans-serif;color:#fff}#wrap{position:relative;width:1600px}canvas{display:block}.l{position:absolute;text-shadow:0 1px 3px #000}</style>
+<div id="wrap"></div>
+<script type="module">
+// Dev only (not in the build): every golfer of a tour, drawn by src/golfer.js. ?tour=men|women&view=front|side|back&pose=address|top|finish|cheer|sad&detail=1&outfit=navy
+import * as THREE from 'three';
+import { createGolfer, STAND } from '../src/golfer.js';
+import { tourGolfers } from '../src/field.js';
+import { OUTFITS } from '../src/records.js';
+
+const q = new URLSearchParams(location.search), tour = q.get('tour') || 'men', view = q.get('view') || 'front', pose = q.get('pose') || 'address';
+const outfit = OUTFITS.find((o) => o.id === q.get('outfit') && o.id !== 'club') || null;
+const W = 400, H = 500, wrap = document.getElementById('wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(W * 4, H * 2); renderer.setScissorTest(true); wrap.appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 50);
+// the camera in the golfer's frame: +x toward the target, +z toward the ball
+const FACE = view === 'face';
+const EYE = FACE ? [0.35, 1.55, 2] : { front: [0.9, 1.25, 4.6], side: [-4.4, 1.5, 1.2], back: [-1.6, 1.6, -4.2] }[view] || [0.9, 1.25, 4.6];
+tourGolfers(tour).forEach((who, i) => {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x86bdf0);
+  scene.add(new THREE.HemisphereLight(0xdfeeff, 0x44602c, 1.7));
+  const sun = new THREE.DirectionalLight(0xfff2d8, 1.9); sun.position.set(3, 5, 4); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(12, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x4f8a3a })); scene.add(ground);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); ball.position.set(0, 0.04, STAND); scene.add(ball);
+  const g = createGolfer(scene, { detail: q.get('detail') !== '0' });
+  g.dress?.(who, outfit);
+  const lefty = who.hand === 'left';
+  g.place(0, 0, 0, (lefty ? -Math.PI / 2 : Math.PI / 2), lefty);
+  const angle = pose === 'top' ? 2.5 : pose === 'finish' ? -2.5 : 0;
+  for (let k = 0; k < 90; k++) pose === 'cheer' || pose === 'sad' ? g.react(pose, 1 / 60) : g.swing(angle, false, 1 / 60);
+  const x = (i % 4) * W, y = (1 - Math.floor(i / 4)) * H;
+  renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H);
+  camera.position.set(EYE[0], EYE[1], EYE[2]); if (FACE) { camera.fov = 17; camera.updateProjectionMatrix(); }
+  camera.lookAt(0, FACE ? 1.38 : 0.95, 0.2); renderer.render(scene, camera);
+  const l = document.createElement('div'); l.className = 'l'; l.textContent = `${who.name} · ${who.style}${lefty ? ' · left' : ''}`; l.style.left = `${x + 8}px`; l.style.top = `${Math.floor(i / 4) * H + 8}px`; wrap.appendChild(l);
+});
+window.__done = true;
+</script>

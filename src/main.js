@@ -31,6 +31,7 @@ import { towerCam, landingCam, zoomFov } from './broadcast.js';
 import { daylight, backLight } from './daylight.js';
 import { setBackLight } from '@prime-time/engine/figure/rig.js';
 import { dist, distNum, speed, setYards } from './units.js';
+import { golferById, defaultGolfer } from './field.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import * as R from './records.js';
 import * as C from './challenges.js';
@@ -334,9 +335,13 @@ const saveProfile = () => R.save(localStorage, profile);
   if (season) profile.rounds = Math.max(profile.rounds, season.results.length);
   R.claim(profile); saveProfile();
 })();
+// Who is playing: until the picker (W5), `?golfer=<id>` from field.js; anything else is today's golfer.
+const who = golferById(params.get('golfer'));
+// Today's golfer follows the handedness setting; any other golfer has their own.
+const isLefty = () => (who === defaultGolfer('men') ? settings.lefty : who.hand === 'left');
 function applyLook() {
   const o = R.OUTFITS.find((x) => x.id === profile.outfit), t = R.TRACERS.find((x) => x.id === profile.tracer);
-  golfer.figure.setKit({ shirt: o.shirt, pants: o.pants, trim: o.trim }); tracer.mesh.material.color.set(t.color);
+  golfer.dress(who, o.id === 'club' ? null : o); tracer.mesh.material.color.set(t.color);
 }
 applyLook();
 let driveNote = '';
@@ -873,13 +878,13 @@ function drawGolfer(h, b, dt) {
   golfer.setVisible(true);
   if (state === 'holed') {
     const x = h.pin[0] - 1.3, z = h.pin[1] - 1.0;
-    golfer.stand(x, h.height(x, z), z, Math.atan2(camera.position.x - x, camera.position.z - z), settings.lefty); // faces the camera
+    golfer.stand(x, h.height(x, z), z, Math.atan2(camera.position.x - x, camera.position.z - z), isLefty()); // faces the camera
     golfer.react(mood, dt); return;
   }
   if (state === 'aim') spot = { x: b.x, z: b.z, aim: swung ? swung.shot.aim : aim };
   if (!spot) { golfer.setVisible(false); return; }
-  const side = settings.lefty ? -STAND : STAND, x = spot.x + Math.cos(spot.aim) * side, z = spot.z - Math.sin(spot.aim) * side;
-  golfer.place(x, h.height(x, z), z, spot.aim, settings.lefty);
+  const side = isLefty() ? -STAND : STAND, x = spot.x + Math.cos(spot.aim) * side, z = spot.z - Math.sin(spot.aim) * side;
+  golfer.place(x, h.height(x, z), z, spot.aim, isLefty());
   const putter = swung ? swung.putter : club === 'putter';
   const angle = swung ? swingAngle(swung.t, swung.from, putter) : charging ? backswing(powerOf(charge), putter) : tap ? backswing(tap.power, false) : 0;
   // eyes on the ball until it is struck, then follow it
