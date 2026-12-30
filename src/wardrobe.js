@@ -59,7 +59,7 @@ export function buildHair(head) {
 /** A cap and a visor on the head, sharing a peak; `wear(kind, color, peak)` shows one of them, or neither for null. */
 export function buildHeadwear(head) {
   const { crown, peak } = capParts(), main = lambert(), brim = lambert(THREE.DoubleSide);
-  const g = new THREE.Group(); g.rotation.x = -0.13; g.position.set(0, 0.018, -0.004); // tipped back, so the eyes show
+  const g = new THREE.Group(); g.rotation.x = -0.08; g.position.set(0, 0.018, -0.004); // tipped back, so the eyes show
   const top = mesh(crown, main), button = mesh(new THREE.SphereGeometry(0.009, 8, 6).scale(1, 0.6, 1).translate(0, 0.162, -0.006), brim);
   // the visor's band: a short open wall standing on the peak's edge all the way round
   const band = mesh(new THREE.CylinderGeometry(1, 1, 0.034, 28, 1, true).scale(0.137, 1, 0.152).translate(0, 0.058, -0.008), lambert(THREE.DoubleSide));
@@ -120,6 +120,7 @@ export function buildSkirt(hips) {
  * material, so the glove is a change of material on the hand that sits at the lead arm's end. Call after each update.
  */
 export function buildGlove(figure) {
+  const HAND = 0.84;
   // told apart by their vertex count: a dev server can load the engine's body.js twice, so the objects need not be the same
   const count = smoothGeometry('hand').attributes.position.count, glove = new THREE.MeshLambertMaterial({ color: 0xf6f6f2 }), at = new THREE.Vector3();
   let hands = null, skin = null;
@@ -131,7 +132,10 @@ export function buildGlove(figure) {
     if (!skin) return;
     const lead = figure.mirrored ? figure.joints.armR.c : figure.joints.armL.c;
     const near = hands.map((h) => h.getWorldPosition(at).distanceToSquared(lead));
-    hands.forEach((h, i) => { h.material = near[i] <= near[1 - i] ? glove : skin; });
+    hands.forEach((h, i) => {
+      h.material = near[i] <= near[1 - i] ? glove : skin;
+      h.scale.set(Math.sign(h.scale.x) * HAND, HAND, HAND); // the rig's fists are large on a golfer; a mirrored hand stays mirrored
+    });
   };
 }
 

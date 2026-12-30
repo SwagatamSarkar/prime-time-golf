@@ -31,7 +31,7 @@ export function swingPose(p, a, putter = false) {
   const grip = PIVOT.clone().addScaledVector(DOWN, Math.cos(a) * ARM).addScaledVector(BACK, Math.sin(a) * ARM);
   const hinge = putter ? a : clamp(a * 1.7, -4.3, 4.3); // the wrists cock: the shaft turns further than the arms
   const head = grip.clone().addScaledVector(SHAFT, Math.cos(hinge) * SHAFT_LEN).addScaledVector(BACK, Math.sin(hinge) * SHAFT_LEN);
-  p.hipsY = 0.875 + Math.min(0.04, Math.max(0, -a) * 0.02);
+  p.hipsY = 0.892 + Math.min(0.04, Math.max(0, -a) * 0.02);
   p.pitch = 0.36 - clamp(-a / 2.5, 0, 1) * 0.3;
   p.yaw = putter ? -a * 0.12 : -a * 0.4; p.roll = 0;
   p.handR.copy(grip).add(V(-0.035, -0.02, 0)); p.handL.copy(grip).add(V(0.035, 0.02, 0));
@@ -45,7 +45,7 @@ export function swingPose(p, a, putter = false) {
   return head;
 }
 
-export const newPose = () => ({ hipsX: 0, hipsY: 0.875, pitch: 0.36, yaw: 0, roll: 0, shoeR: { pitch: 0, yaw: -0.12 }, shoeL: { pitch: 0, yaw: 0.2 }, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
+export const newPose = () => ({ hipsX: 0, hipsY: 0.892, pitch: 0.36, yaw: 0, roll: 0, shoeR: { pitch: 0, yaw: -0.12 }, shoeL: { pitch: 0, yaw: 0.2 }, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
 
 /** Reaction for a finished hole, `d` strokes against par: 'cheer', 'sad' or 'nod'. */
 export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
@@ -81,7 +81,7 @@ export function kitFor(who, outfit = null) {
   // `hands` is set once at creation: sending it again would put the rig's older, flat hands back.
   const { hands, ...base } = GOLFER_KIT;
   return {
-    ...base, figure: woman ? 'athlete' : 'man', fit: 'loose', headwear: 'none',
+    ...base, figure: woman ? 'athlete' : 'athleteMan', fit: 'loose', headwear: 'none',
     legwear: l.legwear === 'skirt' ? 'bare' : l.legwear, sleeves: l.sleeves, design: l.design, height: l.build[0], girth: l.build[1],
     skin: l.skin, hair: l.hair, hairStyle: l.hairStyle, shirt: c.shirt, pants: c.pants, trim: c.trim,
   };
