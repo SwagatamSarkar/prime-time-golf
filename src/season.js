@@ -11,6 +11,13 @@ import { GOLFERS, tourGolfers, defaultGolfer } from './field.js';
 
 export const SEASON_VERSION = 3; // 3: golfer ratings shape the rivals' rounds and a season belongs to one golfer (an older save is dropped)
 export const SAVE_PREFIX = 'golfseason';
+/** Which rules the rivals play by. A season keeps the ones it started with, so a saved leaderboard never changes under you. 1 is every season saved before 0.29.1. */
+export const FIELD_REV = 2;
+/**
+ * Strokes a round (six holes) the women's rivals are better by, from rev 2: the scripted player scores 0.7 better on the women's
+ * tour than on the men's with the same golfer styles (tools/golferbalance.mjs, 240 rounds a golfer), from the forward tees.
+ */
+export const WOMEN_FIELD_EDGE = 0.7;
 /** Each tour's four tournament titles, in order. Each is played on a course drawn from all of them (see `tournaments`). */
 export const MAJORS = {
   men: ['The Open', 'The Classic', 'The Invitational', 'The Championship'],
@@ -36,15 +43,15 @@ const SKILLS = [0.92, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
  */
 export function rivalsFor(id) {
   const me = knownGolfer(id) || defaultGolfer('men'), [first, ...rest] = tourGolfers(me.tour);
-  return rest.map((g, i) => { const who = g === me ? first : g; return { id: who.id, name: who.name, skill: SKILLS[i], ratings: who.ratings }; });
+  return rest.map((g, i) => { const who = g === me ? first : g; return { id: who.id, name: who.name, tour: who.tour, skill: SKILLS[i], ratings: who.ratings }; });
 }
 /** The men's default golfer's rivals. */
 export const RIVALS = rivalsFor('ashby');
 export const YOU = 'you';
 
 /** A new season: `seed` fixes the wind and the rivals' rounds, `diff` is 'easy' | 'standard' | 'pro', `golfer` is who you play. */
-export function newSeason({ seed, diff = 'standard', golfer = 'ashby' }) {
-  return { v: SEASON_VERSION, seed: seed >>> 0, diff: diffById(diff).id, golfer: seasonGolfer({ golfer }).id, results: [] };
+export function newSeason({ seed, diff = 'standard', golfer = 'ashby', field = FIELD_REV }) {
+  return { v: SEASON_VERSION, seed: seed >>> 0, diff: diffById(diff).id, golfer: seasonGolfer({ golfer }).id, field: field === 1 ? 1 : FIELD_REV, results: [] };
 }
 
 /** The seed of the player's round in tournament `i` (the same wind and conditions the rivals faced). */
@@ -64,12 +71,13 @@ export function ratingEdge(ratings, par) {
   return EDGE * (power * long + accuracy * (1.5 - 0.5 * long) + short + putting);
 }
 /** A rival's strokes on each hole of a course: skill sets the average, the wind, the par and their ratings add to it, a seeded draw adds the luck. */
-export function rivalRound(rival, course, seed, tIndex, diff = 'standard') {
+export function rivalRound(rival, course, seed, tIndex, diff = 'standard', field = FIELD_REV) {
+  const women = field > 1 && rival.tour === 'women' ? WOMEN_FIELD_EDGE / 6 : 0;
   const k = { easy: 0.12, standard: 0, pro: -0.1 }[diffById(diff).id];
   return course.holes.map((h, i) => {
     const rnd = forkRng(seed, `rival:${rival.id}:${tIndex}:${i}`), w = windFor(seed, i, course.theme.wind), wind = Math.hypot(w.x, w.z);
     const steady = 1 - 0.1 * ((rival.ratings && rival.ratings.accuracy) || 0); // a straighter hitter loses less to the wind
-    const mean = 0.74 - 0.85 * rival.skill + k + 0.035 * wind * steady + (h.par === 3 ? 0.05 : h.par === 5 ? -0.18 : 0) - ratingEdge(rival.ratings, h.par);
+    const mean = 0.74 - 0.85 * rival.skill + k + 0.035 * wind * steady + (h.par === 3 ? 0.05 : h.par === 5 ? -0.18 : 0) - ratingEdge(rival.ratings, h.par) - women;
     const bell = (rnd() + rnd() + rnd() - 1.5) / 0.5; // about -3..3
     return Math.max(1, Math.min(h.par + 3, Math.max(h.par - 2, Math.round(h.par + mean + bell * 0.42))));
   });
@@ -86,7 +94,7 @@ export function finishTournament(season, strokes) {
   const i = nextIndex(season), t = tournaments(season)[i], course = courseById(t && t.course);
   if (!t || !Array.isArray(strokes) || strokes.length !== course.holes.length || !strokes.every((n) => Number.isInteger(n) && n >= 1 && n <= 40)) return season;
   const seed = tournamentSeed(season, i), totals = { [YOU]: sum(strokes) };
-  for (const r of rivalsFor(season.golfer)) totals[r.id] = sum(rivalRound(r, course, seed, i, season.diff));
+  for (const r of rivalsFor(season.golfer)) totals[r.id] = sum(rivalRound(r, course, seed, i, season.diff, season.field));
   const rows = rank(totals);
   return { ...season, results: [...season.results, { strokes: [...strokes], totals, place: rows.find((r) => r.id === YOU).place, points: rows.find((r) => r.id === YOU).points }] };
 }
@@ -132,11 +140,11 @@ export function seasonResult(season) {
 /** A season read back from saved data: cleaned and checked, or null if it cannot be trusted. */
 export function cleanSeason(raw) {
   if (!raw || typeof raw !== 'object' || raw.v !== SEASON_VERSION || !Number.isFinite(raw.seed) || !knownGolfer(raw.golfer) || !Array.isArray(raw.results) || raw.results.length > TOURNAMENT_COUNT) return null;
-  let s = newSeason({ seed: raw.seed, diff: raw.diff, golfer: raw.golfer });
+  let s = newSeason({ seed: raw.seed, diff: raw.diff, golfer: raw.golfer, field: raw.field === undefined ? 1 : raw.field });
   for (const res of raw.results) { const next = finishTournament(s, res && res.strokes); if (next === s) return null; s = next; } // replay it: the rivals' rounds come from the seed, so only your strokes are trusted
   return s;
 }
-export const seasonCode = (season) => encodeSaveCode(SAVE_PREFIX, { v: season.v, seed: season.seed, diff: season.diff, golfer: season.golfer, results: season.results.map((r) => ({ strokes: r.strokes })) });
+export const seasonCode = (season) => encodeSaveCode(SAVE_PREFIX, { v: season.v, seed: season.seed, diff: season.diff, golfer: season.golfer, field: season.field, results: season.results.map((r) => ({ strokes: r.strokes })) });
 /** { ok: true, season } or { ok: false, error }. Never throws. */
 export function seasonFromCode(text) {
   const d = decodeSaveCode(SAVE_PREFIX, text);
