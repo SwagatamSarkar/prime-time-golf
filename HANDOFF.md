@@ -1,10 +1,11 @@
 # Handoff: Prime Time Golf v0.26.0 (fresh context)
 
-> **Dec 30, 2026: W4 (seasons) is built as v0.26.0 on `feature/w4-seasons`. Read this block first.**
-> - **State:** a season and records per tour, ratings shape the rivals, `SEASON_VERSION` 3 (an old season is restarted, Sego's choice). Physics fingerprints 119 of 119; the rival rows of the balance baseline moved. It waits for every check, balance included.
-> - **Judgment call to confirm:** the daily round and the challenges now use the chosen golfer (default golfer unchanged).
-> - **Open:** women's rivals are not adjusted for the scripted women scoring about a stroke better; tuning waits until after W4 (Sego).
-> - **Next:** W5 (tour choice and golfer picker).
+> **Dec 30, 2026: v0.26.0 (W4: seasons) is merged (PR #37), tagged and live. Read this block first.**
+> - **State:** a season and records per tour, ratings shape the rivals, `SEASON_VERSION` 3 (an old season is restarted, Sego's choice). Every check passed, balance included (no drift). Physics fingerprints 119 of 119; the rival rows of the balance baseline moved.
+> - **Judgment call to confirm:** the daily round and the challenges now use the chosen golfer and count towards that tour's records (default golfer unchanged).
+> - **Open:** women's rivals are not adjusted for the scripted women scoring about a stroke a round better; golfer tuning was to wait until after W4 (Sego): women's Fairway metronome and Wedge artist and the men's Long hitter may be weak.
+> - **Left for W5:** faces too small to read on a hole, squarish shoulders, ragged lines at tank top shoulders (engine), skull-cap look of crop and shaved hair, hair through visor bands.
+> - **Next:** W5 (tour choice and golfer picker), then E1 and E2, then golf freezes. View-only PRs may merge without waiting for the balance run; sim PRs wait for it.
 
 > **Dec 30, 2026: v0.25.0 (W3: ratings, women's distances, forward tees) is merged (PR #35), tagged and live. Read this block first.**
 > - **State:** every check passed, balance included (no drift). `src/ratings.js` holds the step sizes and the women's speed (0.9) and hole share (0.83).
