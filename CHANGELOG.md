@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.1: the home screen fits a sideways phone
+Released Dec 30, 2026. A fix for 0.27.0, which was never published: its deploy stopped at the phone check. View only.
+
+- The golfer row added in 0.27.0 made the home screen overflow on a phone held sideways (on the CI machine, not on a Mac). In short landscape it now drops the tag line and has shorter, narrower mode buttons, so it fits without scrolling.
+- `tools/mobile.cjs` waits for a touch scroll to move the screen instead of looking half a second later.
+- Not verified: a real phone.
+
 ## 0.27.0: pick your golfer
 Released Dec 30, 2026. Engine v0.25.0, as before. A view change: the sim is untouched.
 
