@@ -1,6 +1,6 @@
 # Prime Time Golf roadmap
 
-Updated Dec 23, 2026. Release 1.5 is done and tagged v0.21.0; golf is frozen (bug fixes only) until tennis is upgraded. Golf went through release 2 before tennis. This replaces the Golf section and the game order in `Prime Time finer output plan.md`; the engine and camera rules there still apply.
+Updated Dec 29, 2026. **Golf is open again: the current work is "Release 4 onward" near the end of this file.** Releases 1 to 3 below are history; their freeze notes no longer apply. Release 1.5 is done (v0.21.0) and v0.22.0 followed.
 
 Order of games: golf, then tennis, then a small soccer (5v5) prototype. Baseball is parked apart from obvious bugs.
 
@@ -166,8 +166,83 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 - **Order.** My suggestion: merge Step 7 now, then R1, then R2, then tag v0.21.0 at the freeze.
 - **After the freeze (review):** holes that force a choice (a risky carry against a safe layup). Parked by the review: gamepad, commentary, night, match play, localisation, online, and the women's game.
 
+## Release 4 onward: flagship plan (Sego, Dec 29, 2026)
+This is the current work. It reopens golf from the freeze and takes priority over the older open items in Steps 8 to 13, which are folded in below where they are wanted (gamepad, night, match play, localisation and online stay parked).
+
+### How to run a slice with Claude Code
+One slice per session. Prompt: **"Implement slice <id> from docs/Golf roadmap.md. Read CLAUDE.md, HANDOFF.md and the Release 4 rules first."**
+
+Rules for every slice:
+- Branch from an up-to-date `main`, open a PR, wait for all checks, then merge. Never push to `main`.
+- Run `npm test`, `npm run build`, `node tools/determinism.mjs` and `node tools/fingerprints.mjs`. For anything visible also run `tools/lookshots.cjs` (phone and `DESK=1`) and look at the frames, plus `tools/smoke.cjs` and `tools/mobile.cjs` (set `SLOW=30000`; it takes over 6 minutes in software GL).
+- A view-only slice must leave the fingerprints at 79 of 79. A slice marked **sim** may move them only where it says so: run `--update` in its own commit and explain what moved.
+- Ask Sego before any `src/sim.js` change that goes beyond what the slice says. Balance findings are reported, not tuned without him.
+- Keep pure logic apart from three.js and the DOM, and test it in node.
+- Add a CHANGELOG entry with a "Not verified" line, and tick the slice here.
+- Sego's taste: bright blue skies, lush and varied land, calm sound, and a game a first-time golfer can enjoy on a phone or a laptop.
+
+### A. Look close up (view only)
+- [x] A1 Closer aim camera
+- [x] A2 Tee blocks, hole sign, golf bag (`src/tee.js`)
+- [x] A3 Blue skies, planting and calm synthesised sound (`src/meadow.js`, `src/ambience.js`)
+- [x] A4 A landmark per course, marquees, pennants, pond shores (`src/venue.js`)
+- [x] A5 First-timer help on Easy (`src/guide.js`)
+- [ ] A6 **Play-test fixes and speed.** Do this first. Get Sego's notes from a real phone and laptop (frame rate, sound, landmarks hidden by trees, where a new player hesitates). Measure draw calls, triangles and frame time on the low and standard tiers; instance or merge the venue meshes and thin planting on low if needed. Done when a mid-range phone holds 30 fps or better.
+- [ ] A7 **Ground near the camera.** Grass blades with wind sway in a ring round the ball (standard tier only), mown stripes that follow the slope, divots and ball marks. Done when the aim frame no longer reads as flat paint.
+
+### B. Depth of play (sim)
+Comes before new holes, so holes can be designed round the new shots. All new shot fields default to zero or "full", and **with the defaults every existing fingerprint must stay the same**.
+- [ ] B1 **Shape (draw and fade).** `shot.shape` from -1 to 1. In `strike`, start the ball off the aim line and add curve back toward it (a new per-club amount in `CLUBS`); timing error adds on top. **A separate shape control** (not a swipe on the swing button): a small three-to-five-step selector beside the clubs, keys Z and X on desktop. The preview line shows the curve on Easy and Standard.
+- [ ] B2 **Spin.** `shot.spin` (back, normal, top) changes grip and bounce on the first bounces only, so a wedge can check or release. Same control group as shape.
+- [ ] B3 **Shot types.** Punch (low, under trees and wind), flop (high, soft), chip (low and running) as a `shot.type` that scales loft and speed. Offer only the ones that fit the lie and distance; the caddie may suggest them.
+- [ ] B4 **Log, replay, balance.** Add the new fields to the shot log (`takeShot`), the bug report, `src/replay.js` and `tools/replay.mjs`; old logs must still replay. Teach `tools/lib/scripted.mjs` and the balance run to use them, then record new baselines and report the change in scores by difficulty.
+- [ ] B5 **Teach it.** Tutorial and help text; the Easy helper (`setUpShot` in `main.js`) keeps shape and spin at default unless the player changes them.
+- Done when: a new player can ignore it all, and on Standard shaping round a tree is possible and feels predictable.
+
+### W. Tours and players: men's and women's (between B and C)
+Two tours with the same features: a PGA-style men's tour (today's game, extended) and an LPGA-style women's tour. All golfers, events and names are fictional (no real players, tours or logos). Anything added for one tour is added for the other in the same slice.
+
+Each tour has eight distinct golfers. The player picks one; the other seven are the rivals. **With the default golfer and settings, today's rounds, records, share links, the daily round and every existing fingerprint stay exactly as they are.**
+
+- [ ] W1 **The golfers.** Pure `src/field.js`, sixteen in all: id, name, tour, look (skin, hair colour and style, outfit), handedness, and four ratings (power, accuracy, short game, putting). Every golfer has the same rating total; each has a clear strength and weakness (long hitter, fairway metronome, wedge artist, putting ace and so on), mirrored across the tours. The men are today's golfer (the default, every rating neutral, a balanced all-rounder) and the seven rivals in `src/season.js`, keeping their names. Sego approves names and sheet before W2.
+- [ ] W2 **Figures.** `src/golfer.js` draws whichever golfer is chosen, using the engine's `figure: 'man'` or `'woman'` (see tennis `rigfigures.js`). All eight in a tour must be told apart at camera distance: build hair, headwear, build and kit differences in golf, or add them to the engine in its own repo and bump the tag. Unlockable outfits work on both tours. Check grip, club head on the ground, swing, reactions and left-handers. View only.
+- [ ] W3 **Ratings, distances and tees (sim).** Ratings scale speed, spread, short-game control and putting in small steps on both tours; all-neutral gives today's numbers. The women's tour also gets its own club speeds and a forward tee on every existing hole, chosen by a `tour` setting that defaults to the men's game. Each forward tee needs a fair carry over hazards (check all 60 holes) and women's par where the length calls for it. Ask Sego for the size of the steps. Log tour and golfer for replay; record baselines for both tours.
+- [ ] W4 **Seasons.** Four fictional majors per tour against that tour's other seven golfers, with their ratings shaping `rivalRound`. Separate saved seasons, save codes, records and share-link fields. Ratings change how the men's rivals score, so bump `SEASON_VERSION` and ask Sego whether a season in progress is finished the old way or restarted.
+- [ ] W5 **Pick and meet.** A tour choice on the home screen, a golfer picker with a card per golfer (look, strengths in plain words), and the same card at the first tee. The first-timer button still works in one tap with the default golfer. Passes the phone check.
+- [ ] W6 **Commentary on the players.** After D5: lines that use each golfer's name and strength, on both tours.
+- Done when: a full season plays through on each tour, a new player can tell the golfers apart by sight and by play, and the balance run shows no golfer clearly stronger than the rest of their tour.
+
+Later phases cover both tours: C's new 18-hole courses include forward tees, D's score bar, cards and leaderboard show the chosen golfer, and E's menus and career keep the two apart.
+
+### C. Courses and rounds
+- [ ] C1 **Round length plumbing (no new holes yet).** A 6, 9 or 18 choice wherever the course has the holes. Holes 1 to 6 keep their index and layout, so hole records stay valid. Best round per course is kept per length (today `golf-best-<course>`; keep that key for 6). Share links, the bug report and replay carry the length. **The daily round stays 6 holes, the original six.**
+- [ ] C2 **Identity sheets.** `docs/Course identities.md`: for each of the ten courses a signature hole, a hazard style, a landmark, a palette and a one-line story. Sego approves before C3.
+- [ ] C3 (sim-adjacent) **Magnolia National to 18:** 12 new hole descriptions in `src/courses.js`, with risk-and-reward choices that use draw, fade and spin. Every hole passes the checks in `design.js`; par 70 to 72.
+- [ ] C4 to C6 **Meridian Links, then Sea Cliffs, then Cedar Ridge to 18.** One per session. The other six courses stay at 6.
+- [ ] C7 **Rolling terrain.** Stronger relief on new holes; changes to existing holes only with Sego's go-ahead, since they move fingerprints and old records.
+- [ ] C8 **Season and finish.** Tournaments use 18 where available (bump `SEASON_VERSION`, say what happens to a saved season), bump `BUILD` in `main.js`, new baselines.
+- Done when: an 18-hole round plays through on each expanded course, the balance run has no hole far out of line, and the card fits a phone screen.
+
+### D. TV presentation (view only)
+- [ ] D1 **Score bar and golfer card:** a bottom bar with golfer, hole, par and score to par; it replaces duplicated HUD text and must pass the phone overlap check.
+- [ ] D2 **Shot data:** carry, total, ball speed and distance to pin after each shot.
+- [ ] D3 **Leaderboard strip** during a tournament (`leaderboard` in `src/season.js`).
+- [ ] D4 **Replays** after a hole in one, an eagle or a holed long putt, and on demand. Re-run the same seeded shot; see `src/camera/replay.js` in the engine and `replaymode.js` in tennis.
+- [ ] D5 **Commentary ticker:** pure `src/commentary.js`, seeded from the round, never touching the sim's random numbers (the shape of tennis `commentary.js`). Off, key moments, or all.
+- [ ] D6 **Recorded sounds:** CC0 strike, cup, splash, crowd and birds replacing the synthesised ones where better. Each file goes in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md`; keep the total under 1 MB.
+
+### E. Menus and modes
+- [ ] E1 Home screen with picture cards and a splash in the style of the newer games
+- [ ] E2 Course picker: a card per course with picture, identity line, length choice and a flyover
+- [ ] E3 Career: a tour calendar of events, past seasons, achievements (see `tour.js` and `career.js` in tennis); extend the save code to carry the profile
+- [ ] E4 Practice range and putting green, with the coach line giving hints
+- Done when: a new player reaches the first tee in one tap, and every screen passes the phone check.
+
+### Order
+A6, A7, then B1 to B5, W1 to W5, C1 to C8, D1 to D5, W6, D6, E1 to E4. Ask Sego to play-test after A6, B5, W3, W5, C3, D4 and E2.
+
 ## Later, not scheduled
-Women's game (LPGA): female golfers, an LPGA-style tour and season, women's tees and distances. Backlog, frozen with the rest until tennis is upgraded (asked Dec 22, 2026). Also: caddie figure, golf glove, walking between shots, sandbelt course (Royal Melbourne style), island-green stadium course.
+The men's and women's tours are now part of Release 4 (section W). Also: caddie figure, golf glove, walking between shots, sandbelt course (Royal Melbourne style), island-green stadium course.
 
 ## Rules
 - Courses are inspired by real venues: fictional names, own hole layouts, no logos.

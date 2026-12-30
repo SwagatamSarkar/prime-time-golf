@@ -18,6 +18,8 @@ import { buildBackdrop } from './backdrop.js';
 import { WEATHER, weatherFor, withWeather, fogRange, makeRain, rainStep } from './weather.js';
 import { createFx, sinkAmount, flagShake, landingKind } from './fx.js';
 import { loadSkyImage } from './skybox.js';
+import { Ambience } from './ambience.js';
+import { guiding, stepLine, scoreWords, snapPower, GOLF_WORDS } from './guide.js';
 import { damp } from './smooth.js';
 import { NUDGE, aimStep, dragScale, makeWheel, isTapPress, groundHit, nextButton } from './desk.js';
 import { startIndex } from '@prime-time/engine/core/padnav.js';
@@ -43,7 +45,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { showNoWebGL(); throw new Error('no WebGL'); }
 const params = new URLSearchParams(location.search);
 const SET_KEY = 'golf-settings';
-const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false, coach: true, haptics: true }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb, coach: typeof r.coach === 'boolean' ? r.coach : true, haptics: typeof r.haptics === 'boolean' ? r.haptics : true }; } catch { return d; } })();
+const settings = (() => { const d = { reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, quality: 'auto', tut: false, volume: 100, muted: false, weather: 'auto', yards: false, lefty: false, cb: false, coach: true, haptics: true, ambience: true, music: true, helper: true }; try { const r = JSON.parse(localStorage.getItem(SET_KEY) || '{}'); return { reduce: typeof r.reduce === 'boolean' ? r.reduce : d.reduce, quality: ['auto', 'low', 'standard'].includes(r.quality) ? r.quality : 'auto', tut: !!r.tut, volume: Number.isFinite(+r.volume) ? Math.max(0, Math.min(100, +r.volume)) : 100, muted: !!r.muted, weather: ['auto', 'clear', 'overcast', 'mist', 'rain'].includes(r.weather) ? r.weather : 'auto', yards: !!r.yards, lefty: !!r.lefty, cb: !!r.cb, coach: typeof r.coach === 'boolean' ? r.coach : true, haptics: typeof r.haptics === 'boolean' ? r.haptics : true, ambience: r.ambience !== false, music: r.music !== false, helper: r.helper !== false }; } catch { return d; } })();
 setYards(settings.yards);
 document.body.classList.toggle('cb', settings.cb);
 const needText = (t) => t.replace(/(\d+) m\b/g, (_, n) => dist(+n)); // unlock texts are written in metres
@@ -111,6 +113,9 @@ let tap = null; const TIMED_KEY = 'golf-timed';
 let timed = (() => { try { return localStorage.getItem(TIMED_KEY) !== '0'; } catch { return true; } })();
 const setTimed = (on) => { timed = on; try { localStorage.setItem(TIMED_KEY, on ? '1' : '0'); } catch { /* storage may be off */ } };
 const sound = new SoundFX(); sound.muted = settings.muted; sound.volume = sound.volume * settings.volume / 100;
+const ambience = new Ambience(sound);
+// the menu has sound too, from the first key or tap (a browser will not start audio before one)
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.init());
 let sky = null, skyTheme = null;
 
 // ------------------------------------------------------------ state
@@ -124,6 +129,7 @@ const setBest = (id, n) => { try { localStorage.setItem(bestKey(id), String(n));
 
 function go(next) { if (state === next) return true; if (!canChange(state, next)) { console.warn('golf: state change not in the table', state, next); } state = next; document.body.classList.toggle('inmenu', state === 'menu' || state === 'card'); document.body.classList.toggle('holed', state === 'holed'); return true; }
 
+const BLUE_SKY = true; // clear days use the drawn sky; the photographs still give the sun's direction
 // light: the theme's own, graded by the time of day for this hole (src/daylight.js); a loaded sky picture supplies the sun direction and the fog colour
 let wx = WEATHER.clear; // the round's weather (the menu flyover is always clear)
 let theme = null, light = daylight(4, 9), skyImg = null; const baseSunDir = new THREE.Vector3(-70, 110, -50).normalize(), tintC = new THREE.Color();
@@ -140,15 +146,15 @@ function relight() {
   // so it has body, and (in clear weather) half-mixed with the sky picture's horizon so there is no seam where the land meets the picture. It was the picture's
   // horizon alone, near white on all three photos, which washed every course the same pale grey.
   const fog = horizonC.set(T.sky.fog).lerp(skyTopC.set(T.sky.top), 0.3);
-  if (skyImg && wx.sky) fog.lerp(skyImg.fog, 0.5);
+  if (skyImg && wx.sky && !BLUE_SKY) fog.lerp(skyImg.fog, 0.5);
   // weather greys are tinted by the theme too, and darker than before, so mist and rain keep the course's hue
   scene.fog.color.copy(fog).multiply(tintC).lerp(fogTo.setRGB(...wx.fogTo).lerp(horizonC.set(T.sky.fog), 0.25), wx.grey);
   [scene.fog.near, scene.fog.far] = fogRange(T.sky.fogNear * 1.15, T.sky.fogFar * 1.45, wx);
   // clear weather shows the sky picture; any other weather is a flat grey (the picture is a sunny sky)
-  const pic = skyImg && wx.sky;
+  const pic = skyImg && wx.sky && !BLUE_SKY;
   if (!pic) scene.background = scene.fog.color.clone();
   if (pic) { scene.background = skyImg.texture; scene.backgroundIntensity = skyImg.intensity * (0.5 + 0.5 * L.ambient); }
-  if (sky) { sky.group.visible = wx.sky; sky.blend(skyImg ? 0.4 : 1); }
+  if (sky) { sky.group.visible = wx.sky; sky.blend(pic ? 0.4 : 1); }
   if (bd) bd.setFog(scene.fog.color, 0.22 + 0.2 * wx.grey); // R2: was 0.55 * grey, which turned every far shape into a flat grey slab in overcast, mist and rain
   glow.visible = wx.sky; glow.material.opacity = Math.min(1, 0.85 * L.sun);
 }
@@ -181,7 +187,7 @@ function loadHole(i, withIntro = true) {
   if (holeView) { scene.remove(holeView.group); holeView.dispose(); }
   const h = course.hole(i), r = round;
   applyTheme(course.theme, params.has('time') ? daylight({ morning: 0, midday: 4, evening: 8 }[params.get('time')] ?? 4, 9) : daylight(i, course.holes.length)); // ?time= previews the light
-  holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5, last: i === course.holes.length - 1 }); scene.add(holeView.group); bdY = holeView.baseY - 2;
+  holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5, last: i === course.holes.length - 1, number: i + 1 }); scene.add(holeView.group); bdY = holeView.baseY - 2;
   swung = null; spot = null; fx.clear(); holedAt = -1; ballHide = 0;
   const lx = r.lie[0], lz = r.lie[1];
   aim = S.aimToPin(h, lx, lz); club = S.recommendClub(r); charge = 0; charging = false; tip = null; dirty = true;
@@ -196,7 +202,7 @@ const pickWeather = (seed) => { const q = params.get('weather'); wx = WEATHER[q]
 function startRound(kind) {
   driveNote = ''; challenge = null;
   preview = null;
-  session = kind; course = seededCourse(courseById(kind.course || menuCourse), kind.seed); session.course = course.id; // the cup is drawn from the round's seed
+  session = kind; guideKey = ''; course = seededCourse(courseById(kind.course || menuCourse), kind.seed); session.course = course.id; // the cup is drawn from the round's seed
   round = S.newRound(course, kind.seed, kind.diff || 'standard');
   seedRandom(kind.seed); pickWeather(kind.seed);
   $('menu').style.display = 'none'; $('card').style.display = 'none';
@@ -228,7 +234,7 @@ function updateHud() {
     if (pro) { if (!putt) { const f = S.flatShot(club, 1); bits.push(`${S.clubById(club).label} at full power: carries ${dist(f.carry)}, runs to ${dist(f.total)}`); } }
     else if (est) {
       const viaCaddie = tipPower !== null && !(charge > 0);
-      if (charge > 0 || tipPower !== null) { if (!putt && est.carry) bits.push('carry ' + dist(Math.hypot(est.carry[0] - b.x, est.carry[1] - b.z))); bits.push(`ends ~${dist(est.dist)} at ${Math.round((viaCaddie ? barOf(tipPower) : charge) * 100)}%${viaCaddie ? ' (caddie)' : ''}`); }
+      if (!helping() && (charge > 0 || tipPower !== null)) { if (!putt && est.carry) bits.push('carry ' + dist(Math.hypot(est.carry[0] - b.x, est.carry[1] - b.z))); bits.push(`ends ~${dist(est.dist)} at ${Math.round((viaCaddie ? barOf(tipPower) : charge) * 100)}%${viaCaddie ? ' (caddie)' : ''}`); }
       if (est.treeHits) bits.push('TREES in the way');
       if (est.end.state === 'water') bits.push('WATER');
     }
@@ -244,14 +250,24 @@ function toast(text, sub = '', ms = 2200) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.opacity = 0; }, ms);
 }
 // the coach line (src/coach.js): a comment after a shot and a tip before one; Easy gets both, Standard the comment, Pro nothing (and Settings can switch it off)
-let coachLines = null;
+let coachLines = null, lastComment = null, guideKey = '';
+// first-timer help (src/guide.js): on Easy the caddie sets each shot up, the coach box says what to do, and a near miss of the gold mark counts
+const helping = () => !!round && guiding(round.rules.id, settings.helper, !!challenge);
+/** Once per shot, as soon as the player is free to aim: set the club, the aim and the gold mark. */
+function setUpShot() {
+  if (!helping() || state !== 'aim' || intro || paused) return;
+  const key = `${round.hole}:${S.strokesOn(round)}`; if (key === guideKey) return;
+  guideKey = key; const c = S.caddie(round); if (!c) return;
+  club = c.club; aim = c.aim; tipPower = c.power; dirty = true; updateHud(); coachShow(lastComment, null);
+}
 const coachOn = () => coachMode(round && round.rules.id, settings.coach);
 const fmtM = (m) => dist(m, m < 10 ? 1 : 0);
 function coachShow(c, tip) {
-  const lines = [];
+  lastComment = c; const lines = [];
   if (c) { lines.push(`<b>${esc(c.text)}</b>`); if (c.sub) lines.push(`<span>${esc(c.sub)}</span>`); }
-  if (tip && coachOn() === 'full') lines.push(`<i>Tip: ${esc(tip.text)}. ${esc(tip.sub)}</i>`);
-  coachLines = coachOn() === 'off' || !lines.length ? null : lines.join('');
+  if (helping() && !tap && !(swung && !swung.struck)) { const st = stepLine({ putt: club === 'putter', strokes: S.strokesOn(round), par: S.holeOf(round).par, swingWord: DESK.matches ? 'Hold Space' : 'Hold the swing button' }); lines.push(`<i>${esc(st.text)}. ${esc(st.sub)}</i>`); }
+  else if (tip && coachOn() === 'full') lines.push(`<i>Tip: ${esc(tip.text)}. ${esc(tip.sub)}</i>`);
+  coachLines = (coachOn() === 'off' && !helping()) || !lines.length ? null : lines.join('');
   const el = $('coach'); el.innerHTML = coachLines || ''; coachVis = '';
 }
 const coachTipNow = () => { if (!round || coachOn() !== 'full') return null; const h = S.holeOf(round), b = round.ball; return preShotTip({ surface: b.surface, club, putt: club === 'putter', aim, wind: round.wind, along: S.lieInfo(h, b, aim).along }); };
@@ -515,6 +531,7 @@ function openHelp() {
   if (paused || state === 'menu' || state === 'card') return;
   paused = true; $('help').style.display = 'flex'; focusPanel();
   $('help').innerHTML = `<h1>Help</h1><table>${KEYS.map(([k, t]) => `<tr><td>${esc(k)}</td><td>${esc(t)}</td></tr>`).join('')}</table>
+    <h2>Golf words</h2><table>${GOLF_WORDS.map(([k, t]) => `<tr><td>${esc(k)}</td><td>${esc(t)}</td></tr>`).join('')}</table>
     <div class="hint">Timed tap: after the power is set a marker sweeps the bar. Tap as it crosses the zone between the two white marks (the green or blue middle) for a straight shot; early hooks, late slices. Putts are not timed, and neither is anything on Easy. On a phone: drag to aim, tap a club, hold the swing button and let go; slide off it to cancel.</div>
     <div class="row"><button id="hResume" type="button" class="mode primary">Resume</button><button id="hTut" type="button">Show the tutorial</button><button id="hBug" type="button">Copy bug report</button></div><div class="hint" id="hNote"></div>`;
   $('hResume').onclick = closeHelp; $('hTut').onclick = () => { closeHelp(); openTutorial(); };
@@ -552,10 +569,13 @@ function endTutorial() { $('tut').style.display = 'none'; paused = false; last =
 function renderSettings() {
   const seg = (id, opts, cur) => opts.map(([v, l]) => `<button type="button" data-set="${id}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('');
   $('settings').innerHTML = `<div class="set"><span class="hint">Sound</span>${seg('muted', [[false, 'On'], [true, 'Off']], settings.muted)}<input id="vol" type="range" min="0" max="100" value="${settings.volume}" aria-label="Volume"></div>
+    <div class="set"><span class="hint">Nature sounds (breeze, birds, surf)</span>${seg('ambience', [[true, 'On'], [false, 'Off']], settings.ambience)}</div>
+    <div class="set"><span class="hint">Music</span>${seg('music', [[true, 'On'], [false, 'Off']], settings.music)}</div>
     <div class="set"><span class="hint">Reduced motion (no hole flyover, no dust and splash effects)</span>${seg('reduce', [[false, 'Off'], [true, 'On']], settings.reduce)}</div>
     <div class="set"><span class="hint">Distances</span>${seg('yards', [[false, 'Metres'], [true, 'Yards']], settings.yards)}</div>
     <div class="set"><span class="hint">Golfer</span>${seg('lefty', [[false, 'Right-handed'], [true, 'Left-handed']], settings.lefty)}</div>
     <div class="set"><span class="hint">Colour-blind palette (blue and orange instead of green and red; the tap bar and power bar also carry marks)</span>${seg('cb', [[false, 'Off'], [true, 'On']], settings.cb)}</div>
+    <div class="set"><span class="hint">Beginner helper (Easy only: sets up each shot, says what to do, and counts a release near the gold mark as on it)</span>${seg('helper', [[true, 'On'], [false, 'Off']], settings.helper)}</div>
     <div class="set"><span class="hint">Coach line (a short comment after each shot; tips too on Easy; never on Pro)</span>${seg('coach', [[true, 'On'], [false, 'Off']], settings.coach)}</div>
     <div class="set"><span class="hint">Vibration on the strike and the cup (phones that support it)</span>${seg('haptics', [[true, 'On'], [false, 'Off']], settings.haptics)}</div>
     <div class="set"><span class="hint">Weather</span>${seg('weather', [['auto', 'Auto'], ['clear', 'Clear'], ['overcast', 'Overcast'], ['mist', 'Mist'], ['rain', 'Rain']], settings.weather)}</div>
@@ -565,7 +585,7 @@ function renderSettings() {
 $('settings').addEventListener('click', (e) => {
   const b = e.target.closest('[data-set]'); if (b) {
     const k = b.dataset.set, v = b.dataset.v; settings[k] = k === 'quality' || k === 'weather' ? v : v === 'true';
-    if (k === 'coach') coachShow(null, coachTipNow()); if (k === 'muted') sound.muted = settings.muted; if (k === 'cb') { document.body.classList.toggle('cb', settings.cb); tapSweet = 0; } if (k === 'yards') { setYards(settings.yards); updateHud(); } if (k === 'reduce') { fx.enabled = !settings.reduce; document.body.classList.toggle('reduce-motion', settings.reduce); }
+    if (k === 'coach' || k === 'helper') { guideKey = ''; coachShow(null, coachTipNow()); } if (k === 'muted') sound.muted = settings.muted; if (k === 'cb') { document.body.classList.toggle('cb', settings.cb); tapSweet = 0; } if (k === 'yards') { setYards(settings.yards); updateHud(); } if (k === 'reduce') { fx.enabled = !settings.reduce; document.body.classList.toggle('reduce-motion', settings.reduce); }
     saveSettings(); renderSettings(); return;
   }
   if (e.target.id === 'setTut') { settings.tut = false; saveSettings(); e.target.textContent = 'Tutorial will show on the next round'; }
@@ -590,6 +610,8 @@ function thumb(c) {
 function renderMenu() {
   $('courses').innerHTML = COURSES.map((c) => `<button type="button" data-course="${c.id}" class="course ${c.id === menuCourse ? 'on' : ''} ${R.courseOpen(profile, c.id) ? '' : 'lock'}" ${R.courseOpen(profile, c.id) ? '' : 'disabled'}>${thumb(c) ? `<img alt="" src="${thumb(c)}" width="84" height="128">` : ''}<span class="ct"><b>${esc(c.name)}</b><small>${esc(c.theme.label)} · par ${parOf(c)}</small><small>${R.courseOpen(profile, c.id) ? esc(c.theme.blurb) : 'Locked: ' + esc(R.COURSE_UNLOCKS[c.id].need)}</small></span></button>`).join('');
   renderDiffs(); renderMajorsCard();
+  // a newcomer gets one button that goes straight to the first tee
+  { const fresh = !profile.rounds; $('quick').style.display = fresh ? '' : 'none'; $('play').classList.toggle('primary', !fresh); }
   showPreview();
 }
 
@@ -650,7 +672,8 @@ const timingWords = (t) => (t === 0 ? 'Pure strike' : `${Math.abs(t) < 0.35 ? 'S
 function letGo() { if (charging && !latched && isTapPress(charge, chargeDir)) { latched = true; swingPtr = null; return; } if (!latched) swingRelease(); }
 function swingRelease() {
   if (!charging) return; charging = false; latched = false;
-  const power = powerOf(charge);
+  const mark = helping() && tipPower !== null ? barOf(tipPower) : null, bar = snapPower(charge, mark), power = powerOf(bar);
+  if (mark !== null && bar === mark) toast('Great timing!', '', 900);
   if (state === 'aim') {
     if (timed && club !== 'putter' && round.rules.id !== 'easy') tap = { t: 0, power }; // putts are not timed, nor is anything on Easy
     else swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
@@ -789,6 +812,8 @@ const setScreen = (n) => { $('menu').dataset.screen = n; focusPanel(); showcase 
 $('play').onclick = () => setScreen('setup');
 $('start').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
 $('setupBack').onclick = () => setScreen('home');
+// first time: Meridian Links on Easy with the helper on; the in-play steps stand in for the tutorial cards
+$('quick').onclick = () => { sound.init(); settings.helper = true; settings.tut = true; saveSettings(); startRound({ ...randomRound(), course: COURSES[0].id, diff: 'easy' }); };
 $('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % COURSES.length].id }); };
 
 // ------------------------------------------------------------ frame
@@ -839,8 +864,8 @@ function finishHole() {
   if (round.strokes[round.hole] === 1 && !round.penalties[round.hole]) { profile.aces++; const fresh = R.claim(profile); saveProfile(); applyLook(); setTimeout(() => toast('Hole in one!', `${profile.aces} in total${fresh.length ? ' · unlocked ' + fresh.map((u) => u.label).join(', ') : ''}`, 2600), 900); }
   const i = round.hole, h = S.holeOf(round), n = S.cardScore(round, i), name = S.scoreName(n, h.par), d = n - h.par;
   mood = moodFor(d);
-  toast(name, `${n} stroke${n === 1 ? '' : 's'} · Space for the next hole`, 6000);
-  if (d <= -1) { sound.cheer(Math.min(1, 0.5 - d * 0.25)); sound.clap(10, 1.4); } else if (d >= 2) sound.groan(); else sound.clap(5, 0.8);
+  toast(name, helping() ? scoreWords(n, d) : `${n} stroke${n === 1 ? '' : 's'} · Space for the next hole`, 6000);
+  if (d <= -1) { sound.cheer(Math.min(1, 0.5 - d * 0.25)); sound.clap(10, 1.4); } else if (d >= 2 && !helping()) sound.groan(); else sound.clap(5, 0.8);
   updateHud();
 }
 
@@ -869,6 +894,7 @@ function swingLabel(last) {
   if (state === 'flight') return ['Ball in flight', ''];
   if (intro) return [DESK.matches ? 'Skip intro' : 'Tap to skip intro', 'any key'];
   if (tap) return [DESK.matches ? 'Now!' : 'Tap now!', 'Space or click'];
+  if (charging && !cancelArmed && !latched && helping() && tipPower !== null) return ['Let go at the gold mark', ''];
   if (charging) return cancelArmed ? ['Release to cancel', ''] : latched ? ['Set power', 'Space or click'] : ['Release to set power', ''];
   return DESK.matches ? ['Swing', 'press or hold Space'] : ['Hold to swing', ''];
 }
@@ -911,6 +937,7 @@ function render(now) {
   }
   if (!guard.blocked) while (acc >= S.STEP) { if (round) simStep(); acc -= S.STEP; }
   const inMenu = state === 'menu' || !round;
+  if (!inMenu) setUpShot();
   rig.group.visible = !inMenu; if (inMenu) { golfer.setVisible(false); $('at').style.display = 'none'; }
   if (inMenu) previewFrame(dt, now);
   if (!inMenu) {
@@ -928,7 +955,7 @@ function render(now) {
       if (dirty && (!charging || now - lastRecompute > 66)) recompute(); // while the bar moves, re-predict about 15 times a second, not every step
       const dx = Math.sin(aim), dz = Math.cos(aim), gb = gy(b.x, b.z);
       // R2: with the putter the camera drops behind the ball (a low, close view along the line, as on a broadcast putt) and looks at the cup, not 30 m down the aim
-      const putting = club === 'putter', pd = putting ? Math.min(40, S.distToPin(round)) : 0, back = putting ? Math.max(5, Math.min(9, 4 + 0.35 * pd)) : 15, up = putting ? back * 0.34 : 7, ahead = putting ? Math.max(4, Math.min(pd + 1, 16)) : 30;
+      const putting = club === 'putter', pd = putting ? Math.min(40, S.distToPin(round)) : 0, back = putting ? Math.max(5, Math.min(9, 4 + 0.35 * pd)) : 9, up = putting ? back * 0.34 : 4.2, ahead = putting ? Math.max(4, Math.min(pd + 1, 16)) : 30;
       // a long putt: slide the camera a little to the side (growing from 3 m to 9 m, up to 1.4 m) so the golfer, who stands at the ball, does not hide the cup
       const nudge = putting ? 1.4 * Math.max(0, Math.min(1, (pd - 3) / 6)) : 0;
       const wx = b.x - dx * back + dz * nudge, wz = b.z - dz * back - dx * nudge;
@@ -974,6 +1001,7 @@ function render(now) {
     if (now - miniT > 100) { miniT = now; drawMini(); }
   }
   fx.step(dt); fxView.update();
+  if (theme) ambience.update({ theme: theme.id, on: settings.ambience, music: settings.music, rain: !inMenu && wx.rain > 0 });
   { const wet = !inMenu && wx.rain > 0 && !settings.reduce; rain.mesh.visible = wet; if (wet) { rainStep(rainDrops, dt, { slant: Math.atan2(round.wind.x, 6) * 0.08 + 0.1 }); rain.update(camera.position, camera.position.y - 22); }
     const hear = !inMenu && wx.rain > 0; if (hear !== rainOn) { rainOn = hear; sound.rain(hear); } }
   showTap();

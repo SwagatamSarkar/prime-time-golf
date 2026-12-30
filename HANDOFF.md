@@ -1,5 +1,7 @@
 # Handoff: Prime Time Golf v0.22.0, frozen (fresh context)
 
+> **Dec 29, 2026: the golf freeze is lifted.** Current work: "Release 4 onward" in `docs/Golf roadmap.md`, one slice per session. Freeze notes below are history.
+
 Last updated Dec 28, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
 
 ## Freeze status (Dec 28, 2026): v0.22.0, golf is frozen again: bug fixes only

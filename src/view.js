@@ -10,6 +10,9 @@ import { buildStand } from './stand.js';
 import { addDetail } from './surface.js';
 import { arrows } from './slopegrid.js';
 import { flagGeometry, waveFlag } from './life.js';
+import { buildTee } from './tee.js';
+import { buildMeadow } from './meadow.js';
+import { buildVenue } from './venue.js';
 
 const PX = 3; // texture pixels per metre
 
@@ -203,18 +206,20 @@ export function buildHole(hole, opts = {}) {
   const flagGeo = flagGeometry();
   const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xe8453c, side: THREE.DoubleSide })); flag.castShadow = true;
   pin.add(pole, flag); group.add(pin);
-  for (const dx of [-1.7, 1.7]) { const x = hole.tee[0] + dx, z = hole.tee[1] - 1.2, mk = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); mk.position.set(x, hole.height(x, z) + 0.1, z); group.add(mk); }
+  group.add(buildTee(hole, opts.number));
   // the land beyond the painted ground, in the theme's outer colour, so the course does not end in fog at its edge
   { const b = hole.bounds; let lo = Infinity; for (let i = 0; i <= 12; i++) for (const [x, z] of [[b.minX + ((b.maxX - b.minX) * i) / 12, b.minZ], [b.minX + ((b.maxX - b.minX) * i) / 12, b.maxZ], [b.minX, b.minZ + ((b.maxZ - b.minZ) * i) / 12], [b.maxX, b.minZ + ((b.maxZ - b.minZ) * i) / 12]]) lo = Math.min(lo, hole.height(x, z));
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: hex(hole.theme.palette.outer) }));
     apron.position.set((b.minX + b.maxX) / 2, lo - 0.3, (b.minZ + b.maxZ) / 2); apron.receiveShadow = true; group.add(apron); group.userData.baseY = lo - 0.3; }
   const trees = buildTrees(hole); group.add(trees);
+  const venue = buildVenue(hole); group.add(venue.group);
+  group.add(buildMeadow(hole, step > 2 ? 0.6 : 1)); // thinner on the low tier (the coarser ground)
   if (opts.last) { const st = buildStand(hole); if (st) { group.add(st); group.userData.stand = st; } } // R2: a grandstand and a gallery at the last green
   const slope = buildSlopeGrid(hole); group.add(slope);
   return {
     group, flag, canvas, slope, clearView: trees.userData.clearView, baseY: group.userData.baseY ?? 0,
     /** Slide the ripples; call every frame with the time in ms. */
-    update(now, wind = 3) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); waveFlag(flagGeo, now, wind); },
+    update(now, wind = 3) { const t = ripples(); t.offset.set((now / 1000) * 0.012, (now / 1000) * 0.007); waveFlag(flagGeo, now, wind); venue.update(now, treeSway.uScale.value === 0); },
     dispose() { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) { m.map?.dispose(); m.dispose(); } }); },
   };
 }
@@ -240,14 +245,15 @@ export function buildSlopeGrid(hole) {
 export function buildSky(theme) {
   const group = new THREE.Group(), sk = theme.sky;
   const geo = new THREE.SphereGeometry(1400, 24, 14), pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), top = new THREE.Color(sk.top), hor = new THREE.Color(sk.horizon), c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) { const t = Math.pow(Math.max(0, pos.getY(i) / 1400), 0.6); c.copy(hor).lerp(top, t); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
+  for (let i = 0; i < pos.count; i++) { const t = Math.pow(Math.max(0, pos.getY(i) / 1400), 0.42); c.copy(hor).lerp(top, t); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   const domeMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true });
-  group.add(new THREE.Mesh(geo, domeMat));
+  const dome = new THREE.Mesh(geo, domeMat); dome.renderOrder = -10; group.add(dome);
   const sd = new THREE.Vector3(...theme.sun.dir).normalize();
   const sun = new THREE.Mesh(new THREE.SphereGeometry(34, 16, 12), new THREE.MeshBasicMaterial({ color: theme.sun.color, fog: false })); sun.position.copy(sd).multiplyScalar(1250); group.add(sun);
   /** Over a sky photograph the drawn dome is a tint (its blue, `a` of its strength) with the clouds drifting in front; the drawn sun is hidden. a = 1: the drawn sky alone. */
-  const blend = (a) => { domeMat.opacity = a; sun.visible = a >= 1; };
+  // a full-strength dome is opaque and drawn first, so the far mountains beyond its radius stay in front of it
+  const blend = (a) => { domeMat.opacity = a; sun.visible = a >= 1; if (domeMat.transparent !== a < 1) { domeMat.transparent = a < 1; domeMat.needsUpdate = true; } };
   const cc = document.createElement('canvas'); cc.width = cc.height = 64; const cg = cc.getContext('2d'), gr = cg.createRadialGradient(32, 32, 2, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = gr; cg.fillRect(0, 0, 64, 64);
   const ctex = new THREE.CanvasTexture(cc), rnd = forkRng(theme.clouds * 17 + 3, 'clouds'), clouds = [];
