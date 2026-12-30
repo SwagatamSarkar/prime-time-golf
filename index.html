@@ -219,6 +219,12 @@
     @media (max-height:480px) and (orientation:landscape){
       #menu h1{font-size:30px}
       #menu{gap:8px;padding:12px}
+      /* the home screen fits a sideways phone without scrolling: no tag line, shorter and narrower mode buttons */
+      #menu .scr-home{gap:8px}
+      #menu .scr-home .tag{display:none}
+      #menu .scr-home button.mode{min-width:112px;padding:7px 10px}
+      #menu .scr-home button.mode small{font-size:11px}
+      #menu .scr-home .modes{margin-top:0;gap:6px}
       button.course{width:min(270px,44vw);padding:6px 10px 6px 6px}
       button.course img{width:38px;height:58px}
       button.course small:last-child{display:none}

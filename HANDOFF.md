@@ -1,4 +1,6 @@
-# Handoff: Prime Time Golf v0.27.0 (fresh context)
+# Handoff: Prime Time Golf v0.27.1 (fresh context)
+
+> **Dec 30, 2026: v0.27.1.** The 0.27.0 deploy failed its phone check (the home screen overflowed sideways phones on CI's fonts), so 0.27.0 was never published; 0.27.1 fixes it. PR #39 was merged while that check was still running: wait for the phone check on view PRs that change the menu.
 
 > **Dec 30, 2026: v0.27.0 (W5: the golfer picker) is merged (PR #39). Read this block first.**
 > - **State:** tour switch and picker on the home screen (`src/pick.js`, `src/cards.js`), the card on the first tee. View only; physics fingerprints 119 of 119.

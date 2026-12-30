@@ -80,8 +80,9 @@ async function run(browser, sz) {
   const room = await page.evaluate(() => { const m = document.getElementById('menu'); return m.scrollHeight - m.clientHeight; });
   if (room > 20) {
     const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', { x: sz.width / 2, y: sz.height * 0.7, yDistance: -150, speed: 600, gestureSourceType: 'touch' }); await page.waitForTimeout(500);
-    if (!(await page.evaluate(() => document.getElementById('menu').scrollTop > 0))) note('the home screen does not scroll by touch');
+    await cdp.send('Input.synthesizeScrollGesture', { x: sz.width / 2, y: sz.height * 0.7, yDistance: -150, speed: 600, gestureSourceType: 'touch' });
+    // a slow renderer can take seconds to move it, so wait for the move rather than a fixed time
+    try { await page.waitForFunction(() => document.getElementById('menu').scrollTop > 0, null, { timeout: SLOW }); } catch { note('the home screen does not scroll by touch'); }
     await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
   } else console.log('  ', sz.name, 'home fits without scrolling');
   // the other menu screens, reached by their buttons
