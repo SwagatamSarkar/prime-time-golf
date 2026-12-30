@@ -47,6 +47,17 @@ export function swingPose(p, a, putter = false) {
 
 export const newPose = () => ({ hipsX: 0, hipsY: 0.892, pitch: 0.36, yaw: 0, roll: 0, shoeR: { pitch: 0, yaw: -0.12 }, shoeL: { pitch: 0, yaw: 0.2 }, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
 
+/**
+ * Where the club head is while reacting: on the grass beside the lead foot, or held up overhead in a cheer. The club
+ * keeps its length in the raised hand.
+ */
+export function reactionClub(hand, mood, t) {
+  const head = V(hand.x + 0.12, 0.05, hand.z + 0.35);
+  if (mood !== 'cheer') return head;
+  const k = ease(clamp(t / 0.35, 0, 1));
+  return head.sub(hand).normalize().lerp(V(0.35, 0.93, 0.05), k).normalize().multiplyScalar(SHAFT_LEN).add(hand);
+}
+
 /** Reaction for a finished hole, `d` strokes against par: 'cheer', 'sad' or 'nod'. */
 export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
 
@@ -59,7 +70,8 @@ export function reactionPose(p, mood, t) {
   if (mood === 'cheer') {
     const hop = t < 2.6 ? Math.abs(Math.sin(t * 6.5)) * 0.2 : 0, pump = Math.sin(Math.min(t, 2.6) * 11) * 0.12;
     p.hipsY += hop; p.footR.y = hop * 0.9; p.footL.y = hop * 0.9; p.roll = Math.sin(t * 6.5) * 0.08 * (t < 2.6 ? 1 : 0);
-    p.handR.set(-0.34, 0.8 + (1.15 + pump) * k, 0.1); p.handL.set(0.34, 0.8 + (1.15 - pump) * k, 0.1);
+    // nearly straight arms in a wide V, so they stay clear of the face
+    p.handR.set(-0.3 - 0.3 * k, 0.8 + hop + (1.24 + pump) * k, -0.06); p.handL.set(0.3 + 0.3 * k, 0.8 + hop + (1.24 - pump) * k, -0.06);
   } else if (mood === 'nod') {
     const hop = t > 0.15 && t < 0.55 ? Math.sin((t - 0.15) / 0.4 * Math.PI) * 0.1 : 0, wave = Math.sin(t * 8) * 0.12 * (t < 2 ? 1 : 0);
     p.hipsY += hop; p.footR.y = hop; p.footL.y = hop;
@@ -83,7 +95,8 @@ export function kitFor(who, outfit = null) {
   return {
     ...base, figure: woman ? 'athlete' : 'athleteMan', fit: 'loose', headwear: 'none',
     legwear: l.legwear === 'skirt' ? 'bare' : l.legwear, sleeves: l.sleeves, design: l.design, height: l.build[0], girth: l.build[1],
-    skin: l.skin, hair: l.hair, hairStyle: l.hairStyle, shirt: c.shirt, pants: c.pants, trim: c.trim,
+    // the rig's own curls stand out past wardrobe.js's curly shape, beside the face
+    skin: l.skin, hair: l.hair, hairStyle: l.hairStyle === 'curly' ? 'crop' : l.hairStyle, shirt: c.shirt, pants: c.pants, trim: c.trim,
   };
 }
 
@@ -122,7 +135,7 @@ export function createGolfer(scene, { detail = true } = {}) {
   const headFor = (id) => ({ driver: 'driver', wood: 'driver', iron5: 'iron', iron: 'iron', iron9: 'iron', wedge: 'wedge', sand: 'wedge', putter: 'putter' }[id] || 'iron');
   let kind = 'driver'; heads.driver.visible = true;
   shaft.castShadow = true; club.add(shaft, grip); fig.root.add(club);
-  const pose = newPose(), UP = V(0, 1, 0), dir = V();
+  const pose = newPose(), UP = V(0, 1, 0), dir = V(), look = V();
   let t = 0, mode = 'swing';
 
   const UPSHAFT = V();
@@ -134,7 +147,7 @@ export function createGolfer(scene, { detail = true } = {}) {
   }
   // The rig mirrors a left-hander itself (setMirror), which the one-piece body needs: a negative scale on the root would turn it inside out.
   function stand(x, y, z, heading, lefty = false) { fig.setMirror(lefty); fig.root.position.set(x, y, z); fig.root.rotation.y = heading; }
-  function update() { fig.update(pose); glove(); if (skirt.mesh.visible) skirt.drape(fig.joints); }
+  function update() { fig.update(pose); glove(); if (skirt.mesh.visible) skirt.drape(fig.joints, fig.torso.rotation.x); }
   return {
     figure: fig,
     /** Draw this golfer of `field.js`, in an unlocked outfit's colours or (null) their own. */
@@ -153,9 +166,11 @@ export function createGolfer(scene, { detail = true } = {}) {
     },
     react(mood, dt) {
       if (mode !== mood) { mode = mood; t = 0; }
-      t += dt; reactionPose(pose, mood, t); pose.dt = dt; pose.lookAt = null;
-      // the club hangs from the left hand
-      setClub(V(pose.handL.x + 0.12, 0.05, pose.handL.z + 0.35), pose.handL);
+      t += dt; reactionPose(pose, mood, t); pose.dt = dt;
+      // a sad golfer looks at the grass just ahead
+      pose.lookAt = mood === 'sad' ? fig.root.localToWorld(look.set(0, 0, 2.6)) : null;
+      // the club is in the left (lead) hand
+      setClub(reactionClub(pose.handL, mood, t), pose.handL);
       fig.setFace(mood === 'sad' ? 'sad' : 'joy'); update();
     },
     /** Which club is in hand: 'driver', 'iron', 'wedge' or 'putter'. */

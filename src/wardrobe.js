@@ -75,7 +75,8 @@ export function buildHeadwear(head) {
 const SEG = 40, ROWS = 6, TOP = 0.115, LEN = 0.37;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _inv = new THREE.Matrix4();
 
-/** A pleated skirt on the hips. `colour(skirt, hem)` paints it; `drape(legs)` lays it over the thighs (the rig's joints) for this frame. */
+/** A pleated skirt on the hips. `colour(skirt, hem)` paints it; `drape(legs, lean)` lays it over the thighs (the rig's joints)
+ * for this frame; `lean` is the trunk's forward pitch in radians, which the waistband follows. */
 export function buildSkirt(hips) {
   const n = (SEG + 1) * (ROWS + 1), geo = new THREE.BufferGeometry(), idx = [];
   for (const k of ['position', 'color']) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -93,7 +94,8 @@ export function buildSkirt(hips) {
       }
       C.needsUpdate = true;
     },
-    drape(legs) {
+    drape(legs, lean = 0) {
+      const shift = 0.7 * TOP * Math.sin(lean);
       hips.updateWorldMatrix(true, false); _inv.copy(hips.matrixWorld).invert();
       const thighs = [legs.legR, legs.legL].map((l) => { const a = _a.copy(l.a).applyMatrix4(_inv).toArray(), b = _b.copy(l.b).applyMatrix4(_inv).toArray(); const d = b.map((v, i) => v - a[i]); return { a, d, l2: d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1 }; });
       for (let r = 0; r <= ROWS; r++) {
@@ -101,6 +103,7 @@ export function buildSkirt(hips) {
         for (let i = 0; i <= SEG; i++) {
           const a = (i / SEG) * Math.PI * 2, fold = 1 + 0.05 * v * v * Math.cos(a * 10);
           let x = Math.cos(a) * rx * fold, y = TOP - LEN * v, z = Math.sin(a) * rz * fold;
+          z += shift * Math.max(0, 1 - v * 1.6); // the waist goes forward with the trunk, so no lip stands off the back
           if (r > 1) for (const c of thighs) { // out past a thigh that would come through the cloth
             const k = Math.max(0, Math.min(1, ((x - c.a[0]) * c.d[0] + (y - c.a[1]) * c.d[1] + (z - c.a[2]) * c.d[2]) / c.l2)), q = c.d.map((d, j) => c.a[j] + d * k);
             let nx = x - q[0], ny = y - q[1], nz = z - q[2]; const dist = Math.hypot(nx, ny, nz) || 1e-4, R = (0.112 - 0.022 * k) * (0.74 + 0.26 * Math.min(1, v * 1.7));
@@ -130,7 +133,7 @@ export function buildGlove(figure) {
       if (hands.length === 2) skin = hands[0].material;
     }
     if (!skin) return;
-    const lead = figure.mirrored ? figure.joints.armR.c : figure.joints.armL.c;
+    const lead = figure.joints.armL.c; // the rig mirrors a left-hander's joints itself
     const near = hands.map((h) => h.getWorldPosition(at).distanceToSquared(lead));
     hands.forEach((h, i) => {
       h.material = near[i] <= near[1 - i] ? glove : skin;

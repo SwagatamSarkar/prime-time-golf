@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const g = await import('../src/golfer.js');
+const { GOLFERS, defaultGolfer } = await import('../src/field.js');
 
 test('at address the club head sits by the ball', () => {
   const head = g.swingPose(g.newPose(), 0);
@@ -52,4 +53,53 @@ test('a left-hander is a true mirror image: the hands and feet land in mirrored 
   r.forEach((v, i) => assert.ok(Math.hypot(v.x + l[i].x, v.y - l[i].y, v.z - l[i].z) < 1e-6, `joint ${i}`));
   assert.ok(golfer.figure.bones.every((b) => b.matrixWorld.determinant() > 0));
   assert.ok(Math.abs(r[0].x) < g.STAND, 'the hands are between the feet and the ball');
+});
+
+test('every golfer of the field gets the athlete frame of their tour, and a skirt is drawn over bare legs', () => {
+  for (const who of GOLFERS) {
+    const kit = g.kitFor(who), l = who.look;
+    assert.equal(kit.figure, who.tour === 'women' ? 'athlete' : 'athleteMan', who.id);
+    assert.equal(kit.legwear, l.legwear === 'skirt' ? 'bare' : l.legwear, who.id);
+    assert.equal(kit.headwear, 'none', 'wardrobe.js draws the cap');
+    assert.ok(!('hands' in kit), 'hands are set once, at creation');
+    assert.deepEqual([kit.shirt, kit.pants, kit.trim, kit.height, kit.girth], [l.shirt, l.pants, l.trim, ...l.build], who.id);
+  }
+});
+
+test('an unlocked outfit changes the colours on both tours and nothing else', () => {
+  const outfit = { shirt: 0x111111, pants: 0x222222, trim: 0x333333 };
+  for (const tour of ['men', 'women']) {
+    const who = defaultGolfer(tour), own = g.kitFor(who), worn = g.kitFor(who, outfit);
+    assert.deepEqual(worn, { ...own, ...outfit });
+  }
+});
+
+test('hair: women keep their style, men get a cut, a shaved head gets none, and the rig draws no curls of its own', () => {
+  const men = (hairStyle) => g.hairFor({ tour: 'men', look: { hairStyle } });
+  assert.equal(men('shaved'), null);
+  assert.deepEqual([men('crop'), men('curly'), men('bun')], ['short', 'shortCurly', 'shortBun']);
+  for (const who of GOLFERS.filter((x) => x.tour === 'women')) assert.equal(g.hairFor(who), who.look.hairStyle);
+  for (const who of GOLFERS) assert.notEqual(g.kitFor(who).hairStyle, 'curly', who.id);
+});
+
+test('the club keeps to the grass in a reaction, and in a cheer is raised at its own length', () => {
+  const p = g.newPose();
+  g.reactionPose(p, 'nod', 1);
+  assert.ok(g.reactionClub(p.handL, 'nod', 1).y < 0.1);
+  g.reactionPose(p, 'cheer', 1);
+  const head = g.reactionClub(p.handL, 'cheer', 1);
+  assert.ok(head.y > p.handL.y + 0.5, 'held up');
+  assert.ok(head.distanceTo(p.handL) < 0.9, 'not stretched down to the ground');
+});
+
+test('the glove is on the lead hand, for a left-hander too', async () => {
+  const THREE = await import('three'), scene = new THREE.Scene(), golfer = g.createGolfer(scene), lead = golfer.figure.joints.armL, trail = golfer.figure.joints.armR;
+  for (const who of [defaultGolfer('men'), GOLFERS.find((x) => x.hand === 'left')]) {
+    golfer.dress(who); golfer.stand(0, 0, 0, 0, who.hand === 'left');
+    for (let k = 0; k < 60; k++) golfer.react('nod', 1 / 60);
+    scene.updateMatrixWorld(true);
+    const gloves = []; golfer.figure.body.traverse((o) => { if (o.isMesh && o.material.color?.getHex() === 0xf6f6f2) gloves.push(o.getWorldPosition(new THREE.Vector3())); });
+    assert.equal(gloves.length, 1, who.id);
+    assert.ok(gloves[0].distanceTo(lead.c) < gloves[0].distanceTo(trail.c), who.id);
+  }
 });
