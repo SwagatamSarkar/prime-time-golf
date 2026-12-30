@@ -166,6 +166,40 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 - **Order.** My suggestion: merge Step 7 now, then R1, then R2, then tag v0.21.0 at the freeze.
 - **After the freeze (review):** holes that force a choice (a risky carry against a safe layup). Parked by the review: gamepad, commentary, night, match play, localisation, online, and the women's game.
 
+## Release 4 onward: flagship plan (proposed Dec 29, 2026)
+Sego asked for visuals, gameplay depth, TV presentation, menus and modes, 9 and 18 hole rounds and stronger course identities. This reopens golf from its freeze. Each release ends with a hand play test on a phone and a laptop. Changes to `sim.js` or course layouts are asked about first and move the baselines in their own commit.
+
+### A. Look close up (view only)
+- [ ] Closer aim camera, so the golfer reads on screen (first slice)
+- [ ] Tee furniture: real tee markers, a hole yardage board, a bag stand
+- [ ] One landmark and one set of venue dressing per course (stands, tents, ropes, gallery)
+- [ ] Ground and water detail near the camera
+
+### B. Depth of play (sim change)
+- [ ] Shot shape (draw, fade) and backspin, with a one-thumb control on a phone
+- [ ] Lie shots: punch, flop, chip
+- [ ] Scripted-player balance for each difficulty, then new baselines
+- Comes before new holes, so holes can be designed around the new shots
+
+### C. Course identity and longer rounds (sim-adjacent)
+- [ ] An identity sheet per course: signature hole, hazard style, landmark, palette
+- [ ] Rounds of 9 or 18 on a course's own holes. Start with Magnolia National, Meridian Links, Sea Cliffs and Cedar Ridge (12 new holes each, 48 in all). The other six stay at 6
+- [ ] Records and leaderboards kept per round length; season can use 18; daily stays at 6
+- [ ] Bump `BUILD`
+
+### D. TV presentation
+- [ ] Bottom score bar, golfer card, carry and ball speed, distance to pin
+- [ ] Tournament leaderboard strip
+- [ ] Replays for eagles, holed long putts and holes in one
+- [ ] Commentary ticker (same shape as tennis `commentary.js`)
+- [ ] Recorded CC0 strike, cup, crowd and ambience sounds
+
+### E. Menus and modes
+- [ ] Home picture cards and a splash in the style of the newer games
+- [ ] Course picker with a card per course and a flyover
+- [ ] Career: a tour calendar, past seasons, achievements
+- [ ] Practice range and putting green
+
 ## Later, not scheduled
 Women's game (LPGA): female golfers, an LPGA-style tour and season, women's tees and distances. Backlog, frozen with the rest until tennis is upgraded (asked Dec 22, 2026). Also: caddie figure, golf glove, walking between shots, sandbelt course (Royal Melbourne style), island-green stadium course.
 
