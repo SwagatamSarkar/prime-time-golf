@@ -1,8 +1,9 @@
 # Handoff: Prime Time Golf v0.24.0 (fresh context)
 
-> **Dec 30, 2026: W2 (figures) is built as v0.24.0 on `feature/w2-figures` (worktree `Games/Repos/prime-time-golf-w1`). Read this block first.**
-> - **State:** W1 (PR #31) is merged. W2 goes in by its own PR: all checks, then **ask before merging**, then tag `v0.24.0` from `main`. Engine pin v0.25.0. In `package-lock.json` only the pin entry changed; its app version still says 0.22.0.
-> - **Next:** W3 (ratings, distances and forward tees; a sim change: ask Sego for the size of the steps first).
+> **Dec 30, 2026: v0.24.0 (W2, figures) is merged (PR #32) and tagged. Read this block first.**
+> - **State:** W1 (PR #31) and W2 (PR #32) are merged; engine pin v0.25.0. In `package-lock.json` only the pin entry changed in W2; its app version still says 0.22.0 (fix with the next version bump).
+> - **Next:** W3 (ratings, women's distances and forward tees; a sim change). Sego approved the step sizes (Dec 30): per rating step about 2% club speed for power, about 8% for spread, short-game control and putting; all-neutral gives today's numbers.
+> - **CI:** view-only PRs may merge without waiting for the balance run (Sego, Dec 30); sim PRs (W3, W4) wait for it.
 > - **Sego judges the looks from frames** (`tools/golfersheet.cjs`). Sego can't play-test on a phone or laptop for now.
 > - **Seen, not fixed:** shoulders a bit square; close up, ragged lines at the shoulders of the tank tops (engine) and skull-cap-like crop and shaved hair; faces too small to read on a hole (W5's card); small patches of leg through a skirt at the finish; on a sideways phone the score message crosses a cheering golfer. README screenshots and `og.jpg` still show the old figure (small in them).
 > - **Dev server:** stop it by port (`kill $(lsof -t -iTCP:5199 -sTCP:LISTEN)`), not by the `npm run dev` pid.
