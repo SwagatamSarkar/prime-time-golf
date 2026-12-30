@@ -1,5 +1,7 @@
 # Balance report (first run, Dec 22, 2026)
 
+> **Dec 30, 2026 (0.29.1):** the women's Majors rivals are now 0.7 of a stroke a round better, matching the gap the scripted player showed between the tours (`tools/golferbalance.mjs`, 240 rounds a golfer, Standard). The report below is older.
+
 From `tools/balance.mjs` at v0.20.0 (8 rounds per course and difficulty, six holes each). Nothing was tuned. Two scripted players:
 - **caddie:** follows the in-game caddie exactly, with a perfect timed tap.
 - **human:** the caddie's advice with errors (timed tap spread 0.25 of the bar, power off by about 4%, putts 8%). **This is an invented stand-in, not a measured player**, so read its numbers as direction only.

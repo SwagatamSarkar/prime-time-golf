@@ -1,4 +1,4 @@
-# Prime Time Golf v0.24.0
+# Prime Time Golf v0.29.1
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -11,7 +11,7 @@
 | ![The top of the backswing on Palm Cove](docs/screenshots/cove.jpg) | ![The ball in flight on Meridian Links, past the windmill](docs/screenshots/flight.jpg) |
 | Palm Cove: lagoons, palms and a volcano | The broadcast camera follows the ball on Meridian Links |
 | ![Aiming a drive on Alpine Meadows](docs/screenshots/aim.jpg) | ![Home screen](docs/screenshots/menu.jpg) |
-| Aiming on Alpine Meadows, with the beginner helper | Home screen: first time, new round, daily round, Majors season |
+| Aiming on Alpine Meadows, with the beginner helper | Home screen: picture tiles for a new round, the daily round, the Majors season and challenges |
 
 ## Highlights
 
@@ -53,9 +53,9 @@
 
 ### Presentation
 - **Sixteen golfers:** eight on a men's tour and eight on a women's, each with their own look and strengths (power, accuracy, short game, putting); the women play from forward tees. Pick your tour and golfer on the home screen; a card shows who you are on the first tee. Each tour has its own Majors season and records.
-- **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
+- **Splash and home screen:** an animated title over a flyover of the course, a home screen with picture tiles, and a course picker: a card for each course with its picture and one-line character, over a flyover of the one you choose.
 - **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
-- **Hole intro, score bug, ball tracer,** blue skies on clear days and photographed skies in other weather, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
+- **Hole intro, score bug, ball tracer,** deep blue skies on clear days and flat grey ones in other weather, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
 - **Look:** backdrops are faceted and lit with windows on the towers, and on a desktop the Standard tier adds cricket's screen finish (a light bloom, contrast, saturation, a vignette) and a rim light. Graphics on Auto steps the look down if the frame rate drops.
 - **A living sky:** clouds drift, the flag ripples harder in a stronger wind, and now and then a flock of birds or a far-off plane with a contrail crosses the sky (not in rain or with reduced motion).
 - **Weather:** clear, overcast, mist and rain (Settings, or `?weather=rain`), with rain streaks and sound. It changes how the course looks, not how the ball flies.
@@ -107,7 +107,7 @@ npm run build
 - `flyover.js`, `broadcast.js`: cameras. `field.js`: the sixteen golfers (pure data). `golfer.js`: their poses and clubs. `wardrobe.js`: hair, headwear, skirt, glove and shoes. `desk.js`: keyboard and mouse rules (pure). `pick.js`: the picked golfer and their strengths in words (pure); `cards.js`: the golfer cards and their pictures.
 - `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
 - `stand.js`: the last green's grandstand and gallery. `coach.js`: the coach line's comments and tips, pure and derived from the shot result. `swing.js`: the charge bar, the putting bar and slide-off-to-cancel.
-- `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`.
+- `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`. `menushots.cjs` makes the pictures on the home tiles and course cards (`public/menu/`, `public/courses/`).
 - `guide.js`: the beginner helper on Easy (pure). `tee.js`, `venue.js`, `meadow.js`: tee furniture, landmarks and dressing, planting. `ambience.js`: synthesised ambience and music.
 - `records.js`, `challenges.js`: the profile (bests, streak, unlocks) and the three challenges.
 - `main.js`, `index.html`: input, HUD, minimap, splash and menus. `shareplay.js`: seeds, daily round, share links.
@@ -121,7 +121,7 @@ The sim is deterministic: the same seed and the same shots give the same round.
 - `public/assets/CREDITS.md`: every third-party asset and its licence.
 
 ## Not yet checked
-A real phone (touch, frame rate, download size of about 4 MB of skies and textures), the feel of the timing window and club gaps, and how strong the rivals are.
+A real phone or laptop, Firefox and Safari (touch, frame rate, download size of about 4 MB of skies and textures), the feel of the timing window and club gaps, and how strong the rivals are.
 
 ## Repo and licence
 Uses the shared engine, pinned to a tagged release in `package.json` ([prime-time-engine](https://github.com/SwagatamSarkar/prime-time-engine)). The build is published to GitHub Pages from `main`. Licence: [all rights reserved](LICENSE); you may play the published game.

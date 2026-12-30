@@ -1,11 +1,11 @@
 # Project State: Prime Time Golf
 
-> **Dec 30, 2026: v0.27.0 (golfer picker, W5) and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); W1 to W5 are built; next is E1 in `docs/Golf roadmap.md`, one slice per session. Freeze notes below are history.
+> **Dec 30, 2026: v0.29.1 is live and golf is paused** (Sego). W1 to W5, E1 and E2 are built; the rest of `docs/Golf roadmap.md` comes later, when Sego asks. Freeze notes below are history.
 
-**Current version:** v0.29.0 (Dec 30, 2026; engine pin v0.25.0): picture cards on the course picker. Before it, v0.28.0 (picture tiles on the home screen, a bluer sky) and v0.27.x: a tour switch, a golfer picker with cards and the card on the first tee. Before it, v0.26.0: a Majors season and records for each tour, with ratings shaping the rivals (`?golfer=<id>` picks the golfer until the picker, W5). Before it, v0.25.0: golfer ratings, the women's club speed and forward tees (`?golfer=<id>`; the standard game is unchanged). Before it, v0.24.0: sixteen golfers on two tours, drawn but not yet selectable (`?golfer=<id>`). Before it, v0.23.0: a closer aim camera, tee furniture, blue skies, planting and sound, a landmark per course and help for first-time players. **Golf is open** until W1 to W5, E1 and E2 are in. Owed by Sego: a play test on a real phone and laptop. Before it: v0.22.0 (Dec 28): a new golfer and face, a back light, desktop controls (`src/desk.js`); v0.21.0 (tagged Dec 23): Release 1.5, R1a to R1d and R2 with its polish. What to do next: `HANDOFF.md`; steps: `docs/Golf roadmap.md`; every change: `CHANGELOG.md`.
+**Current version:** v0.29.1 (Dec 30, 2026; engine pin v0.25.0): the women's Majors rivals are 0.7 of a stroke a round better. v0.29.0: picture cards on the course picker. v0.28.0: picture tiles on the home screen and a bluer sky. v0.27.x: the golfer picker. v0.25.0 to v0.26.0: ratings, forward tees, a season and records per tour. v0.24.0: sixteen golfers. Earlier versions: `CHANGELOG.md`. What to do next: `HANDOFF.md`.
 **Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.25.0).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Courses and players are fictional; no real names or logos.
-**Freeze:** open as of Dec 30, 2026; golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1). After that, bug fixes only.
+**Status:** paused as of Dec 30, 2026; bug fixes, and new slices only when Sego asks. Owed by Sego: a play test on a real phone and laptop.
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, `QUICKSTART.md`, `CLAUDE.md` and the top of `CHANGELOG.md`.

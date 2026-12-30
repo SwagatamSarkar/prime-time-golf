@@ -1,4 +1,9 @@
-# Handoff: Prime Time Golf v0.29.0 (fresh context)
+# Handoff: Prime Time Golf v0.29.1 (golf is paused)
+
+> **Dec 30, 2026: v0.29.1. Golf is paused (Sego); read this block first.** Older blocks below are history.
+> - **State:** W1 to W5, E1, E2 and the balance change are merged. The rest of `docs/Golf roadmap.md` comes later, when Sego asks.
+> - **Seen, left alone:** the women's Long hitter is about 0.6 a round stronger than their All-rounder and the Wedge artist about 0.4 weaker (scripted player). Sego approved the ratings; ask before changing them.
+> - **Not verified:** a real phone or laptop, Firefox, Safari; the new sky in morning and evening light on every course.
 
 > **Dec 30, 2026: v0.29.0 (E2: course picker cards).** README pictures are re-made. Golf pauses once this and the balance PR are in; the rest of the roadmap comes later.
 

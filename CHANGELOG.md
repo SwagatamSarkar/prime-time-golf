@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.1: the women's rivals are stronger
+Released Dec 30, 2026. Engine v0.25.0, as before. The course and ball physics are untouched: fingerprints 119 of 119. The women's Majors rivals score differently; the men's do not. (The change merged in PR #44; its version number and these notes followed in the next PR.)
+
+- Women's rivals are 0.7 of a stroke a round better, the measured gap between the scripted player on the two tours (women 4.14 over par on average, men 4.82; Standard, 240 rounds a golfer). By course they move by 0.56 to 0.84 (balance baseline updated).
+- A season already started keeps the rivals it began with; new seasons get the new ones.
+- Golfer ratings are not changed. The men's Long hitter (4.70) and the women's Fairway metronome (4.24) are not weak; the women's Wedge artist is 0.4 behind their All-rounder (4.61 v 4.23); the women's Long hitter is the strongest on that tour (3.60).
+- `tools/golferbalance.mjs` takes `DIFF=easy|pro`.
+- The README, Quick Start, project state, roadmap, play-test guide and balance report are brought up to date.
+- Not verified: how hard the rivals are for a real player on either tour, and the gap on Easy and Pro (only Standard was measured).
+
 ## 0.29.0: the course picker
 Released Dec 30, 2026. Engine v0.25.0, as before. A view change: the sim is untouched.
 
