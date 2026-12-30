@@ -1,6 +1,6 @@
 # Prime Time Golf roadmap
 
-Updated Dec 30, 2026 (v0.24.0). **Golf is open: the current work is "Release 4 onward" near the end of this file.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1) (Sego, Dec 30). Releases 1 to 3 below are history; their freeze notes no longer apply. Release 1.5 is done (v0.21.0) and v0.22.0 followed.
+Updated Dec 30, 2026 (v0.29.1). **Golf is paused** (Sego, Dec 30): W1 to W5, E1 and E2 are built, and the other slices in "Release 4 onward" near the end of this file wait until Sego asks. Releases 1 to 3 below are history; their freeze notes no longer apply. Release 1.5 is done (v0.21.0) and v0.22.0 followed.
 
 Order of games: golf, then tennis, then a small soccer (5v5) prototype. Baseball is parked apart from obvious bugs.
 
@@ -170,7 +170,7 @@ Things my balance run (`docs/Balance report.md`) adds: on Pro the in-game caddie
 This is the current work. It reopens golf from the freeze and takes priority over the older open items in Steps 8 to 13, which are folded in below where they are wanted (gamepad, night, match play, localisation and online stay parked).
 
 ### Before the freeze (Sego, Dec 30, 2026)
-Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1). In order: W1, W2, W3, W4, W5, E1, E2; W1 to W5 are built, next is **E1**. This replaces the order at the end of this section until the freeze. The other slices wait. Phone and laptop play tests are still owed.
+Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1). In order: W1, W2, W3, W4, W5, E1, E2; all seven are built (0.29.0), and golf is paused. The other slices wait. Phone and laptop play tests are still owed.
 
 ### How to run a slice with Claude Code
 One slice per session. Prompt: **"Implement slice <id> from docs/Golf roadmap.md. Read CLAUDE.md, HANDOFF.md and the Release 4 rules first."**
