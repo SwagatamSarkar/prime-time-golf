@@ -32,6 +32,7 @@ import { daylight, backLight } from './daylight.js';
 import { setBackLight } from '@prime-time/engine/figure/rig.js';
 import { dist, distNum, speed, setYards } from './units.js';
 import { golferById, defaultGolfer } from './field.js';
+import { modsFor, forwardTee } from './ratings.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import * as R from './records.js';
 import * as C from './challenges.js';
@@ -203,8 +204,11 @@ const pickWeather = (seed) => { const q = params.get('weather'); wx = WEATHER[q]
 function startRound(kind) {
   driveNote = ''; challenge = null;
   preview = null;
-  session = kind; guideKey = ''; course = seededCourse(courseById(kind.course || menuCourse), kind.seed); session.course = course.id; // the cup is drawn from the round's seed
-  round = S.newRound(course, kind.seed, kind.diff || 'standard');
+  // The golfer's ratings and tee apply to ordinary and shared rounds. The daily round and the season stay the standard game until W4.
+  const plays = kind.kind === 'daily' || kind.season ? defaultGolfer('men') : who;
+  session = kind; session.golfer = plays === defaultGolfer('men') ? null : plays.id;
+  guideKey = ''; course = seededCourse(courseById(kind.course || menuCourse), kind.seed, forwardTee(plays)); session.course = course.id; // the cup is drawn from the round's seed
+  round = S.newRound(course, kind.seed, kind.diff || 'standard', modsFor(plays));
   seedRandom(kind.seed); pickWeather(kind.seed);
   $('menu').style.display = 'none'; $('card').style.display = 'none';
   go('aim'); loadHole(0);
@@ -232,7 +236,7 @@ function updateHud() {
     // what the player is told: Easy and Standard get the predicted landing once they charge (or ask the caddie); Pro gets the club's distance, and on the green the slope arrows only
     const bits = [], est = tip;
     if (!(pro && putt)) bits.push(slopeText(l));
-    if (pro) { if (!putt) { const f = S.flatShot(club, 1); bits.push(`${S.clubById(club).label} at full power: carries ${dist(f.carry)}, runs to ${dist(f.total)}`); } }
+    if (pro) { if (!putt) { const f = S.flatShot(club, 1, round.mods); bits.push(`${S.clubById(club).label} at full power: carries ${dist(f.carry)}, runs to ${dist(f.total)}`); } }
     else if (est) {
       const viaCaddie = tipPower !== null && !(charge > 0);
       if (!helping() && (charge > 0 || tipPower !== null)) { if (!putt && est.carry) bits.push('carry ' + dist(Math.hypot(est.carry[0] - b.x, est.carry[1] - b.z))); bits.push(`ends ~${dist(est.dist)} at ${Math.round((viaCaddie ? barOf(tipPower) : charge) * 100)}%${viaCaddie ? ' (caddie)' : ''}`); }
@@ -300,15 +304,15 @@ function drawMini() {
 function showCard() {
   go('card');
   if (session && session.season) { showTournamentCard(); return; }
-  const t = S.totals(round), prev = best(course.id), daily = session.kind === 'daily';
-  if (!prev || t.strokes < prev) setBest(course.id, t.strokes);
+  const t = S.totals(round), prev = best(course.id), daily = session.kind === 'daily', ranked = !offRecord();
+  if (ranked && (!prev || t.strokes < prev)) setBest(course.id, t.strokes);
   const cards = course.holes.map((_, i) => S.cardScore(round, i)), { imp, fresh } = logRound({ strokes: cards, toPar: t.toPar, daily });
   const streak = daily ? R.liveStreak(profile, session.date) : 0;
   const rows = course.holes.map((hs, i) => `<tr><td>${i + 1}</td><td>${esc(hs.name)}</td><td>${hs.par}</td><td>${cards[i]}</td><td>${esc(S.scoreName(cards[i], hs.par))}</td><td>${R.holeBest(profile, course.id, i)}${imp.get(i) ? ' ★' : ''}</td></tr>`).join('');
-  const link = location.origin + location.pathname + linkFor({ seed: session.seed, build: BUILD, course: course.id, diff: round.diff });
+  const link = location.origin + location.pathname + (session.golfer ? `?golfer=${session.golfer}` : '') + linkFor({ seed: session.seed, build: BUILD, course: course.id, diff: round.diff });
   $('card').style.display = 'flex'; focusPanel();
   $('card').innerHTML = `<h1>${S.toParText(t.toPar)} · ${t.strokes} strokes</h1><div class="hint">${esc(course.name)}</div><table><tr><th>#</th><th>Hole</th><th>Par</th><th>Score</th><th></th><th>Best</th></tr>${rows}</table>
-    <div class="hint">Par ${parOf(course)} · best ${Math.min(prev || 999, t.strokes)}${!prev || t.strokes < prev ? ' (new best)' : ''}</div><div class="hint">${esc(driveNote)}${driveNote ? ' · ' : ''}${esc(recordsLine())}</div>${streak > 1 ? `<div class="hint gold">Daily streak: ${streak} days</div>` : ''}${freshHtml(fresh)}
+    <div class="hint">Par ${parOf(course)}${ranked ? ` · best ${Math.min(prev || 999, t.strokes)}${!prev || t.strokes < prev ? ' (new best)' : ''}` : ' · forward tees: records are not kept yet'}</div><div class="hint">${esc(driveNote)}${driveNote ? ' · ' : ''}${esc(recordsLine())}</div>${streak > 1 ? `<div class="hint gold">Daily streak: ${streak} days</div>` : ''}${freshHtml(fresh)}
     <div class="row"><button id="again" type="button" class="primary">New round</button><button id="same" type="button">Same round again</button><button id="copy" type="button">Copy round link</button><button id="copyRes" type="button">Copy result</button><button id="tomenu" type="button">Menu</button></div>
     <div class="hint" id="cardNote"></div>`;
   $('again').onclick = () => startRound({ ...randomRound(), course: course.id, diff: session.diff });
@@ -346,7 +350,10 @@ function applyLook() {
 applyLook();
 let driveNote = '';
 /** A driver shot that came to rest: how far it went from where it was hit. Putts, chips and penalty drops do not count. */
+/** Rounds from the forward tees are shorter, so they stay out of the records until the tours keep their own (W4). */
+const offRecord = () => !!session && !!session.golfer && forwardTee(golferById(session.golfer));
 function noteDrive(b) {
+  if (offRecord()) return;
   const l = round && round.last; if (!l || l.club !== 'driver') return;
   const m = Math.round(Math.hypot(b.x - l.from[0], b.z - l.from[1]));
   if (m > profile.drive) { profile.drive = m; saveProfile(); driveNote = `New longest drive: ${dist(m)}`; if (!challenge) toast('Longest drive', dist(m), 1800); }
@@ -360,6 +367,7 @@ function recordsLine() {
 }
 /** Everything a finished round changes in the profile: hole bests, rounds, the daily streak, wins, unlocks. */
 function logRound({ strokes, toPar, daily = false, win = false, seasonDone = false }) {
+  if (offRecord()) return { imp: new Map(), fresh: [] };
   const imp = new Map(R.noteHoles(profile, course.id, strokes).map((x) => [x.index, x.was]));
   R.noteRound(profile, toPar);
   if (daily) R.noteDaily(profile, session.date);
@@ -424,7 +432,7 @@ function startChallenge(id) {
   const c = courseById(menuCourse); if (!R.courseOpen(profile, c.id)) return;
   sound.init(); preview = null; driveNote = '';
   const seed = randomRound().seed; course = seededCourse(c, seed);
-  session = { kind: 'challenge', challenge: id, seed, course: c.id, diff: menuDiff };
+  session = { kind: 'challenge', challenge: id, seed, course: c.id, diff: menuDiff }; // challenges are the standard game
   round = S.newRound(course, seed, menuDiff); seedRandom(seed); pickWeather(seed);
   challenge = { id, plan: C.plan(id, course, seed), k: 0, scores: [], notes: [], wait: 0 };
   $('menu').style.display = 'none'; $('card').style.display = 'none';
@@ -519,7 +527,7 @@ function frameStats() {
 async function buildReport() {
   let log = null;
   if (round && session) {
-    log = new EventLog({ seed: session.seed, build: BUILD, mode: session.kind, game: 'golf', cfg: { course: course.id, diff: round.diff, challenge: session.challenge || null, version: __APP_VERSION__ } });
+    log = new EventLog({ seed: session.seed, build: BUILD, mode: session.kind, game: 'golf', cfg: { course: course.id, diff: round.diff, challenge: session.challenge || null, golfer: session.golfer || null, version: __APP_VERSION__ } });
     for (const [hole, club, power, aimMilli, timing] of round.log) log.ball({ hole, club, power, aim: aimMilli, timing: timing ?? null });
     log.finish({ strokes: round.strokes, penalties: round.penalties }, round.log.length);
   }

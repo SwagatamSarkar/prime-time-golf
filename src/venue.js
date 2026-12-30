@@ -36,8 +36,9 @@ export function venueSpots(hole) {
 /** Pennant poles along both sides of the first stretch of the hole. */
 export function pennantSpots(hole) {
   const out = [];
-  for (let s = 24; s <= Math.min(96, hole.path.total * 0.6); s += 12) for (const side of [-1, 1]) {
-    const on = atS(hole.path, s);
+  const from = hole.teeS || 0;
+  for (let s = 24; s <= Math.min(96, (hole.path.total - from) * 0.6); s += 12) for (const side of [-1, 1]) {
+    const on = atS(hole.path, from + s);
     for (let off = 11; off <= 30; off += 2) {
       const x = on.x + on.tz * off * side, z = on.z - on.tx * off * side;
       if (!['rough', 'deep'].includes(hole.surfaceAt(x, z))) continue;

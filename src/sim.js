@@ -99,16 +99,18 @@ export function strike(ball, hole, shot, rnd) {
   const putt = club.id === 'putter';
   // the sand wedge is made for bunkers: it gets most of its power through, and scatters less
   const bunker = club.id === 'sand' && ball.surface === 'sand', lp = bunker ? Math.max(lie.power, 0.9) : lie.power, ls = bunker ? Math.min(lie.spread, 1.1) : lie.spread;
+  // the golfer's ratings and tour (ratings.js), carried on the ball so the preview and the caddie see them too
+  const m = putt ? null : ball.mods, control = !m ? 1 : club.id === 'wedge' || club.id === 'sand' ? m.short : m.spread;
   const bell = (rnd() + rnd() + rnd() - 1.5) / 0.5; // about -3..3, centred on 0
-  const aim = shot.aim + (bell * club.spread * (putt ? 1 : ls) * D2R) / 2.2;
-  const v = club.vmax * power * (putt ? 1 : lp);
+  const aim = shot.aim + (bell * club.spread * control * (putt ? 1 : ls) * D2R) / 2.2;
+  const v = club.vmax * power * (putt ? 1 : lp) * (m ? m.speed : 1);
   const loft = club.loft * D2R, h = Math.cos(loft) * v;
   ball.vx = Math.sin(aim) * h; ball.vz = Math.cos(aim) * h; ball.vy = Math.sin(loft) * v;
   ball.y = heightAt(hole, ball.x, ball.z);
   ball.state = putt ? 'roll' : 'flight';
   if (!putt) ball.y += 0.02; else ball.vy = 0;
   // the timed tap: shot.timing runs from -1 (very early: a hook, curving left) to +1 (very late: a slice, curving right); 0 or none is straight
-  ball.curve = putt ? 0 : Math.max(-1, Math.min(1, shot.timing || 0)) * club.curve;
+  ball.curve = putt ? 0 : Math.max(-1, Math.min(1, shot.timing || 0)) * club.curve * control;
   ball.t = 0; ball.bounces = 0;
   return ball;
 }
@@ -181,8 +183,8 @@ function rollStep(b, hole, dt, rules) {
   if (sp > 1e-9) { const k = Math.max(0, sp - m.roll * dt) / sp; b.vx *= k; b.vz *= k; }
   b.x += b.vx * dt; b.z += b.vz * dt;
   b.y = heightAt(hole, b.x, b.z);
-  const v = Math.hypot(b.vx, b.vz);
-  if (d2(b.x, b.z, hole.pin[0], hole.pin[1]) <= CUP_R && v <= CUP_SPEED) { b.state = 'holed'; b.x = hole.pin[0]; b.z = hole.pin[1]; b.y = heightAt(hole, b.x, b.z); b.vx = b.vz = 0; return; }
+  const v = Math.hypot(b.vx, b.vz), cup = b.mods ? b.mods.cup : 1;
+  if (d2(b.x, b.z, hole.pin[0], hole.pin[1]) <= CUP_R * cup && v <= CUP_SPEED * cup) { b.state = 'holed'; b.x = hole.pin[0]; b.z = hole.pin[1]; b.y = heightAt(hole, b.x, b.z); b.vx = b.vz = 0; return; }
   if ((v < REST_SPEED && Math.hypot(ax, az) < m.roll * 0.85) || b.t > MAX_ROLL_S) { b.state = 'rest'; b.vx = b.vz = 0; }
 }
 
@@ -214,11 +216,13 @@ export function lieInfo(hole, ball, aim) {
 const FLAT = (surface) => ({ height: () => 0, surfaceAt: () => surface, pin: [9999, 9999], tee: [0, 0] });
 const flatCache = new Map();
 /** { carry, total } in metres for a club at a power (0..1) on flat, windless ground (from the green for the putter). Cached. */
-export function flatShot(clubId, power) {
-  const key = `${clubId}|${Math.round(power * 200)}`;
+export function flatShot(clubId, power, mods = null) {
+  const speed = mods && clubId !== 'putter' ? mods.speed : 1;
+  const key = `${clubId}|${Math.round(power * 200)}|${speed}`;
   if (flatCache.has(key)) return flatCache.get(key);
   const surface = clubId === 'putter' ? 'green' : 'fairway', hole = FLAT(surface);
   const b = newBall(hole, [0, 0]);
+  if (mods) b.mods = mods;
   strike(b, hole, { club: clubId, power: Math.round(power * 200) / 200, aim: 0 }, () => 0.5);
   let carry = 0, n = 0;
   while ((b.state === 'flight' || b.state === 'roll') && n++ < 3000) { stepBall(b, hole); if (!b.bounces) carry = Math.hypot(b.x, b.z); }
@@ -227,10 +231,10 @@ export function flatShot(clubId, power) {
   return out;
 }
 /** The power (0..1) whose total distance on flat ground is closest to `metres`; 1 if the club cannot reach it. */
-export function powerForDistance(clubId, metres) {
+export function powerForDistance(clubId, metres, mods = null) {
   let lo = 0.03, hi = 1;
-  if (flatShot(clubId, hi).total <= metres) return 1;
-  for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (flatShot(clubId, mid).total < metres) lo = mid; else hi = mid; }
+  if (flatShot(clubId, hi, mods).total <= metres) return 1;
+  for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (flatShot(clubId, mid, mods).total < metres) lo = mid; else hi = mid; }
   return Math.round(((lo + hi) / 2) * 200) / 200;
 }
 
@@ -245,8 +249,8 @@ export function scoreName(strokes, par) {
 }
 
 /** A round on a course: { course, seed, hole, strokes[], ball, lie, wind, phase, rng, last }. phase is 'aim', 'flying', 'holed' or 'done'. */
-export function newRound(course, seed = 1, diff = 'standard') {
-  const r = { course, seed: seed >>> 0, diff: diffById(diff).id, rules: diffById(diff), hole: 0, strokes: course.holes.map(() => 0), phase: 'aim', rng: null, ball: null, lie: null, wind: null, last: null, penalties: course.holes.map(() => 0), log: [], treeSeen: 0 };
+export function newRound(course, seed = 1, diff = 'standard', mods = null) {
+  const r = { mods, course, seed: seed >>> 0, diff: diffById(diff).id, rules: diffById(diff), hole: 0, strokes: course.holes.map(() => 0), phase: 'aim', rng: null, ball: null, lie: null, wind: null, last: null, penalties: course.holes.map(() => 0), log: [], treeSeen: 0 };
   startHole(r, 0);
   return r;
 }
@@ -258,6 +262,7 @@ export function startHole(r, i) {
   const w = windFor(r.seed, i, r.course.theme.wind), k = (r.rules || DIFFS.standard).windK;
   r.wind = k === 1 ? w : { x: Math.round(w.x * k * 10) / 10, z: Math.round(w.z * k * 10) / 10 };
   r.ball = newBall(h);
+  if (r.mods) r.ball.mods = r.mods;
   r.lie = [h.tee[0], h.tee[1]];
   r.last = null; r.treeSeen = 0;
   return r;
@@ -269,7 +274,10 @@ export const distToPin = (r) => d2(r.ball.x, r.ball.z, holeOf(r).pin[0], holeOf(
 /** Metres the pin is above (+) or below (-) the ball. */
 export const pinRise = (r) => heightAt(holeOf(r), holeOf(r).pin[0], holeOf(r).pin[1]) - r.ball.y;
 export const recommendClub = (r) => {
-  const d = distToPin(r), s = r.ball.surface;
+  const s = r.ball.surface;
+  // a shorter or longer hitter reaches for the next club sooner or later: judge the distance in the standard golfer's metres
+  const reach = r.mods ? flatShot('iron5', 1, r.mods).total / flatShot('iron5', 1).total : 1;
+  const d = distToPin(r) / (s === 'green' || s === 'fringe' ? 1 : reach);
   if (s === 'green' || (s === 'fringe' && d < 28)) return 'putter';
   if (s === 'sand') return d > 110 ? 'iron' : 'sand';
   const off = s === 'tee' || s === 'fairway';

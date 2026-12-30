@@ -41,8 +41,10 @@ export function designHole(spec, theme, opts = {}) {
     cur = e;
   });
   const path = makePath(ctl, 3), total = path.total;
-  const start = atS(path, 0), end = atS(path, total);
-  const tee = [0, 0], tAng = Math.atan2(start.tz, start.tx), gAng = Math.atan2(end.tz, end.tx);
+  // opts.teeShare < 1 is a forward tee: that share of the hole is left to play, everything else stays where it is
+  const teeS = total * (1 - (opts.teeShare ?? 1));
+  const start0 = atS(path, 0), start = atS(path, teeS), end = atS(path, total);
+  const tee = teeS ? [start.x, start.z] : [0, 0], tAng = Math.atan2(start.tz, start.tx), gAng = Math.atan2(end.tz, end.tx);
 
   // ---- widths
   const fw0 = spec.fw ?? theme.fw, ph = rnd() * 6;
@@ -144,10 +146,10 @@ export function designHole(spec, theme, opts = {}) {
   const gHumps = [0, 1].map(() => ({ c: [gE.c[0] + (rnd() - 0.5) * gE.rx, gE.c[1] + (rnd() - 0.5) * gE.rz], r: 5 + rnd() * 3, h: (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.16) }));
   const T = compileTerrain({
     chord, elev: spec.elev || 0, rolling: { amp: relief.amp, wl: 38, seed: spec.seed }, mounds,
-    plateaus: [{ c: tee, r: 7, h: spec.teeRise ?? 0.5 }, { c: gE.c, r: gE.rx + 5, h: spec.greenRise ?? 0.3 }],
-    flat: [{ ...gE, rx: gE.rx + 3, rz: gE.rz + 3 }, { ...teeE, rx: 8, rz: 8 }],
+    plateaus: [{ c: [0, 0], r: 7, h: spec.teeRise ?? 0.5 }, { c: gE.c, r: gE.rx + 5, h: spec.greenRise ?? 0.3 }],
+    flat: [{ ...gE, rx: gE.rx + 3, rz: gE.rz + 3 }, { ...teeE, c: [0, 0], rot: Math.atan2(start0.tz, start0.tx), rx: 8, rz: 8 }],
     green: { ...gE, gx: Math.cos(ta) * tilt, gz: Math.sin(ta) * tilt, humps: gHumps },
-    bunkers: sand.map((s) => s.e), lakes: waterE.map((w, i) => ({ ...w, dn: water[i].dn || undefined })),
+    levels: teeS ? [{ c: tee, r: 4.5 }] : [], bunkers: sand.map((s) => s.e), lakes: waterE.map((w, i) => ({ ...w, dn: water[i].dn || undefined })),
     greenKeep: water.some((w) => w.kind === 'island'),
   });
   const height = T.height;
@@ -183,7 +185,7 @@ export function designHole(spec, theme, opts = {}) {
   const trees = [], tr = theme.trees, kinds = tr.kinds;
   const tryTree = (x, z, kind, scale) => {
     const k = TREE_KINDS[kind];
-    if (Math.hypot(x - gE.c[0], z - gE.c[1]) < gE.rx + 18 || Math.hypot(x, z) < 14) return;
+    if (Math.hypot(x - gE.c[0], z - gE.c[1]) < gE.rx + 18 || Math.hypot(x, z) < 14 || Math.hypot(x - tee[0], z - tee[1]) < 14) return;
     const inside = surfaceCode(x, z);
     if (inside !== CODE.deep && inside !== CODE.oob) return;
     for (const dx of [-k.r * scale, k.r * scale]) for (const dz of [-k.r * scale, k.r * scale]) { const c = surfaceCode(x + dx, z + dz); if (c !== CODE.deep && c !== CODE.oob) return; }
@@ -202,7 +204,7 @@ export function designHole(spec, theme, opts = {}) {
   for (const t of trees) { const key = Math.floor(t.x / TC) + ',' + Math.floor(t.z / TC); (tmap.get(key) || tmap.set(key, []).get(key)).push(t); }
 
   return {
-    name: spec.name, par, length: Math.round(total), tee, pin, path, theme, bounds, spec,
+    name: spec.name, par, length: Math.round(total - teeS), teeS, tee, pin, path, theme, bounds, spec,
     shapes: { fairways, cuts, green, fringe, greenE: gE, tee: teePoly, teeE, sand, water, playable },
     height, surfaceCode, surfaceAt: (x, z) => SURFACE_CODES[surfaceCode(x, z)],
     trees, treesNear(x, z) { const i = Math.floor(x / TC), j = Math.floor(z / TC), out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = tmap.get((i + a) + ',' + (j + b)); if (l) for (const t of l) out.push(t); } return out; },
@@ -224,7 +226,7 @@ export function validateHole(h) {
   if (h.shapes.green.area() < 60) bad.push('green too small');
   if (h.shapes.fairways.every((f) => f.poly.area() < 500)) bad.push('no fairway');
   if (![3, 4, 5].includes(h.par)) bad.push('par must be 3, 4 or 5');
-  if (Math.abs(h.length - h.spec.length) > h.spec.length * 0.12) bad.push(`path length ${h.length} is far from ${h.spec.length}`);
+  if (Math.abs(h.length + h.teeS - h.spec.length) > h.spec.length * 0.12) bad.push(`path length ${h.length} is far from ${h.spec.length}`);
   const slope = (x, z) => Math.hypot((h.height(x + 0.5, z) - h.height(x - 0.5, z)) / 1, (h.height(x, z + 0.5) - h.height(x, z - 0.5)) / 1);
   const nearHazard = (x, z) => [[5, 0], [-5, 0], [0, 5], [0, -5], [4, 4], [-4, -4], [4, -4], [-4, 4]].some(([dx, dz]) => { const c = h.surfaceAt(x + dx, z + dz); return c === 'sand' || c === 'water'; });
   let worstFw = 0, worstGreen = 0;
