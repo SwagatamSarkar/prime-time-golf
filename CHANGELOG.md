@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### The golfers (W1)
+- `src/field.js`: sixteen fictional golfers, eight on a men's tour and eight on a women's, each with a look, a hand and four ratings (power, accuracy, short game, putting) that add to the same total. The men are today's golfer and the season's seven rivals.
+- Data only: nothing in the game reads it yet, so nothing changes on screen or in the sim (fingerprints 79 of 79).
+- Not verified: whether the looks can be told apart once drawn (W2), how strong each rating sheet is in play (W3, W4), and whether every new name is free of a real golfer's (only a brief web search).
+
 ## 0.23.0: a closer camera, a richer course, help for new players
 Released Dec 30, 2026. Engine v0.22.0, as before. The sim is untouched: fingerprints 79 of 79. Golf is not frozen: it freezes after the women's tour and menu work (`docs/Golf roadmap.md`).
 

@@ -1,6 +1,6 @@
 # Handoff: Prime Time Golf v0.23.0 (fresh context)
 
-> **Dec 30, 2026: v0.23.0 is out and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); next is W1 in `docs/Golf roadmap.md`, one slice per session. Freeze notes below are history.
+> **Dec 30, 2026: v0.23.0 is out and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); W1 is built (`src/field.js`); next is W2 in `docs/Golf roadmap.md`, one slice per session (Sego approved the sixteen names and ratings, Dec 30). Freeze notes below are history.
 
 Last updated Dec 30, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
 
