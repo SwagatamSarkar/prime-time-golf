@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.25.0: ratings, women's distances and forward tees
-Engine v0.25.0, as before. A change to the sim, but not to the standard game: with the default golfer the 79 earlier fingerprints are unchanged.
+Released Dec 30, 2026. Engine v0.25.0, as before. A change to the sim, but not to the standard game: with the default golfer the 79 earlier fingerprints are unchanged.
 
 ### Ratings and tees (W3)
 - Ratings now change play, one small step at a time (`src/ratings.js`): power is 2% club speed on full swings; accuracy is 8% of the scatter and mistimed curve from driver to 9 iron; short game is the same for the two wedges; putting makes the cup 8% more or less forgiving (the sim has no putt scatter).
