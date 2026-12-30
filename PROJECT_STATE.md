@@ -1,11 +1,11 @@
 # Project State: Prime Time Golf
 
-> **Dec 29, 2026: the golf freeze is lifted.** Current work: "Release 4 onward" in `docs/Golf roadmap.md`, one slice per session. Freeze notes below are history.
+> **Dec 30, 2026: v0.23.0 is out and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); next is W1 in `docs/Golf roadmap.md`, one slice per session. Freeze notes below are history.
 
-**Current version:** v0.22.0 (Dec 28, 2026; engine pin v0.22.0): a new golfer and face, a back light, desktop controls (`src/desk.js`). **Golf is frozen again: bug fixes only.** Owed by Sego: a play test on a real phone and laptop. Before it: v0.21.0 (tagged Dec 23): Release 1.5, R1a to R1d and R2 with its polish. What to do next: `HANDOFF.md`; steps: `docs/Golf roadmap.md`; every change: `CHANGELOG.md`.
+**Current version:** v0.23.0 (Dec 30, 2026; engine pin v0.22.0): a closer aim camera, tee furniture, blue skies, planting and sound, a landmark per course and help for first-time players. **Golf is open** until the women's tour and menu work are in. Owed by Sego: a play test on a real phone and laptop. Before it: v0.22.0 (Dec 28): a new golfer and face, a back light, desktop controls (`src/desk.js`); v0.21.0 (tagged Dec 23): Release 1.5, R1a to R1d and R2 with its polish. What to do next: `HANDOFF.md`; steps: `docs/Golf roadmap.md`; every change: `CHANGELOG.md`.
 **Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.22.0).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Courses and players are fictional; no real names or logos.
-**Freeze (under review):** golf stops after Step 7 (decision Dec 22, 2026); an independent review the same day recommends Release 1.5 first (`docs/Golf roadmap.md`). No features until tennis is upgraded; bug fixes and the hand play test stay allowed. Backlog: LPGA (women's game), shot shape and spin, a CC0 tree pack (R2 drew the trees in code instead; Kenney's Nature Kit is still an option), weather that changes play.
+**Freeze:** open as of Dec 30, 2026; golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1). After that, bug fixes only.
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, `QUICKSTART.md`, `CLAUDE.md` and the top of `CHANGELOG.md`.

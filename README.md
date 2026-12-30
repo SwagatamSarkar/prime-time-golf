@@ -1,4 +1,4 @@
-# Prime Time Golf v0.22.0
+# Prime Time Golf v0.23.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -22,6 +22,8 @@
 - **A coach line:** a short on-screen comment after each shot ("Pushed right: the wind pushed it right", "Left it 2.4 m short") and, on Easy, a tip before one (a bunker, a crosswind, a headwind, an uphill lie). Easy gets both, Standard the comment after the shot, Pro none; Settings can switch it off.
 - **Haptics:** on a phone that supports it (Android), a short buzz on the strike and a pattern when the ball drops; Settings can switch it off.
 - **A low putting camera:** with the putter the camera drops behind the ball and looks along the line to the cup.
+- **Help for new players:** a new player can go straight to the first tee on Easy, where a beginner helper sets the club, aim and power mark and explains the words. Settings can switch it off.
+- **A dressed course:** blue skies, planting and woodland, a landmark for each course, tee furniture, and synthesised ambience and music.
 - **Wind and terrain:** drag, gusts, slopes, bunkers, water, trees and out of bounds, all in a deterministic sim.
 
 ### Modes
