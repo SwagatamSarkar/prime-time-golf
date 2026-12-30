@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.27.0: pick your golfer
+Engine v0.25.0, as before. A view change: the sim is untouched.
+
+### Pick and meet (W5)
+- The home screen has a Men's / Women's tour switch and a button for the golfer you play, which opens a picker: a card for each of the tour's eight golfers, with their look, style, one strength and one weakness in plain words. The pick is remembered, one golfer per tour.
+- The same card shows over the flyover of the first hole. With reduced motion the camera holds still behind the tee while it shows.
+- The card pictures are head to foot, about as far off as the game shows a golfer (Sego: no close-ups).
+- "First time? Play now" is still one tap, with the tour's default golfer. A shared link with no golfer in it still plays as C. Ashby, whoever is picked. `?golfer=<id>` still works for one visit.
+- A season keeps the golfer it was started with. The daily round, challenges and records follow the pick.
+- `tools/mobile.cjs` also checks the picker.
+- Not verified: a real phone or laptop (touch, scrolling, how long the second WebGL context takes to draw the cards), Firefox and Safari.
+
 ## 0.26.0: seasons and records for both tours
 Released Dec 30, 2026. Engine v0.25.0, as before. The course and ball physics are untouched: fingerprints 119 of 119. The Majors rivals score differently.
 

@@ -1,5 +1,13 @@
 # Handoff: Prime Time Golf v0.26.0 (fresh context)
 
+> **Dec 30, 2026: v0.27.0 (W5: the golfer picker) is built on `feature/w5-picker`. It merges only after Sego has seen frames. Read this block first.**
+> - **State:** tour switch and picker on the home screen (`src/pick.js`, `src/cards.js`), the card on the first tee. View only.
+> - **Sego (Dec 30):** the game never shows golfers very close, so don't spend time on close-ups; the card pictures are full figures.
+> - **Judgment calls to confirm:** the daily round and challenges use the picked golfer; the first-timer button takes the picked tour's default golfer.
+> - **Open:** women's rivals are not adjusted; golfer tuning (women's Fairway metronome and Wedge artist, men's Long hitter).
+> - **Seen, not fixed:** a shared link's note on the home screen is overwritten by the records line when the splash closes (older than W5).
+> - **Next:** E1, E2, then golf freezes.
+
 > **Dec 30, 2026: v0.26.0 (W4: seasons) is merged (PR #37), tagged and live. Read this block first.**
 > - **State:** a season and records per tour, ratings shape the rivals, `SEASON_VERSION` 3 (an old season is restarted, Sego's choice). Every check passed, balance included (no drift). Physics fingerprints 119 of 119; the rival rows of the balance baseline moved.
 > - **Judgment call to confirm:** the daily round and the challenges now use the chosen golfer and count towards that tour's records (default golfer unchanged).

@@ -61,7 +61,7 @@ export function reactionClub(hand, mood, t) {
 /** Reaction for a finished hole, `d` strokes against par: 'cheer', 'sad' or 'nod'. */
 export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
 
-/** The pose `t` seconds into a reaction. Cheer: hops with both arms up. Nod: a hop and a wave. Sad: head down. Writes into `p`. */
+/** The pose `t` seconds into a reaction. Cheer: hops with both arms up. Nod: a hop and a wave. Sad: head down. Stand (a card's portrait): upright, arms down. Writes into `p`. */
 export function reactionPose(p, mood, t) {
   const k = ease(clamp(t / 0.35, 0, 1));
   p.hipsX = 0; p.shoeR.pitch = p.shoeL.pitch = 0; p.shoeR.yaw = -0.12; p.shoeL.yaw = 0.12;
@@ -171,7 +171,7 @@ export function createGolfer(scene, { detail = true } = {}) {
       pose.lookAt = mood === 'sad' ? fig.root.localToWorld(look.set(0, 0, 2.6)) : null;
       // the club is in the left (lead) hand
       setClub(reactionClub(pose.handL, mood, t), pose.handL);
-      fig.setFace(mood === 'sad' ? 'sad' : 'joy'); update();
+      fig.setFace(mood === 'sad' ? 'sad' : mood === 'stand' ? 'neutral' : 'joy'); update();
     },
     /** Which club is in hand: 'driver', 'iron', 'wedge' or 'putter'. */
     setClub(id) { const next = headFor(id); if (next === kind) return; heads[kind].visible = false; kind = next; heads[kind].visible = true; },

@@ -107,8 +107,31 @@
     }
     #dist small{opacity:.85}
     #courses{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+    .who{align-items:center}
+    #golferBtn{display:flex;gap:10px;align-items:center;text-align:left;padding:3px 14px 3px 4px;background:#0a1a12cc;min-height:54px}
+    #golferBtn img{border-radius:7px;background:linear-gradient(#8fc4ef,#dcefd2 86%,#6fa84a 86%,#4f8a3a);flex:none}
+    #golferBtn span{display:flex;flex-direction:column}
+    #golferBtn small{font-weight:400;font-size:12px;opacity:.85}
+    #golferCards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(1180px,calc(100vw - 32px))}
+    @media (max-width:1100px){#golferCards{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:800px){#golferCards{grid-template-columns:repeat(2,1fr)}}
+    @media (max-height:480px) and (orientation:landscape) and (min-width:800px){#golferCards{grid-template-columns:repeat(4,1fr)}}
+    @media (max-width:560px){#golferCards{grid-template-columns:minmax(0,340px);justify-content:center}}
+    .golfer{display:flex;gap:10px;align-items:center;text-align:left}
+    button.golfer{padding:6px 10px 6px 6px;border:2px solid transparent;background:#0a1a12e0}
+    button.golfer.on{border-color:#7be0a0;background:#1d4a33;color:#fff}
+    .golfer img{border-radius:8px;background:linear-gradient(#8fc4ef,#dcefd2 86%,#6fa84a 86%,#4f8a3a);flex:none}
+    .golfer .gt{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:400}
+    .golfer .gt b{font-size:16px}
+    .golfer .gt small{opacity:.8;font-size:12px}
+    .golfer .up{color:#9df0bd}
+    .golfer .down{color:#ffc2a8}
+    #intro .golfer{display:flex;width:max-content;margin:8px auto 0;padding:6px 14px 6px 6px;border-radius:12px;background:#0a1a12e0;text-shadow:none}
+    #intro .golfer span{font-size:13px}
+    #intro .golfer .gt b{font-size:17px;line-height:1.2}
+    #intro .golfer .gt small{display:block;letter-spacing:0;color:#fff;font-weight:400;font-size:12px}
     #menu{touch-action:pan-y}
-    #menu .scr-setup > .row:last-child{position:sticky;bottom:0;z-index:2;padding:10px 0 4px;width:100%;background:linear-gradient(#08140e00,#08140ef0 45%)}
+    #menu .scr-setup > .row:last-child,#menu .scr-golfers > .row.done{position:sticky;bottom:0;z-index:2;padding:10px 0 4px;width:100%;background:linear-gradient(#08140e00,#08140ef0 45%)}
     #menu{background:linear-gradient(#06100a59,#06100a14 38%,#06100a14 62%,#06100a8c);gap:14px}
     #menu h1{font-size:46px;letter-spacing:.5px;text-shadow:0 2px 12px #000a;margin:0}
     #menu .tag{opacity:.9;text-shadow:0 1px 6px #000a;margin-top:-8px}
@@ -137,7 +160,7 @@
     button.course.on{border-color:#7be0a0;background:#7be0a044;color:#fff}
     .hint{opacity:.7;font-size:13px;max-width:520px}
     #menu .scr{display:none;flex-direction:column;align-items:center;gap:14px}
-    #menu[data-screen="home"] .scr-home,#menu[data-screen="setup"] .scr-setup,#menu[data-screen="challenges"] .scr-challenges,#menu[data-screen="profile"] .scr-profile,#menu[data-screen="settings"] .scr-settings{display:flex}
+    #menu[data-screen="home"] .scr-home,#menu[data-screen="setup"] .scr-setup,#menu[data-screen="golfers"] .scr-golfers,#menu[data-screen="challenges"] .scr-challenges,#menu[data-screen="profile"] .scr-profile,#menu[data-screen="settings"] .scr-settings{display:flex}
     #chList{display:flex;flex-direction:column;gap:10px;align-items:center}
     #chList button.course{width:min(520px,92vw)}
     .prof{display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -212,6 +235,24 @@
       #lowBtns{left:8px;bottom:54px;gap:6px}
       #intro{bottom:30%}
       #intro b{font-size:30px}
+      #intro.card{bottom:82px}
+      #intro.card b{font-size:26px}
+      #intro .golfer img{width:66px;height:88px}
+      #intro .golfer .gt b{font-size:15px}
+      /* all eight golfers on one screen: a compact card, and the heading beside the tour switch */
+      #menu .scr-golfers{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px 12px}
+      #menu .scr-golfers h1{font-size:22px}
+      #golferNote{order:3;width:100%}
+      #golferNote:empty{display:none}
+      #golferCards{order:4;gap:6px}
+      #menu .scr-golfers > .row.done{order:5}
+      button.golfer{gap:7px;padding:5px 6px 5px 5px}
+      button.golfer img{width:57px;height:76px}
+      button.golfer .gt{gap:1px;font-size:11px;line-height:1.25}
+      button.golfer .gt b{font-size:13px}
+      button.golfer .gt small{font-size:10px}
+      #golferBtn{min-height:46px}
+      #golferBtn img{width:30px;height:40px}
     }
   </style>
 </head>
@@ -244,10 +285,18 @@
     <div class="scr scr-home">
       <h1>Prime Time Golf</h1>
       <div class="tag">Ten courses. Wind, water and hills. One more hole.</div>
+      <div class="row who"><span id="tours" class="row opts"><button type="button" data-tour="men">Men's tour</button><button type="button" data-tour="women">Women's tour</button></span><button id="golferBtn" type="button"></button></div>
       <div class="row modes"><button id="quick" type="button" class="mode primary" style="display:none">First time? Play now<small>We show you each step</small></button><button id="play" type="button" class="mode primary">New round<small>Pick a course, six holes</small></button><button id="daily" type="button" class="mode">Daily round<small>Same for everyone today</small></button><button id="majors" type="button" class="mode">Majors season<small>Four tournaments vs rivals</small></button><button id="challengesBtn" type="button" class="mode">Challenges<small>Pin, drive, putting</small></button></div>
       <div class="row opts"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button><button id="profileBtn" type="button">Records and unlocks</button><button id="settingsBtn" type="button">Settings</button></div>
       <details class="how"><summary>How to play</summary><div class="hint">Click the course to aim (or ← →, or drag), pick a club with 1 to 8 or ↑ ↓. Press Space to start the bar, again to set the power, and again as the marker crosses the green middle: early hooks, late slices (switch it off above). You can also hold Space and let go. V switches the camera. Putts are not timed, nor is anything on Easy. C asks the caddie. The white line is your predicted shot.</div></details>
       <div class="hint" id="menuNote"></div>
+    </div>
+    <div class="scr scr-golfers">
+      <h1>Choose your golfer</h1>
+      <div id="golferTours" class="row opts"><button type="button" data-tour="men">Men's tour</button><button type="button" data-tour="women">Women's tour</button></div>
+      <div class="hint" id="golferNote"></div>
+      <div id="golferCards"></div>
+      <div class="row done"><button id="golferDone" type="button" class="mode primary"></button><button id="golferBack" type="button" class="mode">Back</button></div>
     </div>
     <div class="scr scr-challenges">
       <h1>Challenges</h1>
