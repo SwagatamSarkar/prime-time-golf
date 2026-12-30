@@ -19,6 +19,16 @@ missing from this list or a row points at a file that is not there. Only CC0 thi
 | `public/menu/daily.jpg` | Home screen tile, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `index.html` |
 | `public/menu/majors.jpg` | Home screen tile, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `index.html` |
 | `public/menu/challenges.jpg` | Home screen tile, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `index.html` |
+| `public/courses/links.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/parkland.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/desert.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/magnolia.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/cliffs.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/alpine.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/cove.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/hollow.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/metro.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
+| `public/courses/oldtown.jpg` | Course picker card, 480x270, made by `tools/menushots.cjs` | Own work | n/a | `src/main.js` |
 | `public/og.jpg` | Link-preview banner, made by `tools/shots.cjs` (`OG=1`; added Dec 23, 2026, in R2) | Own work | n/a | page `<meta>` |
 
 ## Bundled libraries

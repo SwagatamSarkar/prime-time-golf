@@ -106,7 +106,20 @@
       body.desk #tapbar .edge{height:26px} body.desk #tapmark{height:28px}
     }
     #dist small{opacity:.85}
-    #courses{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+    /* course picker: the chosen course's name and line over its flyover, then a grid of picture cards */
+    #menu .scr-setup h1{font-size:13px;font-weight:800;letter-spacing:.45em;text-transform:uppercase;color:#f6d84e}
+    #courseHero{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:clamp(0px,3vh,60px);text-shadow:0 2px 12px #000c;max-width:min(680px,92vw)}
+    #courseHero b{font-size:clamp(26px,4.6vw,52px);font-weight:900;line-height:1.05;text-transform:uppercase}
+    #courseHero small{font-size:14px;font-weight:700;color:#f6d84e}
+    #courseHero span{font-size:15px}
+    #courses{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:min(1100px,calc(100vw - 32px),max(640px,calc(190vh - 390px)))}
+    #courses button.course{flex-direction:column;align-items:stretch;gap:0;width:auto;min-width:0;padding:0;overflow:hidden;background:#0a1a12ee}
+    #courses button.course img{width:100%;height:auto;aspect-ratio:16/9;border-radius:0;box-shadow:none}
+    #courses button.course .ct{padding:6px 9px 8px;gap:2px}
+    #courses button.course b{font-size:15px}
+    #courses button.course small{font-size:11px;line-height:1.3}
+    #courses button.course.on{border-color:#f6d84e;background:#1d4a33ee}
+    @media (max-width:980px){#courses button.course:not(.lock) .line{display:none}}
     .who{align-items:center}
     #golferBtn{display:flex;gap:10px;align-items:center;text-align:left;padding:3px 14px 3px 4px;background:#0a1a12cc;min-height:54px}
     #golferBtn img{border-radius:7px;background:linear-gradient(#8fc4ef,#dcefd2 86%,#6fa84a 86%,#4f8a3a);flex:none}
@@ -212,8 +225,9 @@
       #menu h1{font-size:32px}
       #menu{gap:8px;padding:16px}
       button.course{width:min(320px,92vw)}
-      button.course img{width:50px;height:76px}
-      button.course small:last-child{display:none}
+      #courses{grid-template-columns:repeat(2,minmax(0,1fr))}
+      #courseHero{margin-bottom:6px}
+      #courseHero span{font-size:13px}
       #mini{width:110px;height:130px}
       #dist{max-width:calc(100vw - 150px)}
       #info .ht small .cn,#info .ht small .df{display:none} /* portrait: keep par and the hole's length, drop the course name and the difficulty (Easy is now the default and its label made the panel run into the wind) */
@@ -249,8 +263,15 @@
       #menu .scr-home .strip{gap:5px}
       #menu .strip button{font-size:11px;padding:5px 7px}
       button.course{width:min(270px,44vw);padding:6px 10px 6px 6px}
-      button.course img{width:38px;height:58px}
-      button.course small:last-child{display:none}
+      #menu .scr-setup{gap:5px}
+      #menu .scr-setup h1,#courseHero span,#courses button.course:not(.lock) .line,#courses .facts{display:none}
+      #courses button.course .line{font-size:9px}
+      #courseHero{flex-direction:row;align-items:baseline;gap:10px;margin:0}
+      #courseHero b{font-size:20px}
+      #courses{gap:5px;width:min(640px,calc(100vw - 24px))}
+      #courses button.course .ct{padding:3px 6px 4px}
+      #courses button.course b{font-size:11px}
+      #menu .scr-setup > .row:last-child button{padding:6px 18px}
       #mini{top:104px;width:120px;height:141px}
       #dist{top:96px;max-width:calc(100vw - 180px)}
       #bar{bottom:58px;width:min(360px,calc(100vw - 330px))}
@@ -353,6 +374,7 @@
     </div>
     <div class="scr scr-setup">
       <h1>Choose a course</h1>
+      <div id="courseHero" aria-live="polite"></div>
       <div id="courses"></div>
       <div class="row"><button id="start" type="button" class="mode primary">Tee off<small id="startNote"></small></button><button id="setupBack" type="button" class="mode">Back</button></div>
     </div>
