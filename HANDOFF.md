@@ -6,10 +6,11 @@
 > - **Open:** women's rivals are not adjusted for the scripted women scoring about a stroke better; tuning waits until after W4 (Sego).
 > - **Next:** W5 (tour choice and golfer picker).
 
-> **Dec 30, 2026: W3 (ratings, distances, forward tees) is built as v0.25.0 on `feature/w3-ratings`. Read this block first.**
-> - **State:** a sim change; the 79 earlier fingerprints are unchanged and 40 women's ones are new. `src/ratings.js` holds the step sizes and the women's speed (0.9) and hole share (0.83). It waits for every check, balance included.
-> - **Next:** W4 (seasons). Ask Sego whether a season in progress is finished the old way or restarted. Records and share fields per tour are W4; forward-tee rounds are not saved as records until then.
-> - **CI:** view-only PRs may merge without waiting for the balance run (Sego, Dec 30).
+> **Dec 30, 2026: v0.25.0 (W3: ratings, women's distances, forward tees) is merged (PR #35), tagged and live. Read this block first.**
+> - **State:** every check passed, balance included (no drift). `src/ratings.js` holds the step sizes and the women's speed (0.9) and hole share (0.83).
+> - **Next:** W4 (seasons). Sego (Dec 30): a season in progress is restarted.
+> - **Balance, left for after W4 (Sego):** women's Fairway metronome and Wedge artist and the men's Long hitter may be weak; women score about a stroke better than men.
+> - **CI:** view-only PRs may merge without waiting for the balance run; sim PRs wait for it (about 37 minutes on PR #35).
 
 > **Dec 30, 2026: v0.24.0 (W2, figures) is merged (PR #32) and tagged. Read this block first.**
 > - **State:** W1 (PR #31) and W2 (PR #32) are merged; engine pin v0.25.0. In `package-lock.json` only the pin entry changed in W2; its app version still says 0.22.0 (fix with the next version bump).
