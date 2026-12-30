@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.26.0: seasons and records for both tours
-Engine v0.25.0, as before. The course and ball physics are untouched: fingerprints 119 of 119. The Majors rivals score differently.
+Released Dec 30, 2026. Engine v0.25.0, as before. The course and ball physics are untouched: fingerprints 119 of 119. The Majors rivals score differently.
 
 ### Seasons (W4)
 - Each tour has its own four majors against its other seven golfers, and one saved season each. A season belongs to the golfer it was started with.
