@@ -235,7 +235,7 @@ Later phases cover both tours: C's new 18-hole courses include forward tees, D's
 - [ ] D6 **Recorded sounds:** CC0 strike, cup, splash, crowd and birds replacing the synthesised ones where better. Each file goes in `ASSET_MANIFEST.md` and `public/assets/CREDITS.md`; keep the total under 1 MB.
 
 ### E. Menus and modes
-- [ ] E1 Home screen with picture cards and a splash in the style of the newer games
+- [x] E1 Home screen with picture cards and a splash in the style of the newer games (built in 0.28.0)
 - [ ] E2 Course picker: a card per course with picture, identity line, length choice and a flyover
 - [ ] E3 Career: a tour calendar of events, past seasons, achievements (see `tour.js` and `career.js` in tennis); extend the save code to carry the profile
 - [ ] E4 Practice range and putting green, with the coach line giving hints

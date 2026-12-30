@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.0: a new home screen and bluer skies
+Released Dec 30, 2026. Engine v0.25.0, as before. A view change: the sim is untouched.
+
+- The home screen has a broadcast title and picture tiles for New round, Daily round, Majors season and Challenges (E1). On a phone held upright they are two to a row; sideways, one row. The pictures are frames from the game (`public/menu/`, made by `tools/menushots.cjs`).
+- The splash has the same "Broadcast edition" line and a darker lower third behind its text.
+- Clear days have a bluer sky right down to the horizon, with fewer, smaller and higher clouds and bluer distance haze, on every course. The menu's flight looks further up so the sky shows.
+- Fixed: the note about a shared link was replaced by the records line when the splash closed.
+- Not verified: a real phone or laptop, Firefox, Safari, and the new sky in the morning and evening light on every course.
+
 ## 0.27.1: the home screen fits a sideways phone
 Released Dec 30, 2026. A fix for 0.27.0, which was never published: its deploy stopped at the phone check. View only.
 

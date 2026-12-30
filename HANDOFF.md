@@ -1,4 +1,6 @@
-# Handoff: Prime Time Golf v0.27.1 (fresh context)
+# Handoff: Prime Time Golf v0.28.0 (fresh context)
+
+> **Dec 30, 2026: v0.28.0 (E1: home screen picture tiles, bluer clear-day sky).** Sego asked for blue skies (the old ones looked cloudy). Next: the balance PR (sim, waits for the balance run), then E2, then pause golf. README screenshots still show the old menu and sky: remake them (`tools/shots.cjs`) with E2.
 
 > **Dec 30, 2026: v0.27.1.** The 0.27.0 deploy failed its phone check (the home screen overflowed sideways phones on CI's fonts), so 0.27.0 was never published; 0.27.1 fixes it. PR #39 was merged while that check was still running: wait for the phone check on view PRs that change the menu.
 

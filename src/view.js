@@ -244,8 +244,8 @@ export function buildSlopeGrid(hole) {
 /** Sky dome with a gradient, a sun, and soft clouds. Returns { group, update(t) }. */
 export function buildSky(theme) {
   const group = new THREE.Group(), sk = theme.sky;
-  const geo = new THREE.SphereGeometry(1400, 24, 14), pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), top = new THREE.Color(sk.top), hor = new THREE.Color(sk.horizon), c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) { const t = Math.pow(Math.max(0, pos.getY(i) / 1400), 0.42); c.copy(hor).lerp(top, t); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
+  const geo = new THREE.SphereGeometry(1400, 24, 28), pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), top = new THREE.Color(sk.top).offsetHSL(0, 0.12, -0.05), hor = new THREE.Color(sk.horizon).lerp(top, 0.75), c = new THREE.Color(); // the cameras see only the lowest few degrees of sky, so it is blue right down to the land
+  for (let i = 0; i < pos.count; i++) { const t = Math.pow(Math.max(0, pos.getY(i) / 1400), 0.34); c.copy(hor).lerp(top, t); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   const domeMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true });
   const dome = new THREE.Mesh(geo, domeMat); dome.renderOrder = -10; group.add(dome);
@@ -257,9 +257,9 @@ export function buildSky(theme) {
   const cc = document.createElement('canvas'); cc.width = cc.height = 64; const cg = cc.getContext('2d'), gr = cg.createRadialGradient(32, 32, 2, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = gr; cg.fillRect(0, 0, 64, 64);
   const ctex = new THREE.CanvasTexture(cc), rnd = forkRng(theme.clouds * 17 + 3, 'clouds'), clouds = [];
-  for (let i = 0; i < theme.clouds; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex, transparent: true, opacity: 0.55 + rnd() * 0.3, fog: false, depthWrite: false }));
-    const a = rnd() * 6.28, d = 500 + rnd() * 700; s.position.set(Math.cos(a) * d, 150 + rnd() * 240, Math.sin(a) * d); s.scale.set(260 + rnd() * 360, 70 + rnd() * 70, 1); group.add(s); clouds.push(s);
+  for (let i = 0; i < Math.ceil(theme.clouds * 0.6); i++) { // a few small fair-weather clouds, well up: a blue day
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ctex, transparent: true, opacity: 0.7 + rnd() * 0.25, fog: false, depthWrite: false }));
+    const a = rnd() * 6.28, d = 500 + rnd() * 700; s.position.set(Math.cos(a) * d, 210 + rnd() * 260, Math.sin(a) * d); s.scale.set(170 + rnd() * 240, 45 + rnd() * 45, 1); group.add(s); clouds.push(s);
   }
   let prev = null; // clouds drift 2 to 6 m/s whatever the frame rate, and wrap round the far side
   return { group, blend, update(t) { const dt = prev === null ? 0 : Math.min(0.1, (t - prev) / 1000); prev = t; clouds.forEach((s, i) => { s.position.x += (2 + 2 * (i % 3)) * dt; if (s.position.x > 1300) s.position.x = -1300; }); } };
