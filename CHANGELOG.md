@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: tee furniture
+- Yellow tee blocks replace the two white balls and sit just ahead of the ball, clear of the power bar. A hole sign (number, name, par, length) and a golf bag stand on the tee (`src/tee.js`).
+- View only: the ball does not hit them.
+- Not verified: a real phone or laptop; how they look on all 60 holes.
+
 ## Unreleased: a closer aim camera
 - With any club but the putter, the aim camera is 9 m behind the ball and 4.2 m up (was 15 m and 7 m), so the golfer is larger on screen. The putting camera is unchanged.
 - View only: fingerprints 79 of 79; 127 tests and the emulated phone pass are clean.
