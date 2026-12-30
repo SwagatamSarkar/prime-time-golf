@@ -85,7 +85,7 @@ async function run(browser, sz) {
     await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
   } else console.log('  ', sz.name, 'home fits without scrolling');
   // the other menu screens, reached by their buttons
-  for (const [btn, back, name] of [['#challengesBtn', '#chBackHome', 'challenges'], ['#profileBtn', '#profBackHome', 'records'], ['#settingsBtn', '#setBackHome', 'settings']]) {
+  for (const [btn, back, name] of [['#golferBtn', '#golferBack', 'golfers'], ['#challengesBtn', '#chBackHome', 'challenges'], ['#profileBtn', '#profBackHome', 'records'], ['#settingsBtn', '#setBackHome', 'settings']]) {
     if (!(await page.locator(btn).count())) { note(`no ${btn} on home (looked for the ${name} screen)`); continue; }
     await click(btn); await shot('menu-' + name); await fits('menu ' + name, ['#menu .scr > *']);
     await click(back);

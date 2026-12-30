@@ -31,7 +31,9 @@ import { towerCam, landingCam, zoomFov } from './broadcast.js';
 import { daylight, backLight } from './daylight.js';
 import { setBackLight } from '@prime-time/engine/figure/rig.js';
 import { dist, distNum, speed, setYards } from './units.js';
-import { golferById, defaultGolfer } from './field.js';
+import { golferById, defaultGolfer, tourGolfers } from './field.js';
+import { loadPick, savePick, choose, picked } from './pick.js';
+import { makePortraits, cardHtml } from './cards.js';
 import { modsFor, forwardTee } from './ratings.js';
 import { createGolfer, moodFor, backswing, swingAngle, DOWNSWING_S, STAND } from './golfer.js';
 import * as R from './records.js';
@@ -101,7 +103,7 @@ let swung = null, spot = null, mood = 'nod';
 const CAM_KEY = 'golf-cam';
 let camMode = (() => { try { return localStorage.getItem(CAM_KEY) === 'classic' ? 'classic' : 'broadcast'; } catch { return 'broadcast'; } })();
 let landCam = null, baseFov = 60, wantFov = 60, landSide = 1;
-let intro = null; const INTRO_S = 4.2; // the hole flyover before aiming; null when not playing it
+let intro = null; const INTRO_S = 4.2, CARD_S = 6; // the first tee's flyover is longer, to read the golfer's card // the hole flyover before aiming; null when not playing it
 let showGrid = true; // G toggles the putting grid
 // the swing's input (src/swing.js): the bar runs back down after 100%, a putting bar reaches only as far as the putt needs, a thumb slid off the button cancels
 let chargeDir = 1, puttCap = 1, cancelArmed = false, swingPtr = null, lastRecompute = 0;
@@ -195,7 +197,8 @@ function loadHole(i, withIntro = true) {
   aim = S.aimToPin(h, lx, lz); club = S.recommendClub(r); charge = 0; charging = false; tip = null; dirty = true;
   camPos.set(lx - Math.sin(aim) * 16, h.height(lx, lz) + 9, lz - Math.cos(aim) * 16); camLook.set(h.pin[0], h.height(h.pin[0], h.pin[1]), h.pin[1]);
   tracer.clear();
-  intro = withIntro && !settings.reduce ? { t: 0, hole: i } : null; showIntro(h, r);
+  // the first tee shows the golfer's card; with reduced motion the camera holds still behind the tee for it instead
+  const card = i === 0 && !challenge; intro = withIntro && (card || !settings.reduce) ? { t: 0, hole: i, card, dur: card ? CARD_S : INTRO_S, still: settings.reduce } : null; showIntro(h, r);
   coachShow(null, coachTipNow());
   updateHud();
 }
@@ -324,8 +327,8 @@ function showCard() {
 // ------------------------------------------------------------ difficulty and the Majors season
 const DIFF_KEY = 'golf-diff';
 const SEASON_KEYS = { men: 'golf-season-v1', women: 'golf-season-women-v1' }; // one saved season per tour
-// Who is playing: until the picker (W5), `?golfer=<id>` from field.js; anything else is today's golfer.
-const who = golferById(params.get('golfer'));
+// Who is playing: the golfer picked on the home screen (src/pick.js); `?golfer=<id>` overrides it for one visit.
+let pick = loadPick(localStorage, params.get('golfer')), who = picked(pick);
 let playing = who; // the golfer of the round in play: a season or a shared link may name another
 const book = () => R.tourBook(profile, playing.tour);
 let menuDiff = (() => { try { const d = localStorage.getItem(DIFF_KEY); return S.DIFFS[d] ? d : 'easy'; } catch { return 'easy'; } })(); // Easy for a new player; a saved choice is kept
@@ -334,9 +337,10 @@ $('diffs').addEventListener('click', (e) => { const b = e.target.closest('[data-
 const slim = (s) => ({ v: s.v, seed: s.seed, diff: s.diff, golfer: s.golfer, results: s.results.map((r) => ({ strokes: r.strokes })) });
 const storedSeason = () => { try { return JSON.parse(localStorage.getItem(SEASON_KEYS[who.tour]) || 'null'); } catch { return null; } };
 function saveSeason(s = season) { try { localStorage.setItem(SEASON_KEYS[M.seasonGolfer(s).tour], JSON.stringify(slim(s))); } catch { /* storage may be off */ } }
-let season = M.cleanSeason(storedSeason());
 // a season from before golfer ratings cannot be finished (the rivals would score differently): say so when a new one is made
-let oldSeason = !season && Number(storedSeason()?.v) < M.SEASON_VERSION;
+let season = null, oldSeason = false;
+const loadSeason = () => { season = M.cleanSeason(storedSeason()); oldSeason = !season && Number(storedSeason()?.v) < M.SEASON_VERSION; };
+loadSeason();
 // ------------------------------------------------------------ profile: records, bests, streak, unlocks (step 5)
 const profile = R.load(localStorage);
 const saveProfile = () => R.save(localStorage, profile);
@@ -353,6 +357,32 @@ function applyLook() {
   golfer.dress(playing, o.id === 'club' ? null : o); tracer.mesh.material.color.set(t.color);
 }
 applyLook();
+
+// ------------------------------------------------------------ the golfer picker and the cards (W5)
+const portrait = makePortraits({ detail: tier !== 'low' });
+const wornOutfit = () => R.OUTFITS.find((x) => x.id === profile.outfit && x.id !== 'club') || null;
+function renderWho() {
+  for (const b of [...$('tours').children, ...$('golferTours').children]) b.classList.toggle('on', b.dataset.tour === who.tour);
+  const url = portrait(who, wornOutfit());
+  $('golferBtn').innerHTML = `${url ? `<img alt="" src="${url}" width="36" height="48">` : ''}<span><b>${who.name}</b><small>${who.style} · change golfer</small></span>`;
+}
+function renderGolfers() {
+  renderWho();
+  const o = wornOutfit();
+  $('golferNote').textContent = `${who.tour === 'women' ? "Women's tour: every hole is played from a forward tee. " : ''}${o ? `Shown in your ${o.label} outfit.` : ''}`;
+  $('golferCards').innerHTML = tourGolfers(who.tour).map((g) => `<button type="button" data-golfer="${g.id}" class="golfer ${g === who ? 'on' : ''}" aria-pressed="${g === who}">${cardHtml(g, portrait(g, o))}</button>`).join('');
+  $('golferDone').innerHTML = `Play as ${who.name}`;
+}
+/** A new pick: everything kept per tour (the season, the records line) follows it. */
+function setPick(next) {
+  pick = next; who = picked(pick); playing = who; savePick(localStorage, pick);
+  loadSeason(); applyLook(); renderWho(); renderMajorsCard(); $('menuNote').textContent = recordsLine();
+}
+$('tours').addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (b) { setPick({ ...pick, tour: b.dataset.tour }); if ($('menu').dataset.screen === 'golfers') renderGolfers(); } });
+$('golferTours').addEventListener('click', (e) => { const b = e.target.closest('[data-tour]'); if (b) { setPick({ ...pick, tour: b.dataset.tour }); renderGolfers(); } });
+$('golferCards').addEventListener('click', (e) => { const b = e.target.closest('[data-golfer]'); if (!b) return; const id = b.dataset.golfer; setPick(choose(pick, id)); sound.ui(); renderGolfers(); $('golferCards').querySelector(`[data-golfer="${id}"]`).focus({ preventScroll: true }); });
+$('golferBtn').onclick = () => setScreen('golfers');
+for (const id of ['golferDone', 'golferBack']) $(id).onclick = () => setScreen('home');
 let driveNote = '';
 /** A driver shot that came to rest: how far it went from where it was hit. Putts, chips and penalty drops do not count. */
 function noteDrive(b) {
@@ -409,7 +439,7 @@ function showSeason(note = '') {
   $('sCopy').onclick = async () => { const code = M.seasonCode(season); try { await navigator.clipboard.writeText(code); $('sNote').textContent = 'Save code copied. Paste it with "Load a code" on another device.'; } catch { $('sNote').textContent = code; } };
   $('sLoad').onclick = () => { const text = prompt('Paste your season code'); if (!text) return; const r = M.seasonFromCode(text); if (!r.ok) { $('sNote').textContent = r.error; return; }
     const tour = M.seasonGolfer(r.season).tour; saveSeason(r.season);
-    if (tour !== who.tour) { $('sNote').textContent = `That code is a ${tour}'s tour season. It is saved: open the game as a golfer of that tour to play it.`; return; }
+    if (tour !== who.tour) { $('sNote').textContent = `That code is a ${tour}'s tour season. It is saved: choose the ${tour}'s tour on the home screen to play it.`; return; }
     season = r.season; showSeason('Season loaded.'); };
   $('sNew').onclick = () => { if (season.results.length && !done && !confirm('Start a new season? This one will be lost.')) return; season = M.newSeason({ seed: randomRound().seed, diff: menuDiff, golfer: who.id }); saveSeason(); showSeason('New season started.'); };
   $('sMenu').onclick = () => { $('season').style.display = 'none'; go('menu'); preview = null; $('menu').style.display = 'flex'; setScreen('home'); renderMenu(); };
@@ -633,7 +663,7 @@ function thumb(c) {
 }
 function renderMenu() {
   $('courses').innerHTML = COURSES.map((c) => `<button type="button" data-course="${c.id}" class="course ${c.id === menuCourse ? 'on' : ''} ${R.courseOpen(profile, c.id) ? '' : 'lock'}" ${R.courseOpen(profile, c.id) ? '' : 'disabled'}>${thumb(c) ? `<img alt="" src="${thumb(c)}" width="84" height="128">` : ''}<span class="ct"><b>${esc(c.name)}</b><small>${esc(c.theme.label)} · par ${parOf(c)}</small><small>${R.courseOpen(profile, c.id) ? esc(c.theme.blurb) : 'Locked: ' + esc(R.COURSE_UNLOCKS[c.id].need)}</small></span></button>`).join('');
-  renderDiffs(); renderMajorsCard();
+  renderDiffs(); renderMajorsCard(); renderWho();
   // a newcomer gets one button that goes straight to the first tee
   { const fresh = !profile.rounds; $('quick').style.display = fresh ? '' : 'none'; $('play').classList.toggle('primary', !fresh); }
   showPreview();
@@ -675,6 +705,8 @@ function showIntro(h, r) {
   const el = $('intro'); if (!intro) { el.classList.remove('show'); return; }
   const w = r.wind, sp = Math.hypot(w.x, w.z);
   el.innerHTML = `<small>HOLE ${r.hole + 1} · PAR ${h.par}</small><b>${esc(h.name)}</b><span>${dist(h.length)} · wind ${speed(sp)}${wx.id === 'clear' ? '' : ' · ' + wx.label}</span>`;
+  if (intro.card) el.innerHTML += `<div class="golfer">${cardHtml(playing, portrait(playing, wornOutfit()))}</div>`;
+  el.classList.toggle('card', !!intro.card);
   el.classList.add('show');
 }
 function skipIntro() { if (!intro) return false; intro = null; $('intro').classList.remove('show'); return true; }
@@ -832,12 +864,12 @@ function showPointer() {
   $('at').style.display = p ? 'block' : 'none';
   if (p) $('at').style.transform = `translate(${Math.min(innerWidth - 80, mouse.x + 16)}px,${mouse.y - 26}px)`;
 }
-const setScreen = (n) => { $('menu').dataset.screen = n; focusPanel(); showcase = n === 'setup' || n === 'challenges' ? null : 'oldtown'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
+const setScreen = (n) => { $('menu').dataset.screen = n; if (n === 'golfers') { renderGolfers(); $('menu').scrollTop = 0; } if (n === 'home') renderWho(); focusPanel(); showcase = n === 'setup' || n === 'challenges' ? null : 'oldtown'; if (state === 'menu') showPreview(); if (n === 'challenges') renderChallenges(); if (n === 'profile') renderProfile(); if (n === 'settings') renderSettings(); if (n === 'home') $('menuNote').textContent = recordsLine(); if (n === 'setup') { $('startNote').textContent = `${courseById(menuCourse).name} · ${S.DIFFS[menuDiff].label}`; $('menu').scrollTop = 0; } };
 $('play').onclick = () => setScreen('setup');
 $('start').onclick = () => { sound.init(); startRound({ ...randomRound(), course: menuCourse, diff: menuDiff }); };
 $('setupBack').onclick = () => setScreen('home');
 // first time: Meridian Links on Easy with the helper on; the in-play steps stand in for the tutorial cards
-$('quick').onclick = () => { sound.init(); settings.helper = true; settings.tut = true; saveSettings(); startRound({ ...randomRound(), course: COURSES[0].id, diff: 'easy' }); };
+$('quick').onclick = () => { sound.init(); settings.helper = true; settings.tut = true; saveSettings(); startRound({ ...randomRound(), course: COURSES[0].id, diff: 'easy', golfer: defaultGolfer(who.tour).id }); };
 $('daily').onclick = () => { sound.init(); const d = dailyRound(dateKey(), BUILD); startRound({ ...d, course: COURSES[d.seed % COURSES.length].id }); };
 
 // ------------------------------------------------------------ frame
@@ -1008,9 +1040,9 @@ function render(now) {
     if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * damp(0.12, dt); camera.updateProjectionMatrix(); }
     wantFov = baseFov;
     if (intro) {
-      intro.t += dt; const u = Math.min(1, intro.t / INTRO_S), e = u * u * (3 - 2 * u), f = flyoverPose(h, e, { back: true, height: 20, lead: 60, side: 12 });
+      intro.t += dt; const u = intro.still ? 1 : Math.min(1, intro.t / intro.dur), e = u * u * (3 - 2 * u), f = flyoverPose(h, e, { back: true, height: 20, lead: 60, side: 12 });
       camPos.set(...f.pos); camLook.set(...f.look);
-      if (intro.t >= INTRO_S) skipIntro();
+      if (intro.t >= intro.dur) skipIntro();
     }
     const floor = gy(camPos.x, camPos.z) + 1.2; if (camPos.y < floor) camPos.y = floor;
     camera.position.copy(camPos); camera.lookAt(camLook);
@@ -1052,8 +1084,10 @@ renderMenu(); if (!holeView) applyTheme(COURSES[0].theme); // not after the menu
 }
 if (linked) {
   const c = courseById(linked.course);
-  note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}${linked.golfer ? ` · you play as ${golferById(linked.golfer).name}` : ''}`; $('play').textContent = 'Play shared round';
-  $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id }); };
+  // a link with no golfer is the men's default's round (or an older `?golfer=` link's), whoever is picked here
+  const linkGolfer = linked.golfer || golferById(params.get('golfer')).id;
+  note.textContent = `${c.name}. ${shareNote({ kind: 'shared', seed: linked.seed, build: linked.build }, BUILD)}${linkGolfer !== who.id ? ` · you play as ${golferById(linkGolfer).name}` : ''}`; $('play').textContent = 'Play shared round';
+  $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id, golfer: linkGolfer }); };
 }
 window.__golf = { coachShow, loadHole, crowd, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);

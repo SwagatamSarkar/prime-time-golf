@@ -1,4 +1,14 @@
-# Handoff: Prime Time Golf v0.26.0 (fresh context)
+# Handoff: Prime Time Golf v0.27.0 (fresh context)
+
+> **Dec 30, 2026: v0.27.0 (W5: the golfer picker) is merged (PR #39). Read this block first.**
+> - **State:** tour switch and picker on the home screen (`src/pick.js`, `src/cards.js`), the card on the first tee. View only; physics fingerprints 119 of 119.
+> - **Sego (Dec 30):** golf pauses after E1 and E2; the rest of the roadmap comes later. The daily round and challenges stay on the picked golfer. The game never shows golfers very close, so no time on close-ups. Merge without waiting for checks that don't matter to the change.
+> - **Next, in order:**
+>   1. A small **sim** PR for balance (approved): the women's rivals are not adjusted for the scripted women scoring about a stroke a round better than men; the women's Fairway metronome and Wedge artist (about 0.8 behind their all-rounder) and the men's Long hitter may be weak (`tools/golferbalance.mjs`, `src/ratings.js`, `src/season.js`). Re-measure first; it waits for the balance run.
+>   2. **E1:** home screen with picture cards and a splash in the style of the newer games (much of the splash exists).
+>   3. **E2:** course picker cards with picture, identity line and flyover, without the length choice. Then pause golf.
+> - **Seen, not fixed:** a shared link's note on the home screen is overwritten by the records line when the splash closes (older than W5); easy to fix in E1.
+> - **Not verified:** a real phone or laptop, Firefox, Safari.
 
 > **Dec 30, 2026: v0.26.0 (W4: seasons) is merged (PR #37), tagged and live. Read this block first.**
 > - **State:** a season and records per tour, ratings shape the rivals, `SEASON_VERSION` 3 (an old season is restarted, Sego's choice). Every check passed, balance included (no drift). Physics fingerprints 119 of 119; the rival rows of the balance baseline moved.
