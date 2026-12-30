@@ -1,33 +1,38 @@
 # Changelog
 
-## Unreleased: roadmap for the remaining flagship work
+## 0.23.0: a closer camera, a richer course, help for new players
+Released Dec 30, 2026. Engine v0.22.0, as before. The sim is untouched: fingerprints 79 of 79. Golf is not frozen: it freezes after the women's tour and menu work (`docs/Golf roadmap.md`).
+
+- The README screenshots and link-preview banner are re-made to show the blue skies (`tools/shots.cjs`).
+
+### Roadmap for the remaining flagship work
 - `docs/Golf roadmap.md` now sets out each remaining slice (A6 to E4, with matching men's and women's tours, W1 to W6) with its files, rules and finish line; the freeze notes in HANDOFF and PROJECT_STATE are marked as history. Docs only.
 - Not verified: the slices are a plan; the B and C designs have not been tried.
 
-## Unreleased: help for first-time golfers
+### Help for first-time golfers
 - A new player's home screen leads with "First time? Play now", straight to the first tee on Easy.
 - On Easy, a beginner helper (`src/guide.js`) sets the club, aim and gold power mark for each shot, says what to do and what par means, and counts a release within 6% of the bar from the mark as on it.
 - Finished holes are put in plain words, with no groan for a high score. Help lists common golf words. Settings can switch the helper off.
 - The helper makes Easy easier, so Easy records set with it are not comparable with earlier ones. The sim is unchanged.
 - Not verified: with a real first-time player, on a real phone.
 
-## Unreleased: a landmark for each course, dressing and water edges
+### A landmark for each course, dressing and water edges
 - Each course has its own landmark (windmill, gazebo, pavilion, rock arch, beacon, chalet, beach huts, barn, fountain, clock tower), placed beside the line of play (`src/venue.js`).
 - Marquees, pennants along the opening stretch, and a pale waterline with reeds and lily pads on ponds. The ball passes through all of it.
 - Not verified: frame rate on a real phone (the browser checks run noticeably slower in software rendering); every hole by eye; some landmarks sit behind trees from some tees.
 
-## Unreleased: blue skies, planting and calm sound
+### Blue skies, planting and calm sound
 - Clear days use a drawn blue sky with drifting clouds in place of the paler photographs. Auto weather is now clear about 78% of the time (was 55%).
 - Grass tufts, flower patches and bushes in the rough, and woodland beyond the edge of play, coloured for each course (`src/meadow.js`). The ball passes through them; the ground's shape is unchanged.
 - A breeze, birdsong or surf to suit the course, and slow soft music, all synthesised (`src/ambience.js`). Settings has a switch for each, and volume and mute apply.
 - Not verified: how any of it sounds, frame rate on a real phone, or all ten courses by eye.
 
-## Unreleased: tee furniture
+### Tee furniture
 - Yellow tee blocks replace the two white balls and sit just ahead of the ball, clear of the power bar. A hole sign (number, name, par, length) and a golf bag stand on the tee (`src/tee.js`).
 - View only: the ball does not hit them.
 - Not verified: a real phone or laptop; how they look on all 60 holes.
 
-## Unreleased: a closer aim camera
+### A closer aim camera
 - With any club but the putter, the aim camera is 9 m behind the ball and 4.2 m up (was 15 m and 7 m), so the golfer is larger on screen. The putting camera is unchanged.
 - View only: fingerprints 79 of 79; 127 tests and the emulated phone pass are clean.
 - Not verified: a real phone or laptop; how click-to-aim feels from the lower view; uphill and downhill tees on every course. On a short landscape screen the near tee markers now sit level with the power bar.

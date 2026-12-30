@@ -1,8 +1,8 @@
-# Handoff: Prime Time Golf v0.22.0, frozen (fresh context)
+# Handoff: Prime Time Golf v0.23.0 (fresh context)
 
-> **Dec 29, 2026: the golf freeze is lifted.** Current work: "Release 4 onward" in `docs/Golf roadmap.md`, one slice per session. Freeze notes below are history.
+> **Dec 30, 2026: v0.23.0 is out and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); next is W1 in `docs/Golf roadmap.md`, one slice per session. Freeze notes below are history.
 
-Last updated Dec 28, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
+Last updated Dec 30, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
 
 ## Freeze status (Dec 28, 2026): v0.22.0, golf is frozen again: bug fixes only
 **0.22.0** (engine pin v0.22.0): a new golfer with a sculpted face and loose polo and trousers, a back light, desktop controls and a left-hander fix (CHANGELOG). The sim is untouched. **Not verified:** a real phone, laptop trackpad or GPU, frame rate, how the swing feels in motion, Firefox and Safari. Tagged `v0.22.0`.
