@@ -1,4 +1,4 @@
-// Makes the README screenshots and the link-preview banner from the running game into docs/screenshots/: blue-sky views of a drive (Sea Cliffs, Palm Cove),
+// Makes the README screenshots and the link-preview banner from the running game into docs/screenshots/: blue-sky views of a drive (Sea Cliffs), a backswing (Palm Cove),
 // a ball in flight (Meridian Links), an aim shot (Alpine Meadows) and the home screen; and a 1280x640 banner from the splash into docs/banner.jpg (and public/og.jpg with OG=1).
 // Needs the dev server or `npm run build && npx vite preview --port 5199`, and Playwright (set PLAYWRIGHT to its folder; default: the cricket
 // repo's copy, read-only). Software GL is slow, so the waits are long. Usage: node tools/shots.cjs   (env PORT, PLAYWRIGHT, OG=1, DIR=output dir)
@@ -11,17 +11,17 @@ const jpg = (file) => ({ path: file, type: 'jpeg', quality: 86 });
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
   const browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const open = async (w, h, scale = 2) => { // screenshots at 2x so they stay sharp
+  const open = async (w, h, scale = 2, query = '') => { // screenshots at 2x so they stay sharp
     const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale })).newPage();
     page.on('pageerror', (e) => { console.error('page error:', e.message); process.exitCode = 1; });
     await page.addInitScript(() => localStorage.setItem('golf-settings', '{"tut":true}'));
-    await page.goto(URL); await page.waitForFunction(() => window.__golf, null, { timeout: 120000 });
+    await page.goto(URL + query); await page.waitForFunction(() => window.__golf, null, { timeout: 120000 });
     await page.waitForSelector('#splash.ready', { timeout: 120000 });
     return page;
   };
   const shot = async (page, name) => { await page.screenshot(jpg(path.join(DIR, name))); console.log(name); };
-  const tee = async (course) => { // a new round on one course, past the hole flyover
-    const page = await open(1280, 720); await page.keyboard.press('Space'); await page.waitForTimeout(600);
+  const tee = async (course, query = '') => { // a new round on one course, past the hole flyover
+    const page = await open(1280, 720, 2, query); await page.keyboard.press('Space'); await page.waitForTimeout(600);
     await page.locator('#play').click(); await page.waitForTimeout(1000); await page.locator(`#courses [data-course="${course}"]`).click(); await page.locator('#start').click();
     await page.waitForFunction(() => window.__golf.state === 'aim', null, { timeout: 120000 });
     await page.waitForTimeout(800); await page.keyboard.press('Space'); await page.waitForTimeout(2500); return page; // Space skips the hole intro
@@ -34,8 +34,9 @@ const jpg = (file) => ({ path: file, type: 'jpeg', quality: 86 });
   };
   let page = await open(1280, 720); await page.keyboard.press('Space'); await page.waitForTimeout(6000); await shot(page, 'menu.jpg'); await page.close();
   await drive('cliffs', 'drive.jpg', 700);
-  await drive('cove', 'cove.jpg', 700);
   await drive('links', 'flight.jpg', 3000);
+  // the top of a woman golfer's backswing: hold the swing button and take the frame before letting go
+  page = await tee('cove', '&golfer=marlowe'); await page.keyboard.down('Space'); await page.waitForTimeout(1100); await shot(page, 'cove.jpg'); await page.close();
   page = await tee('alpine'); await shot(page, 'aim.jpg'); await page.close();
   // the banner: the splash at 2:1
   page = await open(1280, 640, 1); await page.waitForTimeout(4000);

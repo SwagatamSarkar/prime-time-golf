@@ -8,7 +8,7 @@
 
 | | |
 | --- | --- |
-| ![A drive on Palm Cove](docs/screenshots/cove.jpg) | ![The ball in flight on Meridian Links, past the windmill](docs/screenshots/flight.jpg) |
+| ![The top of the backswing on Palm Cove](docs/screenshots/cove.jpg) | ![The ball in flight on Meridian Links, past the windmill](docs/screenshots/flight.jpg) |
 | Palm Cove: lagoons, palms and a volcano | The broadcast camera follows the ball on Meridian Links |
 | ![Aiming a drive on Alpine Meadows](docs/screenshots/aim.jpg) | ![Home screen](docs/screenshots/menu.jpg) |
 | Aiming on Alpine Meadows, with the beginner helper | Home screen: first time, new round, daily round, Majors season |
