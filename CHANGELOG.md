@@ -3,6 +3,8 @@
 ## 0.23.0: a closer camera, a richer course, help for new players
 Released Dec 30, 2026. Engine v0.22.0, as before. The sim is untouched: fingerprints 79 of 79. Golf is not frozen: it freezes after the women's tour and menu work (`docs/Golf roadmap.md`).
 
+- The README screenshots and link-preview banner are re-made to show the blue skies (`tools/shots.cjs`).
+
 ### Roadmap for the remaining flagship work
 - `docs/Golf roadmap.md` now sets out each remaining slice (A6 to E4, with matching men's and women's tours, W1 to W6) with its files, rules and finish line; the freeze notes in HANDOFF and PROJECT_STATE are marked as history. Docs only.
 - Not verified: the slices are a plan; the B and C designs have not been tried.

@@ -4,12 +4,14 @@
 
 **Golf in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): ten courses, wind, water and hills, a caddie, and a Majors season against computer rivals. Nothing to install, no account, nothing sent anywhere.
 
-![Splash: the title builds over a flight above Liberty Heights' skyline](docs/screenshots/splash.jpg)
+![A drive on Sea Cliffs under a blue sky, past the lighthouse](docs/screenshots/drive.jpg)
 
 | | |
 | --- | --- |
-| ![Home screen](docs/screenshots/menu.jpg) | ![Aiming a drive on Alpine Meadows](docs/screenshots/aim.jpg) |
-| Home screen, over a flight above Kingsbridge Old Town: new round, daily round, Majors season | Aiming a drive, with the predicted shot line |
+| ![A drive on Palm Cove](docs/screenshots/cove.jpg) | ![The ball in flight on Meridian Links, past the windmill](docs/screenshots/flight.jpg) |
+| Palm Cove: lagoons, palms and a volcano | The broadcast camera follows the ball on Meridian Links |
+| ![Aiming a drive on Alpine Meadows](docs/screenshots/aim.jpg) | ![Home screen](docs/screenshots/menu.jpg) |
+| Aiming on Alpine Meadows, with the beginner helper | Home screen: first time, new round, daily round, Majors season |
 
 ## Highlights
 
@@ -52,7 +54,7 @@
 ### Presentation
 - **Splash and home screen:** an animated title over a flyover of the course, then a home screen, then a course picker with a picture of each course.
 - **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
-- **Hole intro, score bug, ball tracer,** photographed skies, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
+- **Hole intro, score bug, ball tracer,** blue skies on clear days and photographed skies in other weather, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
 - **Look:** backdrops are faceted and lit with windows on the towers, and on a desktop the Standard tier adds cricket's screen finish (a light bloom, contrast, saturation, a vignette) and a rim light. Graphics on Auto steps the look down if the frame rate drops.
 - **A living sky:** clouds drift, the flag ripples harder in a stronger wind, and now and then a flock of birds or a far-off plane with a contrail crosses the sky (not in rain or with reduced motion).
 - **Weather:** clear, overcast, mist and rain (Settings, or `?weather=rain`), with rain streaks and sound. It changes how the course looks, not how the ball flies.
@@ -60,7 +62,7 @@
 - **Backdrops:** real-looking mountain ranges, hills, mesas, a volcano and dunes built from the shared engine's terrain shapes (scaled up and hazed for distance), plus headlands and a lighthouse, a barn, a clubhouse, glass city skylines and an old town with spires and a castle, drawn in code behind each course. Each course has its own horizon colour, so mist and rain keep the course's hue.
 - **A grandstand and a gallery** at the last green: a roofed, stepped stand full of spectators behind the pin and small crowds on the rough around the green.
 - **Trees:** pines of drooping tiers, lumpy oaks and maples (gold on the autumn course), palms with arching fronds, saguaros, rocks and bushes, all drawn in code, each tree tinted a little differently.
-- **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report* (`node tools/replay.mjs report.txt` replays a pasted report through the sim and checks the card), a five-card first-run tutorial, and Settings for sound, reduced motion, weather, graphics, distances (metres or yards), a left-handed golfer and a colour-blind palette (the timing bar and power bar also carry marks, so they do not rely on colour).
+- **Help (H), tutorial and settings:** a pause and help panel with *Copy bug report* (`node tools/replay.mjs report.txt` replays a pasted report through the sim and checks the card), a five-card first-run tutorial, and Settings for sound, ambience, music, the beginner helper, reduced motion, weather, graphics, distances (metres or yards), a left-handed golfer and a colour-blind palette (the timing bar and power bar also carry marks, so they do not rely on colour).
 
 ### Made from code
 - The golfer, clubs, courses and sound are drawn or synthesised in code. The only third-party files are CC0 skies and ground textures, listed in `public/assets/CREDITS.md`.
@@ -105,6 +107,7 @@ npm run build
 - `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
 - `stand.js`: the last green's grandstand and gallery. `coach.js`: the coach line's comments and tips, pure and derived from the shot result. `swing.js`: the charge bar, the putting bar and slide-off-to-cancel.
 - `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`.
+- `guide.js`: the beginner helper on Easy (pure). `tee.js`, `venue.js`, `meadow.js`: tee furniture, landmarks and dressing, planting. `ambience.js`: synthesised ambience and music.
 - `records.js`, `challenges.js`: the profile (bests, streak, unlocks) and the three challenges.
 - `main.js`, `index.html`: input, HUD, minimap, splash and menus. `shareplay.js`: seeds, daily round, share links.
 
