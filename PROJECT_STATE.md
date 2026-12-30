@@ -1,5 +1,7 @@
 # Project State: Prime Time Golf
 
+> **Dec 29, 2026: the golf freeze is lifted.** Current work: "Release 4 onward" in `docs/Golf roadmap.md`, one slice per session. Freeze notes below are history.
+
 **Current version:** v0.22.0 (Dec 28, 2026; engine pin v0.22.0): a new golfer and face, a back light, desktop controls (`src/desk.js`). **Golf is frozen again: bug fixes only.** Owed by Sego: a play test on a real phone and laptop. Before it: v0.21.0 (tagged Dec 23): Release 1.5, R1a to R1d and R2 with its polish. What to do next: `HANDOFF.md`; steps: `docs/Golf roadmap.md`; every change: `CHANGELOG.md`.
 **Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.22.0).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Courses and players are fictional; no real names or logos.

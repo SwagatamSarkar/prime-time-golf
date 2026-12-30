@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: roadmap for the remaining flagship work
+- `docs/Golf roadmap.md` now sets out each remaining slice (A6 to E4, with matching men's and women's tours, W1 to W6) with its files, rules and finish line; the freeze notes in HANDOFF and PROJECT_STATE are marked as history. Docs only.
+- Not verified: the slices are a plan; the B and C designs have not been tried.
+
 ## Unreleased: help for first-time golfers
 - A new player's home screen leads with "First time? Play now", straight to the first tee on Easy.
 - On Easy, a beginner helper (`src/guide.js`) sets the club, aim and gold power mark for each shot, says what to do and what par means, and counts a release within 6% of the bar from the mark as on it.
