@@ -40,6 +40,7 @@ const jpg = (file) => ({ path: file, type: 'jpeg', quality: 86 });
   page = await tee('alpine'); await shot(page, 'aim.jpg'); await page.close();
   // the banner: the splash at 2:1
   page = await open(1280, 640, 1); await page.waitForTimeout(4000);
+  await page.addStyleTag({ content: '.sp-ver{display:none}' }); // no version number: the banner is not re-made for every release
   await page.screenshot(jpg(path.join(ROOT, 'docs/banner.jpg'))); console.log('docs/banner.jpg');
   if (process.env.OG) { fs.copyFileSync(path.join(ROOT, 'docs/banner.jpg'), path.join(ROOT, 'public/og.jpg')); console.log('public/og.jpg'); }
   await browser.close();
