@@ -1,5 +1,15 @@
 # Handoff: Prime Time Golf v0.23.0 (fresh context)
 
+> **Dec 30, 2026: W2 (figures) is in progress on `feature/w2-figures`, local and not pushed. Read this block first.**
+> - **Where:** worktree `Games/Repos/prime-time-golf-w1`. Don't change the main checkout. W1 is PR #31 (`feature/w1-golfers`): wait for all checks, then **ask before merging**, then merge `origin/main` into W2.
+> - **Engine:** v0.25.0 is released (opt-in `figure: 'athlete' | 'athleteMan'`, a face each). W2 still pins v0.22.0: bump the pin in `package.json` and run `npm install --allow-git=all`. Until then the frames only show because `node_modules` was patched by hand. The bump needs its `package-lock.json` entry: commit only that, and say so. It also brings in the engine's 0.23 and 0.24 rig changes: check them.
+> - **Built:** `src/wardrobe.js` (hair, cap and visor, skirt, glove, shoe size), `kitFor` and `hairFor` in `src/golfer.js`, richer looks in `src/field.js`, `?golfer=<id>` in the game, `tools/golfers.html` with `tools/golfersheet.cjs` (frames of all sixteen).
+> - **Left for W2:** check top, finish, cheer, sad and putting poses, grip and club head, left-handers, unlockable outfits on both tours, the low tier; `lookshots.cjs` (phone and `DESK=1`), `smoke.cjs`, `mobile.cjs` (`SLOW=30000`); tests for `kitFor` and `hairFor`; CHANGELOG, roadmap, PROJECT_STATE, version bump; then PR, checks, ask before merging.
+> - **Seen, not fixed:** shoulders still a bit square; the cheer pose looks awkward from the side; faces are too small to read on a hole (a card at the first tee is W5).
+> - **Sego judges the looks from frames.** Show them before asking to merge.
+> - **Dev server:** stop it by port (`kill $(lsof -t -iTCP:5199 -sTCP:LISTEN)`), not by the `npm run dev` pid: a stale server served old engine code for several rounds.
+> - **Tennis** could use the frames later (engine release, pin, one line; hair would move to the engine). It is frozen: only if asked.
+
 > **Dec 30, 2026: v0.23.0 is out and golf is open.** Golf freezes after W1 to W5, E1 and E2 (E2 without the length choice, which needs C1); W1 is built (`src/field.js`); next is W2 in `docs/Golf roadmap.md`, one slice per session (Sego approved the sixteen names and ratings, Dec 30). Freeze notes below are history.
 
 Last updated Dec 30, 2026. Read this first, then `PROJECT_STATE.md`, `QUICKSTART.md`, `CLAUDE.md`, `docs/Golf roadmap.md` (Release 1.5), `docs/Independent review (Dec 22, 2026).md`, `docs/Balance report.md` and `docs/Lessons learnt (golf).md`.
