@@ -104,3 +104,13 @@ test('a women\'s season plays through and survives its save code', () => {
   const back = M.seasonFromCode(M.seasonCode(s));
   assert.ok(back.ok); assert.deepEqual(back.season, s); assert.equal(back.season.golfer, 'strand');
 });
+
+test('the women\'s rivals are stronger from field rev 2, the men\'s are the same, and an older season keeps its rivals', () => {
+  const c = courseById('links'), mean = (r, field) => { let t = 0; for (let s = 1; s <= 600; s++) t += M.rivalRound(r, c, s, 0, 'standard', field).reduce((x, y) => x + y, 0); return t / 600; };
+  for (const r of M.rivalsFor('marlowe')) { const gain = mean(r, 1) - mean(r, 2); assert.ok(gain > 0.45 && gain < 0.95, `${r.id} gains ${gain}`); }
+  for (const r of M.RIVALS) assert.equal(mean(r, 1), mean(r, 2));
+  const old = { v: M.SEASON_VERSION, seed: 8, diff: 'standard', golfer: 'marlowe', results: [{ strokes: card(8, 0) }] }, kept = M.cleanSeason(old);
+  assert.equal(kept.field, 1); assert.equal(M.newSeason({ seed: 8, golfer: 'marlowe' }).field, M.FIELD_REV);
+  assert.deepEqual(kept.results, M.finishTournament(M.newSeason({ seed: 8, golfer: 'marlowe', field: 1 }), card(8, 0)).results);
+  const back = M.seasonFromCode(M.seasonCode(kept)); assert.ok(back.ok); assert.equal(back.season.field, 1, 'and still does after another save');
+});
