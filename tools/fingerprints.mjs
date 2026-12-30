@@ -8,6 +8,7 @@
 //   wind/<course>            the wind on every hole of every course for a few seeds
 //   round/<course>/<diff>    a scripted round (tools/lib/scripted.mjs) over 4 seeds: every shot's event, end point and strokes
 //   pins/<course>            the cup's spot on every hole for a few seeds (drawn from the round seed) and where that puts it
+//   women-*                  the forward tees, and scripted rounds with the women's default golfer
 //   season/draw              which four courses the Majors season plays, for a few season seeds
 //   layout/<course>          the hole layouts: par, tee and pin of every hole, and the height and surface on a grid over each hole
 // It does not tune or change the sim.
@@ -17,12 +18,14 @@ import { fileURLToPath } from 'node:url';
 import { COURSES, seededCourse, pinSpotFor } from '../src/courses.js';
 import { tournaments } from '../src/season.js';
 import * as S from '../src/sim.js';
+import { defaultGolfer } from '../src/field.js';
 import { playRound } from './lib/scripted.mjs';
 
 const FILE = fileURLToPath(new URL('./fingerprints.baseline.json', import.meta.url));
 const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
 const f = (v) => (Number.isFinite(v) ? v.toFixed(4) : String(v));
 const prints = {};
+const heightAtTee = (h) => S.heightAt(h, h.tee[0], h.tee[1]);
 
 for (const c of S.CLUBS) {
   const rows = [0.25, 0.5, 0.75, 1].map((p) => { const s = S.flatShot(c.id, p); return `${p}:${f(s.carry)}:${f(s.total)}`; });
@@ -36,6 +39,12 @@ for (const c of COURSES) {
   const w = []; for (const seed of [1, 2, 3]) c.holes.forEach((_, i) => { const v = S.windFor(seed, i, c.theme.wind); w.push(`${f(v.x)},${f(v.z)}`); });
   prints[`wind/${c.id}`] = hash(w.join('|'));
   for (const d of Object.keys(S.DIFFS)) prints[`round/${c.id}/${d}`] = hash([11, 222, 3333, 44444].map((seed) => playRound(c, seed, d).trace.join('|')).join('||'));
+}
+// the women's tour: its forward tees, and the same scripted rounds from them with its default golfer
+const women = defaultGolfer('women');
+for (const c of COURSES) {
+  prints[`women-layout/${c.id}`] = hash(c.holes.map((_, i) => { const h = c.hole(i, undefined, true); return [h.par, h.length, f(h.tee[0]), f(h.tee[1]), f(heightAtTee(h))].join(','); }).join('|'));
+  for (const d of Object.keys(S.DIFFS)) prints[`women-round/${c.id}/${d}`] = hash([11, 222, 3333, 44444].map((seed) => playRound(c, seed, d, women).trace.join('|')).join('||'));
 }
 prints['season/draw'] = hash([1, 2, 3, 99, 4000000000].map((seed) => tournaments({ seed }).map((t) => t.course).join(',')).join('|'));
 

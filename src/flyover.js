@@ -3,7 +3,7 @@ import { atS } from './geom.js';
 
 /** Camera and look-at point at fraction `u` (0 tee ... 1 green) of a flight along the hole's centre line. `back` flips it to fly green to tee. */
 export function flyoverPose(hole, u, { height = 16, lead = 55, side = 9, back = false } = {}) {
-  const total = hole.path.total, d = Math.max(0, Math.min(1, back ? 1 - u : u)) * total, dir = back ? -1 : 1;
+  const total = hole.path.total, from = hole.teeS || 0, d = from + Math.max(0, Math.min(1, back ? 1 - u : u)) * (total - from), dir = back ? -1 : 1;
   const a = atS(hole.path, d), ahead = atS(hole.path, Math.min(total + 10, d + lead)), behind = atS(hole.path, Math.max(-10, d - lead));
   const nx = -a.tz * dir, nz = a.tx * dir; // to the side of the line of flight
   const cx = a.x + nx * side, cz = a.z + nz * side, lx = back ? behind.x : ahead.x, lz = back ? behind.z : ahead.z;

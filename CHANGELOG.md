@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.0: ratings, women's distances and forward tees
+Engine v0.25.0, as before. A change to the sim, but not to the standard game: with the default golfer the 79 earlier fingerprints are unchanged.
+
+### Ratings and tees (W3)
+- Ratings now change play, one small step at a time (`src/ratings.js`): power is 2% club speed on full swings; accuracy is 8% of the scatter and mistimed curve from driver to 9 iron; short game is the same for the two wedges; putting makes the cup 8% more or less forgiving (the sim has no putt scatter).
+- The women's tour has 10% less club speed and plays every hole from a forward tee that leaves 83% of it, at the same par. The teeing ground is levelled; the rest of the hole is the men's.
+- Until the picker (W5), `?golfer=<id>` plays ordinary and shared rounds with that golfer's ratings and tee, and a shared link keeps the golfer. The daily round, the Majors season and the challenges stay the standard game (seasons are W4). Forward-tee rounds are not saved as records yet.
+- The bug report logs the golfer, and a replay uses their ratings and tee. 40 women's fingerprints are added (119 in all); `tools/golferbalance.mjs` compares the sixteen golfers.
+- Not verified: how any golfer feels to play on a real phone or laptop, and whether the step sizes are noticeable or fair by hand. The balance figures come from a scripted player.
+
 ## 0.24.0: sixteen golfers
 Released Dec 30, 2026. Engine v0.25.0 (athlete frames for men and women, each with its own face). The sim is untouched: fingerprints 79 of 79.
 

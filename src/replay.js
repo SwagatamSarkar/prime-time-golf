@@ -2,6 +2,8 @@
 // [hole, club, power x1000, aim x1000, timing x100?]; the sim is deterministic, so the same shots must give the same card. Used by tools/replay.mjs.
 import { courseById, seededCourse } from './courses.js';
 import * as S from './sim.js';
+import { golferById } from './field.js';
+import { modsFor, forwardTee } from './ratings.js';
 
 const STEP_CAP = 60000; // a ball is never in flight this long; stops a bad log from looping
 
@@ -9,7 +11,8 @@ const STEP_CAP = 60000; // a ball is never in flight this long; stops a bad log 
 export function replayLog(log) {
   const notes = [], cfg = log.cfg || {};
   if (cfg.challenge) return { ok: false, error: 'this report is from a challenge; only rounds can be replayed' };
-  const round = S.newRound(seededCourse(courseById(cfg.course), log.seed), log.seed, cfg.diff || 'standard'); // the cup comes from the seed
+  const who = cfg.golfer ? golferById(cfg.golfer) : null; // no golfer in the log: the standard game
+  const round = S.newRound(seededCourse(courseById(cfg.course), log.seed, forwardTee(who)), log.seed, cfg.diff || 'standard', modsFor(who)); // the cup comes from the seed
   const shots = [];
   for (const b of log.balls) {
     const hole = b.hole, [club, power, aim, timing] = [b.club, b.power, b.aim, b.timing];
