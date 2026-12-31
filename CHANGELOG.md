@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.1: a home-screen icon
+Released Dec 31, 2026.
+- A tab icon and a phone home-screen icon: a ball on the green with a flag. There was none before.
+- Play is unchanged.
+- Not verified: a real phone. A shortcut added earlier may keep its old picture until it is removed and added again.
+
 ## 0.30.0: Prime Time Games intro
 Released Dec 30, 2026.
 - On opening: tap, the four sports' balls form Prime Time Games, then an animated logo for this game. A tap or key moves on. About 6 seconds, with sound.

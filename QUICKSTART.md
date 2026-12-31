@@ -1,4 +1,4 @@
-# Prime Time Golf: Quick Start (v0.29.1)
+# Prime Time Golf: Quick Start (v0.30.1)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-golf/
 
@@ -17,6 +17,8 @@ npm run dev                      # http://localhost:5173
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
+`?intro=on` forces the Prime Time Games intro (it is skipped for automated browsers) and `?intro=off` skips it.
+
 1. A first-time player can choose **First time? Play now** on the home screen (Easy, with a beginner helper). Otherwise: any key or click on the splash, then **New round**, pick a course card and **Tee off**. Six holes. Pick your tour and golfer on the home screen.
 2. **Swing:** press Space (or click the course) to start the bar, again to set the power, and again as the marker crosses the green middle (the timed tap; early hooks, late slices). Holding Space and letting go to set the power also works.
 3. **Left and right** (or drag, or click the course) aim, **up and down** (or Q and E, keys 1 to 8, or the wheel) pick the club, **C** asks the caddie, **G** shows the putting slope grid, **V** switches the camera (broadcast or classic), **H** or the Help button shows every control.
