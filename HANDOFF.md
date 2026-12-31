@@ -1,4 +1,6 @@
-# Handoff: Prime Time Golf v0.29.1 (golf is paused)
+# Handoff: Prime Time Golf v0.30.1 (golf is paused)
+
+> **Dec 31, 2026: v0.30.1.** 0.30.0 added the Prime Time Games intro (`src/intro.js`, `?intro=on` to force it); 0.30.1 added a home-screen icon. Golf stays paused.
 
 > **Dec 30, 2026: v0.29.1. Golf is paused (Sego); read this block first.** Older blocks below are history.
 > - **State:** W1 to W5, E1, E2 and the balance change are merged. The rest of `docs/Golf roadmap.md` comes later, when Sego asks.

@@ -1,6 +1,6 @@
 # Prime Time Golf roadmap
 
-Updated Dec 30, 2026 (v0.29.1). **Golf is paused** (Sego, Dec 30): W1 to W5, E1 and E2 are built, and the other slices in "Release 4 onward" near the end of this file wait until Sego asks. Releases 1 to 3 below are history; their freeze notes no longer apply. Release 1.5 is done (v0.21.0) and v0.22.0 followed.
+Updated Dec 31, 2026 (v0.30.1: the intro and a home-screen icon). **Golf is paused** (Sego, Dec 30): W1 to W5, E1 and E2 are built, and the other slices in "Release 4 onward" near the end of this file wait until Sego asks. Releases 1 to 3 below are history; their freeze notes no longer apply. Release 1.5 is done (v0.21.0) and v0.22.0 followed.
 
 Order of games: golf, then tennis, then a small soccer (5v5) prototype. Baseball is parked apart from obvious bugs.
 

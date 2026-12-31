@@ -36,3 +36,5 @@ Three.js (MIT) and the Prime Time engine (own work, all rights reserved) are bun
 
 ## Not assets (generated at runtime)
 Courses, terrain, trees (`src/trees.js`), backdrops (the engine's `scenery/terrain.js` shapes plus drawn landmarks in `src/backdrop.js`), golfer, sounds (synthesised in `src/audio.js`), splash and UI are produced by code in `src/`.
+| `public/icon.svg` | Tab icon: a ball on a green | Own work | n/a | `index.html` |
+| `public/apple-touch-icon.png` | Home-screen icon, 180 px, the same drawing | Own work | n/a | `index.html` |

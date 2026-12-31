@@ -1,6 +1,8 @@
-# Prime Time Golf v0.29.1
+# Prime Time Golf v0.30.1
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
+
+It opens with a short Prime Time Games intro (tap or press a key to move on; `?intro=off` skips it). Added to a phone's home screen, it has its own icon.
 
 **Golf in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite): ten courses, wind, water and hills, a caddie, and a Majors season against computer rivals. Nothing to install, no account, nothing sent anywhere.
 
@@ -53,7 +55,7 @@
 
 ### Presentation
 - **Sixteen golfers:** eight on a men's tour and eight on a women's, each with their own look and strengths (power, accuracy, short game, putting); the women play from forward tees. Pick your tour and golfer on the home screen; a card shows who you are on the first tee. Each tour has its own Majors season and records.
-- **Splash and home screen:** an animated title over a flyover of the course, a home screen with picture tiles, and a course picker: a card for each course with its picture and one-line character, over a flyover of the one you choose.
+- **Intro, splash and home screen:** the Prime Time Games intro, then an animated title over a flyover of the course, a home screen with picture tiles, and a course picker: a card for each course with its picture and one-line character, over a flyover of the one you choose.
 - **Broadcast camera** that follows the ball and cuts to a landing view, with the classic chase view on V.
 - **Hole intro, score bug, ball tracer,** deep blue skies on clear days and flat grey ones in other weather, sun shadows and morning, midday or evening light (`?time=morning|midday|evening`).
 - **Look:** backdrops are faceted and lit with windows on the towers, and on a desktop the Standard tier adds cricket's screen finish (a light bloom, contrast, saturation, a vignette) and a rim light. Graphics on Auto steps the look down if the frame rate drops.
@@ -110,6 +112,7 @@ npm run build
 - `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`. `menushots.cjs` makes the pictures on the home tiles and course cards (`public/menu/`, `public/courses/`).
 - `guide.js`: the beginner helper on Easy (pure). `tee.js`, `venue.js`, `meadow.js`: tee furniture, landmarks and dressing, planting. `ambience.js`: synthesised ambience and music.
 - `records.js`, `challenges.js`: the profile (bests, streak, unlocks) and the three challenges.
+- `intro.js`: the Prime Time Games intro, the same file in all four games.
 - `main.js`, `index.html`: input, HUD, minimap, splash and menus. `shareplay.js`: seeds, daily round, share links.
 
 The sim is deterministic: the same seed and the same shots give the same round.
