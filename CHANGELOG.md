@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.0: Prime Time Games intro
+Released Dec 30, 2026.
+- On opening: tap, the four sports' balls form Prime Time Games, then an animated logo for this game. A tap or key moves on. About 6 seconds, with sound.
+- Skipped by ?nosplash, ?intro=off, ?autostart and automated browsers; ?intro=on forces it.
+- Play is unchanged.
+- Not verified: a real phone, sound, and smoothness while the 3D scene loads.
+
 ## 0.29.1: the women's rivals are stronger
 Released Dec 30, 2026. Engine v0.25.0, as before. The course and ball physics are untouched: fingerprints 119 of 119. The women's Majors rivals score differently; the men's do not. (The change merged in PR #44; its version number and these notes followed in the next PR.)
 

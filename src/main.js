@@ -1,6 +1,7 @@
 // Prime Time Golf: the browser side. The rules and the physics are in sim.js (pure and tested); this file reads the keys,
 // shows the hole and the HUD, and calls the engine for the things any game needs (seeds, share links, screens, sound,
 // quality, camera lens, the WebGL guard).
+import { playIntro } from './intro.js';
 import * as THREE from 'three';
 import { seedRandom } from '@prime-time/engine/core/rng.js';
 import { pixelRatioFor, normalizeTier, startsLowUa, autoStep, newAutoState, smooth } from '@prime-time/engine/render/quality.js';
@@ -1079,6 +1080,7 @@ renderMenu(); if (!holeView) applyTheme(COURSES[0].theme); // not after the menu
   tick();
   const open = () => { if (!ready || sp.style.display === 'none') return; sp.style.display = 'none'; $('menu').style.display = 'flex'; setScreen('home'); sound.init(); };
   sp.addEventListener('pointerdown', open); addEventListener('keydown', open);
+  playIntro('golf', () => { ready = true; open(); });
 }
 if (linked) {
   const c = courseById(linked.course);
