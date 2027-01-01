@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { forkRng } from '@prime-time/engine/core/rng.js';
 import { atS } from './geom.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // per theme: flower colours, two tuft greens, leaf greens for bushes and far trees, and how thick each is (1 = parkland)
 export const MEADOW = {
-  links:    { flowers: [0xf2e15a, 0xb48ad8, 0xffffff], tufts: [0xc9b96a, 0x93a64c], leaves: [0x66803a, 0x879a46], flower: 0.6, tuft: 1.4, wood: 0.25 },
+  links:    { flowers: [0xf2e15a, 0xb48ad8, 0xffffff], tufts: [0xb9b458, 0x74993a], leaves: [0x4f7a32, 0x6f9440], flower: 0.6, tuft: 1.4, wood: 0.25 },
   parkland: { flowers: [0xffffff, 0xf6d84e, 0x8ab4f0], tufts: [0x4f9a3e, 0x6cb24a], leaves: [0x2f6e2c, 0x4c9038, 0x6aa84a], flower: 1, tuft: 1, wood: 1 },
   magnolia: { flowers: [0xff6fa8, 0xffffff, 0xd84f8a], tufts: [0x54a844, 0x72bc50], leaves: [0x2c6c30, 0x46903c, 0x5ea848], flower: 1.6, tuft: 0.7, wood: 1.1 },
   desert:   { flowers: [0xf2a93a, 0xe8603a, 0xf6e27a], tufts: [0xb9a45c, 0x8f9a52], leaves: [0x6f8a46, 0x8a9650], flower: 0.35, tuft: 0.6, wood: 0.12 },
@@ -68,6 +69,11 @@ function instanced(hole, list, geo, { lift = 0, shadow = false } = {}) {
   return mesh;
 }
 
+/** A clump of rounded lumps [x, y, z, radius], smooth shaded, as one geometry (so a clump costs no extra draw call). */
+function clump(lumps) {
+  const parts = lumps.map(([x, y, z, r]) => { let g = new THREE.IcosahedronGeometry(r, 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g); g.computeVertexNormals(); g.translate(x, y, z); return g; });
+  return mergeGeometries(parts);
+}
 /** Three thin blades leaning apart. */
 function tuftGeo() {
   const pos = [];
@@ -79,8 +85,9 @@ function tuftGeo() {
 
 export function buildMeadow(hole, scale = 1) {
   const spots = meadowSpots(hole, scale), group = new THREE.Group();
-  const tree = new THREE.IcosahedronGeometry(3, 0); tree.scale(1, 1.35, 1);
-  const bush = new THREE.IcosahedronGeometry(0.8, 0); bush.scale(1.2, 0.8, 1.1);
+  const soft = hole.theme.soft;
+  const tree = soft ? clump([[0, 0.3, 0, 2.5], [-1.9, -1, 0.7, 1.9], [1.9, -0.8, -0.6, 2], [0.2, 2.2, 0.3, 1.8]]) : new THREE.IcosahedronGeometry(3, 0); tree.scale(1, soft ? 1.15 : 1.35, 1);
+  const bush = soft ? clump([[0, 0, 0, 0.65], [-0.6, -0.15, 0.25, 0.48], [0.6, -0.12, -0.2, 0.52]]) : new THREE.IcosahedronGeometry(0.8, 0); bush.scale(1.2, soft ? 0.9 : 0.8, 1.1);
   group.add(instanced(hole, spots.tufts, tuftGeo()), instanced(hole, spots.flowers, new THREE.OctahedronGeometry(0.11, 0), { lift: 0.2 }),
     instanced(hole, spots.bushes, bush, { lift: 0.35, shadow: true }), instanced(hole, spots.wood, tree, { lift: 3.2 }));
   return group;

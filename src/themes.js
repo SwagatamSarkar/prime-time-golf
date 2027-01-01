@@ -17,8 +17,10 @@ export const TREE_KINDS = {
 export const THEMES = {
   links: {
     id: 'links', backdrop: 'hills', detail: 'grass-links', skyImage: 'links', label: 'Links', blurb: 'Windy coastal dunes, pot bunkers, firm ground.',
-    palette: { deep: '#a0a05a', deepAlt: '#8e9450', cut: '#92aa5c', fairway: '#82b05a', fairwayAlt: '#78a652', fringe: '#7db35a', green: '#6dc060', tee: '#6fb55c', sand: '#ecdfb2', sandEdge: '#c9b988', water: '#3a78a6', waterShallow: '#79b3c4', outer: '#8d8f50' },
-    sky: { top: '#2f7fe0', horizon: '#bfe0fa', fog: '#d3e4ec', fogNear: 220, fogFar: 760 },
+    palette: { deep: '#8f8c40', deepAlt: '#747636', cut: '#87a446', fairway: '#72bd52', fairwayAlt: '#5fa844', fringe: '#6fb550', green: '#66c65a', tee: '#64b752', sand: '#ecdfb2', sandEdge: '#c9b988', water: '#3a78a6', waterShallow: '#79b3c4', outer: '#7e7f3c' },
+    // soft: rounded, clumped trees and bushes, and a little more variety in the turf (view only)
+    soft: true,
+    sky: { top: '#2f7fe0', horizon: '#bfe0fa', fog: '#c3dcf2', fogNear: 150, fogFar: 800 },
     sun: { color: '#fff1d2', intensity: 1.6, dir: [-70, 110, -50] }, hemi: { sky: '#d8ecff', ground: '#8a8a52', intensity: 1.0 },
     trees: { kinds: ['shrub', 'shrub', 'shrub', 'pine'], density: 0.22, edge: 0.35 },
     fw: 17, wind: 7, clouds: 14,
