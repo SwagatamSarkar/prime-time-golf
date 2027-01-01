@@ -1,4 +1,6 @@
-# Handoff: Prime Time Golf v0.30.1 (golf is paused)
+# Handoff: Prime Time Golf v0.31.0 (golf is paused)
+
+> **Jan 1, 2027: v0.31.0, a polish pass, on `feature/polish-pass`. Not pushed, merged or published.** Engine v0.26.0. Intro over the live flyover, 150 m longest-drive toast, 44px tap targets, short-shot camera, Meridian Links scenery (waiting for Sego's approval before any other course), top-of-swing and finish. Read `CHANGELOG.md` for the details and what is not verified.
 
 > **Dec 31, 2026: v0.30.1.** 0.30.0 added the Prime Time Games intro (`src/intro.js`, `?intro=on` to force it); 0.30.1 added a home-screen icon. Golf stays paused.
 

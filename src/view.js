@@ -40,6 +40,13 @@ export function paintHole(hole) {
   ng.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(noise, 0, 0, w, h);
   for (let i = 0; i < 9000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(20,50,20,0.10)' : 'rgba(210,230,150,0.07)'; const s = 2 + rnd() * 5; g.fillRect(rnd() * w, rnd() * h, s, s * 2); }
 
+  if (hole.theme.soft) { // lusher ground: soft clumps of deeper and sunnier grass across the rough (its own stream, so the rest of the painting is unchanged)
+    const lush = forkRng(Math.round(hole.length), 'lush');
+    for (let i = 0; i < (w * h) / 900; i++) {
+      const x = lush() * w, y = lush() * h, r = (2 + lush() * 5) * PX, gr = g.createRadialGradient(x, y, 0, x, y, r), tone = lush() < 0.6 ? '52,92,30' : '186,196,96';
+      gr.addColorStop(0, `rgba(${tone},0.30)`); gr.addColorStop(1, `rgba(${tone},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  }
   for (const c of hole.shapes.cuts) fill(c, P.cut);
   // fairway with mowing stripes across it
   for (const f of hole.shapes.fairways) {
@@ -145,9 +152,9 @@ function addSway(mat) {
 }
 /** Rocks and cacti do not sway. */
 const SWAYS = (kind) => kind !== 'rock' && kind !== 'cactus';
-function treeMat(crown, double, sway) {
-  const key = (crown ? 'c' : 't') + (double ? 'd' : '') + (sway ? 's' : '');
-  if (!treeMats[key]) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: double ? THREE.DoubleSide : THREE.FrontSide, emissive: crown ? 0x16200f : 0x000000 }); treeMats[key] = sway ? addSway(m) : m; } // a little self-light so the shaded side of a crown is green, not black
+function treeMat(crown, double, sway, soft) {
+  const key = (crown ? 'c' : 't') + (double ? 'd' : '') + (sway ? 's' : '') + (soft ? 'o' : '');
+  if (!treeMats[key]) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !soft, side: double ? THREE.DoubleSide : THREE.FrontSide, emissive: crown ? 0x16200f : 0x000000 }); treeMats[key] = sway ? addSway(m) : m; } // a little self-light so the shaded side of a crown is green, not black
   return treeMats[key];
 }
 
@@ -156,10 +163,10 @@ function buildTrees(hole) {
   for (const t of hole.trees) (by[t.kind] = by[t.kind] || []).push(t);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
   for (const [kind, list] of Object.entries(by)) {
-    const k = TREE_KINDS[kind], tp = treeParts(kind, TREE_KINDS);
+    const k = TREE_KINDS[kind], tp = treeParts(kind, TREE_KINDS, hole.theme.soft);
     for (const [geo, isCrown] of [[tp.trunk, false], [tp.crown, true]]) {
       if (!geo) continue;
-      const mesh = new THREE.InstancedMesh(geo, treeMat(isCrown, tp.double && isCrown, SWAYS(kind)), list.length); mesh.castShadow = true;
+      const mesh = new THREE.InstancedMesh(geo, treeMat(isCrown, tp.double && isCrown, SWAYS(kind), hole.theme.soft && isCrown), list.length); mesh.castShadow = true;
       const full = [];
       list.forEach((t, i) => {
         const sx = t.r / k.r, sy = t.h / k.h, spin = (i * 2.399) % 6.28, tilt = kind === 'palm' ? 0.06 * Math.sin(i * 1.7) : 0;

@@ -157,6 +157,8 @@
     button.mode{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:170px;padding:12px 18px}
     button.mode small{font-weight:400;font-size:12px;opacity:.85}
     button.mode.primary{background:#f6d84e;color:#3a2c00}
+    /* the intro's logo scene shows the course behind it: no second title, no menu, no graphics */
+    body.ptg-live #splash,body.ptg-live #menu,body.ptg-live .hud{visibility:hidden}
     body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #quitBtn,body.inmenu #helpBtn,body.inmenu #swing{display:none !important}
     body.holed #bar,body.holed #clubs,body.holed #caddieBtn{visibility:hidden} /* nothing to choose while the golfer celebrates */
     details.how{max-width:520px;font-size:13px;opacity:.9;text-shadow:0 1px 4px #000a}
@@ -239,7 +241,7 @@
       #tapbar{bottom:172px}
       #info{transform:scale(.9);transform-origin:left top}
       #wind{right:8px}
-      #clubs{bottom:96px;gap:4px;white-space:nowrap}
+      #clubs{bottom:102px;gap:4px;white-space:nowrap}
       #clubs .full{display:none}
       #clubs .short{display:inline}
       #clubs button{padding:9px 9px;min-width:38px}
@@ -306,7 +308,22 @@
       #golferBtn{min-height:46px}
       #golferBtn img{width:30px;height:40px}
     }
-  </style>
+      /* touch screens: every tap target at least 44px. Last, so it wins over the compact phone layouts above. */
+    @media (pointer:coarse),(max-width:600px){
+      .panel button,.panel summary,.panel select,.panel input[type=range],#menu .strip button{min-height:44px;min-width:44px}
+      .panel summary{display:flex;align-items:center;justify-content:center;gap:6px}
+      .panel label:has(input[type=checkbox]){min-height:44px}
+      #clubs button{min-height:44px;min-width:min(44px,calc((100vw - 44px) / 8))}
+      #clubs button,#helpBtn,#quitBtn,#caddieBtn,#swing{min-height:44px}
+    }
+    /* upright phones: the taller tap targets must not push the home screen off the page, so the tag line goes and the tile pictures are shallower */
+    @media (orientation:portrait) and (max-width:600px){
+      #menu .scr-home{gap:8px}
+      #menu .scr-home .tag,#menu .scr-home .strip .hint{display:none}
+      #menu button.tile img{aspect-ratio:2.4/1;height:auto;object-fit:cover}
+      #menu .scr-home .strip{gap:6px}
+    }
+</style>
 </head>
 <body>
   <canvas id="c"></canvas>

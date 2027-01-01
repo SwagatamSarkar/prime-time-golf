@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.31.0: polish pass (intro, phone, short shots, Meridian Links, the swing)
+Jan 1, 2027, on the branch `feature/polish-pass`; not merged or published. Engine v0.26.0 (rounder shoulders). A view change: the sim is untouched, fingerprints 119 of 119.
+
+- The intro shows the live course flyover behind the logo, drifting slowly (still under reduced motion), with a softer sound. `src/intro.js` is the same file in all four games.
+- "Longest drive" is announced only from 150 m. A shorter one is still recorded.
+- On touch screens every tap target is at least 44px (menu buttons were 27px), and the club row sits a little higher.
+- After a short shot the camera keeps its distance: it cuts back from the landing camera instead of gliding over the ball, and the ball is drawn small until the camera is far from it.
+- Meridian Links only: stronger fairway and rough contrast, lusher turf, clumped and smoothly shaded trees and bushes, a light blue haze. Draw calls are about the same (189 to 234 a frame on Standard or High, 189 to 221 before; moving birds and effects vary it); triangles a frame are up from 213,000-341,000 to about 353,000-502,000.
+- Swing: at the top the hands are high over the trail shoulder with the lead arm long, the hips and shoulders turn, and at the finish the trail knee turns to the target with the toe down (which also stops the skirt clipping). Impact timing is unchanged.
+- Not verified: a real phone (frame rate in Safari with the extra triangles, tap targets under a thumb), the sound by ear, and the swing in motion on a real screen (checked from still frames).
+- Upright phone: the home screen still fits without scrolling with the larger tap targets (no tag line, shallower tile pictures).
+
 ## 0.30.1: a home-screen icon
 Released Dec 31, 2026.
 - A tab icon and a phone home-screen icon: a ball on the green with a flag. There was none before.

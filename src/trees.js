@@ -93,10 +93,36 @@ const BUILD = {
   azalea: (k) => ({ trunk: null, crown: done([[0, 0.7, 0, 1.6, 1, 1.5], [-0.9, 0.55, 0.5, 1, 0.75, 1], [1, 0.6, -0.3, 1.1, 0.8, 1], [0.2, 1.1, 0.1, 0.9, 0.6, 0.85]].map(([x, y, z, rx, ry, rz], i) => blob(x, y, z, rx, ry, rz, GREENS.azalea[i % 2], GREENS.azalea[(i + 1) % 2], 0.18, 1))) }),
 };
 
+// ------------------------------------------------------------ the soft look: rounded, clumped shapes with smooth shading
+/** One normal per position, so neighbouring faces shade as one surface. */
+export function smoothNormals(g) {
+  g.computeVertexNormals();
+  const p = g.attributes.position, n = g.attributes.normal, sum = new Map(), key = (i) => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+  for (let i = 0; i < p.count; i++) { const k = key(i), s = sum.get(k) || [0, 0, 0]; s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i); sum.set(k, s); }
+  for (let i = 0; i < p.count; i++) { const [x, y, z] = sum.get(key(i)), l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); }
+  return g;
+}
+/** A rounded leaf mass, coloured per vertex: darker underneath, lighter on top. */
+function puff(cx, cy, cz, rx, ry, rz, a, b, detail) {
+  let g = new THREE.IcosahedronGeometry(1, detail); g.scale(rx, ry, rz); g = rough(g, 0.16);
+  const p = g.attributes.position, rgb = new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) / ry, n = hash3(p.getX(i) * 1.7, p.getY(i) * 1.3, p.getZ(i) * 1.9);
+    c.copy(a).lerp(b, Math.max(0, t) * 0.8).multiplyScalar(0.74 + 0.22 * (t + 1) + (n - 0.5) * 0.14);
+    rgb[i * 3] = c.r; rgb[i * 3 + 1] = c.g; rgb[i * 3 + 2] = c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(rgb, 3)); g.translate(cx, cy, cz); return g;
+}
+const SOFT = {
+  pine: (k) => ({ trunk: BUILD.pine(k).trunk, crown: smoothNormals(done([0, 1, 2, 3, 4].map((i) => tier(1.6 + i * 2.0, 4.3 - i * 0.35, k.r * (1 - i * 0.19), GREENS.pine[0], GREENS.pine[1], 14)))) }),
+  shrub: () => ({ trunk: null, crown: smoothNormals(done([[0, 0.62, 0, 1.2, 0.95, 1.15], [-0.95, 0.42, 0.5, 0.85, 0.62, 0.85], [0.95, 0.45, -0.4, 0.95, 0.7, 0.9], [0.15, 1.05, 0.2, 0.72, 0.58, 0.72], [0.55, 0.3, 0.85, 0.65, 0.46, 0.65], [-0.5, 0.35, -0.8, 0.7, 0.5, 0.7]].map(([x, y, z, rx, ry, rz], i) => puff(x, y, z, rx, ry, rz, GREENS.shrub[i % 2], GREENS.shrub[1], i ? 1 : 2)))) }),
+};
+
 const cache = new Map();
 /** { trunk: Geometry | null, crown: Geometry, double } for a kind at its nominal size; built once and shared by every hole. */
-export function treeParts(kind, kinds) {
-  if (!cache.has(kind)) cache.set(kind, BUILD[kind](kinds[kind]));
-  return cache.get(kind);
+export function treeParts(kind, kinds, soft = false) {
+  const key = soft && SOFT[kind] ? `soft-${kind}` : kind;
+  if (!cache.has(key)) cache.set(key, (key === kind ? BUILD : SOFT)[kind](kinds[kind]));
+  return cache.get(key);
 }
 export const TREE_KIND_IDS = Object.keys(BUILD);
