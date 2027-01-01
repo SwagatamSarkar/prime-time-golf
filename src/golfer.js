@@ -13,6 +13,7 @@ const PUTT = 0.45;                 // putting swing size as a share of those
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PIVOT = V(0, 1.38, 0.2), BALL = V(0, 0.08, STAND), GRIP0 = V(0, 0.8, 0.44), BACK = V(-1, 0, 0);
+const LIFT = V(-0.17, 0.08, -0.15);   // at the top the hands go on up, out and back, over the trail shoulder, so the lead arm stays long
 const ARM = GRIP0.distanceTo(PIVOT), DOWN = GRIP0.clone().sub(PIVOT).normalize(), SHAFT = BALL.clone().sub(GRIP0);
 const SHAFT_LEN = SHAFT.length(); SHAFT.normalize();
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -31,21 +32,28 @@ export function swingPose(p, a, putter = false) {
   const grip = PIVOT.clone().addScaledVector(DOWN, Math.cos(a) * ARM).addScaledVector(BACK, Math.sin(a) * ARM);
   const hinge = putter ? a : clamp(a * 1.7, -4.3, 4.3); // the wrists cock: the shaft turns further than the arms
   const head = grip.clone().addScaledVector(SHAFT, Math.cos(hinge) * SHAFT_LEN).addScaledVector(BACK, Math.sin(hinge) * SHAFT_LEN);
-  p.hipsY = 0.892 + Math.min(0.04, Math.max(0, -a) * 0.02);
-  p.pitch = 0.36 - clamp(-a / 2.5, 0, 1) * 0.3;
-  p.yaw = putter ? -a * 0.12 : -a * 0.4; p.roll = 0;
-  p.handR.copy(grip).add(V(-0.035, -0.02, 0)); p.handL.copy(grip).add(V(0.035, 0.02, 0));
-  p.footR.set(-0.22, 0, 0); p.footL.set(0.22, 0, 0);
   // the weight goes to the trail foot going back and onto the lead foot going through, where the trail heel comes up and turns toward the target.
   // A putt keeps both feet flat and the hips still.
   const back = putter ? 0 : clamp(a / TOP, 0, 1), through = putter ? 0 : ease(clamp(a / FINISH, 0, 1));
+  // nothing at address or impact, all of it at the top
+  const lift = back * back; grip.addScaledVector(LIFT, lift); head.addScaledVector(LIFT, lift);
+  p.hipsY = 0.892 + Math.min(0.04, Math.max(0, -a) * 0.02);
+  p.pitch = 0.36 - clamp(-a / 2.5, 0, 1) * 0.3;
+  // the shoulders turn fully, and the hips under them turn less going back and more going through (p.yaw is the trunk's turn on the hips)
+  p.hipTurn = -0.55 * back + 0.85 * through;
+  p.yaw = (putter ? -a * 0.12 : -a * (a > 0 ? 0.52 : 0.44)) - p.hipTurn; p.roll = 0;
+  // the trail elbow folds down under the hands at the top; the trail knee follows the hips round to the target, not out to the side
+  p.elbowR.set(-0.7 + 0.35 * back, -0.7 - 0.3 * back, -0.2);
+  p.kneeR.set(-0.15 + 1.1 * through, 0.1, 1 - 0.55 * through);
+  p.handR.copy(grip).add(V(-0.035, -0.02, 0)); p.handL.copy(grip).add(V(0.035, 0.02, 0));
+  p.footR.set(-0.22, 0, 0); p.footL.set(0.22, 0, 0);
   p.hipsX = 0.11 * through - 0.03 * back;
   p.shoeR.pitch = 0.95 * through; p.shoeR.yaw = -0.12 + 0.75 * through;
   p.shoeL.pitch = 0; p.shoeL.yaw = 0.2;
   return head;
 }
 
-export const newPose = () => ({ hipsX: 0, hipsY: 0.892, pitch: 0.36, yaw: 0, roll: 0, shoeR: { pitch: 0, yaw: -0.12 }, shoeL: { pitch: 0, yaw: 0.2 }, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
+export const newPose = () => ({ hipTurn: 0, elbowR: V(), kneeR: V(), hipsX: 0, hipsY: 0.892, pitch: 0.36, yaw: 0, roll: 0, shoeR: { pitch: 0, yaw: -0.12 }, shoeL: { pitch: 0, yaw: 0.2 }, handR: V(), handL: V(), footR: V(-0.22, 0, 0), footL: V(0.22, 0, 0), lookAt: null, dt: 1 / 60 });
 
 /**
  * Where the club head is while reacting: on the grass beside the lead foot, or held up overhead in a cheer. The club
@@ -64,6 +72,7 @@ export const moodFor = (d) => (d <= -1 ? 'cheer' : d >= 2 ? 'sad' : 'nod');
 /** The pose `t` seconds into a reaction. Cheer: hops with both arms up. Nod: a hop and a wave. Sad: head down. Stand (a card's portrait): upright, arms down. Writes into `p`. */
 export function reactionPose(p, mood, t) {
   const k = ease(clamp(t / 0.35, 0, 1));
+  p.hipTurn = 0; p.elbowR.set(0, 0, 0); p.kneeR.set(0, 0, 0); // none: the rig's own elbow and knee directions
   p.hipsX = 0; p.shoeR.pitch = p.shoeL.pitch = 0; p.shoeR.yaw = -0.12; p.shoeL.yaw = 0.12;
   p.hipsY = 0.9; p.yaw = 0; p.roll = 0; p.pitch = mood === 'sad' ? 0.35 * k : 0.04;
   p.footR.set(-0.17, 0, 0); p.footL.set(0.17, 0, 0);
@@ -147,7 +156,7 @@ export function createGolfer(scene, { detail = true } = {}) {
   }
   // The rig mirrors a left-hander itself (setMirror), which the one-piece body needs: a negative scale on the root would turn it inside out.
   function stand(x, y, z, heading, lefty = false) { fig.setMirror(lefty); fig.root.position.set(x, y, z); fig.root.rotation.y = heading; }
-  function update() { fig.update(pose); glove(); if (skirt.mesh.visible) skirt.drape(fig.joints, fig.torso.rotation.x); }
+  function update() { fig.hips.rotation.y = pose.hipTurn; fig.update(pose); glove(); if (skirt.mesh.visible) skirt.drape(fig.joints, fig.torso.rotation.x); }
   return {
     figure: fig,
     /** Draw this golfer of `field.js`, in an unlocked outfit's colours or (null) their own. */
