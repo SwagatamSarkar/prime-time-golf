@@ -1,13 +1,13 @@
 # Project State: Prime Time Golf
 
-> **Jan 1, 2027: v0.31.0** (polish pass, on `feature/polish-pass`, not merged; engine v0.26.0). See `CHANGELOG.md`.
+> **Jan 1, 2027: v0.32.0 is merged** (engine v0.27.0): ten hands-on lessons ("Learn to play", `src/lesson.js`) and a top of swing that keeps the lead arm clear of the head. v0.31.0, the polish pass, is merged too. See `CHANGELOG.md`.
 
 > **Dec 31, 2026: v0.30.1.** 0.30.0 added the Prime Time Games intro (`src/intro.js`, `?intro=on` to force it); 0.30.1 added a home-screen icon. Golf stays paused.
 
 > **Dec 30, 2026: v0.29.1 is live and golf is paused** (Sego). W1 to W5, E1 and E2 are built; the rest of `docs/Golf roadmap.md` comes later, when Sego asks. Freeze notes below are history.
 
-**Current version:** v0.31.0 (Jan 1, 2027: polish pass, on a branch). Before it v0.30.x (intro and home-screen icon). Before that v0.29.1 (Dec 30, 2026; engine pin v0.25.0): the women's Majors rivals are 0.7 of a stroke a round better. v0.29.0: picture cards on the course picker. v0.28.0: picture tiles on the home screen and a bluer sky. v0.27.x: the golfer picker. v0.25.0 to v0.26.0: ratings, forward tees, a season and records per tour. v0.24.0: sixteen golfers. Earlier versions: `CHANGELOG.md`. What to do next: `HANDOFF.md`.
-**Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.26.0).
+**Current version:** v0.32.0 (Jan 1, 2027: hands-on lessons). Before it v0.31.0 (the polish pass), and before that v0.30.x (intro and home-screen icon). Before that v0.29.1 (Dec 30, 2026; engine pin v0.25.0): the women's Majors rivals are 0.7 of a stroke a round better. v0.29.0: picture cards on the course picker. v0.28.0: picture tiles on the home screen and a bluer sky. v0.27.x: the golfer picker. v0.25.0 to v0.26.0: ratings, forward tees, a season and records per tour. v0.24.0: sixteen golfers. Earlier versions: `CHANGELOG.md`. What to do next: `HANDOFF.md`.
+**Goal:** a stylized 3D arcade golf game for personal play, in the browser (Vite + Three.js), on the shared Prime Time engine (`@prime-time/engine`, pinned by tag; now v0.27.0).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). Courses and players are fictional; no real names or logos.
 **Status:** paused as of Dec 30, 2026; bug fixes, and new slices only when Sego asks. Owed by Sego: a play test on a real phone and laptop.
 
