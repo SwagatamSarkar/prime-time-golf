@@ -159,7 +159,7 @@
     button.mode.primary{background:#f6d84e;color:#3a2c00}
     /* the intro's logo scene shows the course behind it: no second title, no menu, no graphics */
     body.ptg-live #splash,body.ptg-live #menu,body.ptg-live .hud{visibility:hidden}
-    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #quitBtn,body.inmenu #helpBtn,body.inmenu #swing{display:none !important}
+    body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #quitBtn,body.inmenu #helpBtn,body.inmenu #swing,body.inmenu #lesson{display:none !important}
     body.holed #bar,body.holed #clubs,body.holed #caddieBtn{visibility:hidden} /* nothing to choose while the golfer celebrates */
     details.how{max-width:520px;font-size:13px;opacity:.9;text-shadow:0 1px 4px #000a}
     details.how summary{cursor:pointer;opacity:.85}
@@ -193,7 +193,8 @@
     #menu .scr-home h1{font-size:clamp(34px,5.2vw,64px);font-weight:900;text-transform:uppercase;line-height:1}
     #menu .scr-home h1 em{font-style:normal;color:#f6d84e}
     #tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(980px,calc(100vw - 32px))}
-    #quick{grid-column:1/-1;justify-self:stretch;padding:9px 18px}
+    #first{grid-column:1/-1;display:flex;gap:8px}
+    #first button{flex:1 1 0;min-width:0;padding:9px 10px}
     #menu button.tile{display:flex;flex-direction:column;align-items:stretch;padding:0;min-width:0;overflow:hidden;background:#0a1a12ee;border:2px solid #fff3;text-align:left}
     #menu button.tile.primary{border-color:#f6d84e}
     #menu button.tile img{width:100%;aspect-ratio:16/9;object-fit:cover}
@@ -323,6 +324,36 @@
       #menu button.tile img{aspect-ratio:2.4/1;height:auto;object-fit:cover}
       #menu .scr-home .strip{gap:6px}
     }
+    /* Learn to play: the step card sits under the hole panel, clear of the golfer, the ball and the controls */
+    #lesson{display:none;position:fixed;z-index:4;left:14px;top:96px;width:320px;background:#0a1a12e6;border-radius:12px;padding:9px 12px;box-shadow:0 2px 10px #0007;font-size:14px;line-height:1.35}
+    #lesson small{display:block;color:#f6d84e;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+    #lesson b{display:block;font-size:17px}
+    #lesson span{display:block}
+    #lesson em{display:block;font-style:normal;font-weight:700;color:#9df0bd}
+    #lesson i{display:block;font-style:normal;color:#f6d84e}
+    #lesson em:empty,#lesson i:empty{display:none}
+    #lesson div{display:flex;gap:6px;margin-top:6px}
+    #lesson button{font-size:12px;padding:6px 10px}
+    body.lesson #dist,body.lesson #coach,body.lesson #wind,body.lesson #quitBtn{display:none}
+    .teach{animation:teach 1s ease-in-out infinite;outline:3px solid #f6d84e;outline-offset:2px}
+    @keyframes teach{50%{outline-color:#f6d84e33}}
+    #lessons{z-index:20;background:#08140ef5}
+    #lsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(560px,92vw)}
+    #lsList button{display:flex;justify-content:space-between;gap:8px;text-align:left}
+    #lsList i{font-style:normal;color:#7be0a0}
+    @media (pointer:coarse),(max-width:600px){ #lesson button{min-height:44px} }
+    @media (max-width:600px){
+      #lesson{left:8px;right:8px;width:auto;top:82px;font-size:13px;padding:7px 10px}
+      #lesson b{font-size:15px}
+      body.lesson #mini{display:none}
+    }
+    @media (max-height:480px) and (orientation:landscape){
+      #first{flex-direction:column;gap:4px}
+      #first button{flex:1 1 0;padding:4px 6px;font-size:12px}
+      #lesson{left:8px;top:80px;width:270px;font-size:12px;line-height:1.25;padding:5px 8px}
+      #lesson b{font-size:13px}
+      #lesson div{margin-top:3px}
+    }
 </style>
 </head>
 <body>
@@ -358,13 +389,13 @@
       <div class="tag">Ten courses. Wind, water and hills. One more hole.</div>
       <div class="row who"><span id="tours" class="row opts"><button type="button" data-tour="men">Men's tour</button><button type="button" data-tour="women">Women's tour</button></span><button id="golferBtn" type="button"></button></div>
       <div id="tiles">
-        <button id="quick" type="button" class="mode primary" style="display:none">First time? Play now<small>We show you each step</small></button>
+        <div id="first" style="display:none"><button id="learnFirst" type="button" class="mode primary">New to golf?<small>Learn with hands-on steps</small></button><button id="quick" type="button" class="mode">First time? Play now<small>We show you each step</small></button></div>
         <button id="play" type="button" class="mode tile primary"><img src="./menu/round.jpg" alt=""><span><b>New round</b><small>Pick a course, six holes</small></span></button>
         <button id="daily" type="button" class="mode tile"><img src="./menu/daily.jpg" alt=""><span><b>Daily round</b><small>Same for everyone today</small></span></button>
         <button id="majors" type="button" class="mode tile"><img src="./menu/majors.jpg" alt=""><span><b>Majors season</b><small>Four tournaments vs rivals</small></span></button>
         <button id="challengesBtn" type="button" class="mode tile"><img src="./menu/challenges.jpg" alt=""><span><b>Challenges</b><small>Pin, drive, putting</small></span></button>
       </div>
-      <div class="row opts strip"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button><button id="profileBtn" type="button">Records and unlocks</button><button id="settingsBtn" type="button">Settings</button></div>
+      <div class="row opts strip"><span class="hint">Difficulty</span><span id="diffs" class="row"></span><button id="learnBtn" type="button">Learn to play</button><button id="timedBtn" type="button">Timed tap: on</button><button id="camBtn" type="button">Camera: broadcast</button><button id="profileBtn" type="button">Records and unlocks</button><button id="settingsBtn" type="button">Settings</button></div>
       <details class="how"><summary>How to play</summary><div class="hint">Click the course to aim (or ← →, or drag), pick a club with 1 to 8 or ↑ ↓. Press Space to start the bar, again to set the power, and again as the marker crosses the green middle: early hooks, late slices (switch it off above). You can also hold Space and let go. V switches the camera. Putts are not timed, nor is anything on Easy. C asks the caddie. The white line is your predicted shot.</div></details>
       <div class="hint" id="menuNote"></div>
     </div>
@@ -398,6 +429,11 @@
       <div class="row"><button id="start" type="button" class="mode primary">Tee off<small id="startNote"></small></button><button id="setupBack" type="button" class="mode">Back</button></div>
     </div>
   </div>
+  <div id="lesson" aria-live="polite">
+    <small id="lessonStep"></small><b id="lessonName"></b><span id="lessonText"></span><em id="lessonSaid"></em><i id="lessonTip"></i>
+    <div><button id="lessonSkip" type="button">Skip step</button><button id="lessonList" type="button">All steps</button><button id="lessonLeave" type="button">Leave</button></div>
+  </div>
+  <div class="panel" id="lessons"></div>
   <div class="panel" id="help"></div>
   <div class="panel" id="tut"></div>
   <div class="panel" id="card"></div>

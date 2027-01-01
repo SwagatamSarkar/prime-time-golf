@@ -1,4 +1,4 @@
-# Prime Time Golf: Quick Start (v0.31.0)
+# Prime Time Golf: Quick Start (v0.32.0)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-golf/
 
