@@ -316,6 +316,13 @@
       #clubs button{min-height:44px;min-width:min(44px,calc((100vw - 44px) / 8))}
       #clubs button,#helpBtn,#quitBtn,#caddieBtn,#swing{min-height:44px}
     }
+    /* upright phones: the taller tap targets must not push the home screen off the page, so the tag line goes and the tile pictures are shallower */
+    @media (orientation:portrait) and (max-width:600px){
+      #menu .scr-home{gap:8px}
+      #menu .scr-home .tag,#menu .scr-home .strip .hint{display:none}
+      #menu button.tile img{aspect-ratio:2.4/1;height:auto;object-fit:cover}
+      #menu .scr-home .strip{gap:6px}
+    }
 </style>
 </head>
 <body>

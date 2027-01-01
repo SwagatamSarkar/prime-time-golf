@@ -10,6 +10,7 @@ Jan 1, 2027, on the branch `feature/polish-pass`; not merged or published. Engin
 - Meridian Links only: stronger fairway and rough contrast, lusher turf, clumped and smoothly shaded trees and bushes, a light blue haze. Draw calls are about the same (189 to 234 a frame on Standard or High, 189 to 221 before; moving birds and effects vary it); triangles a frame are up from 213,000-341,000 to about 353,000-502,000.
 - Swing: at the top the hands are high over the trail shoulder with the lead arm long, the hips and shoulders turn, and at the finish the trail knee turns to the target with the toe down (which also stops the skirt clipping). Impact timing is unchanged.
 - Not verified: a real phone (frame rate in Safari with the extra triangles, tap targets under a thumb), the sound by ear, and the swing in motion on a real screen (checked from still frames).
+- Upright phone: the home screen still fits without scrolling with the larger tap targets (no tag line, shallower tile pictures).
 
 ## 0.30.1: a home-screen icon
 Released Dec 31, 2026.
