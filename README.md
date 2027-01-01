@@ -1,4 +1,4 @@
-# Prime Time Golf v0.30.1
+# Prime Time Golf v0.31.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
