@@ -1,4 +1,4 @@
-# Prime Time Golf v0.31.0
+# Prime Time Golf v0.32.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-golf/ (keyboard and mouse, or touch on a phone)
 
@@ -26,6 +26,7 @@ It opens with a short Prime Time Games intro (tap or press a key to move on; `?i
 - **A coach line:** a short on-screen comment after each shot ("Pushed right: the wind pushed it right", "Left it 2.4 m short") and, on Easy, a tip before one (a bunker, a crosswind, a headwind, an uphill lie). Easy gets both, Standard the comment after the shot, Pro none; Settings can switch it off.
 - **Haptics:** on a phone that supports it (Android), a short buzz on the strike and a pattern when the ball drops; Settings can switch it off.
 - **A low putting camera:** with the putter the camera drops behind the ball and looks along the line to the cup.
+- **Learn to play:** ten short hands-on steps on a practice hole (aim, power, the accuracy tap, clubs, the caddie, calling a swing off, rough, sand, reading a green, putting). Each passes only when you do it; skip any, leave at any time, or replay one from the list. Nothing counts towards records.
 - **Help for new players:** a new player can go straight to the first tee on Easy, where a beginner helper sets the club, aim and power mark and explains the words. Settings can switch it off.
 - **A dressed course:** blue skies, planting and woodland, a landmark for each course, tee furniture, and synthesised ambience and music.
 - **Wind and terrain:** drag, gusts, slopes, bunkers, water, trees and out of bounds, all in a deterministic sim.
@@ -110,7 +111,7 @@ npm run build
 - `fx.js`, `weather.js`, `backdrop.js`: landing and cup effects, weather, and distant scenery.
 - `stand.js`: the last green's grandstand and gallery. `coach.js`: the coach line's comments and tips, pure and derived from the shot result. `swing.js`: the charge bar, the putting bar and slide-off-to-cancel.
 - `tools/`: checks (determinism, fingerprints, balance, smoke, phone pass) and `lookshots.cjs`, the look-test contact sheet; see `QUICKSTART.md`. `menushots.cjs` makes the pictures on the home tiles and course cards (`public/menu/`, `public/courses/`).
-- `guide.js`: the beginner helper on Easy (pure). `tee.js`, `venue.js`, `meadow.js`: tee furniture, landmarks and dressing, planting. `ambience.js`: synthesised ambience and music.
+- `lesson.js`: Learn to play, the hands-on steps (pure). `guide.js`: the beginner helper on Easy (pure). `tee.js`, `venue.js`, `meadow.js`: tee furniture, landmarks and dressing, planting. `ambience.js`: synthesised ambience and music.
 - `records.js`, `challenges.js`: the profile (bests, streak, unlocks) and the three challenges.
 - `intro.js`: the Prime Time Games intro, the same file in all four games.
 - `main.js`, `index.html`: input, HUD, minimap, splash and menus. `shareplay.js`: seeds, daily round, share links.

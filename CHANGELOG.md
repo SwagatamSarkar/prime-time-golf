@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.0: Learn to play, and the top of the swing
+Jan 1, 2027. Engine v0.27.0. A view and tutorial change: the sim is untouched.
+
+- Learn to play: ten hands-on steps on a practice hole with no wind and no scatter. Each step passes only when the action succeeds, says what went wrong ("Early", "You aimed left of the flag"), and gives a tip after two misses. The control being taught is ringed. Steps can be skipped, left, or replayed from a list. Progress is kept in `golf-lessons`; lessons never touch records, the season, replays or a real round's random stream.
+- At the top of the swing the lead arm passes in front of the chin instead of through the head. Impact timing is unchanged.
+- Engine v0.27.0: cleaner shoulders with the arms raised.
+- Not verified: a real phone (frame rate, whether the card and rings feel right under a thumb), and the swing in motion on a real screen (checked from still frames).
+
 ## 0.31.0: polish pass (intro, phone, short shots, Meridian Links, the swing)
 Jan 1, 2027, on the branch `feature/polish-pass`; not merged or published. Engine v0.26.0 (rounder shoulders). A view change: the sim is untouched, fingerprints 119 of 119.
 

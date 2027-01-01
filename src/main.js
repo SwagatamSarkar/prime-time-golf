@@ -10,6 +10,7 @@ import { fovForAspect } from '@prime-time/engine/camera/lens.js';
 import { esc } from '@prime-time/engine/core/esc.js';
 import { COURSES, courseById, parOf, seededCourse } from './courses.js';
 import * as S from './sim.js';
+import { STEPS, Lesson, PRACTICE, spotsOf, stepRoundFor } from './lesson.js';
 import { coachMode, shotComment, preShotTip } from './coach.js';
 import { chargeStep, puttBarCap, puttBarRange, puttPower, slidOff } from './swing.js';
 import { canChange } from './states.js';
@@ -206,6 +207,7 @@ function loadHole(i, withIntro = true) {
 
 const pickWeather = (seed) => { const q = params.get('weather'); wx = WEATHER[q] || weatherFor(seed, settings.weather); };
 function startRound(kind) {
+  endLesson();
   driveNote = ''; challenge = null;
   preview = null;
   // Every round is played as a golfer, with their ratings and tee: a season or a shared link names one, otherwise it is yours.
@@ -472,8 +474,9 @@ $('majors').onclick = () => {
 
 
 // ------------------------------------------------------------ challenges: closest to the pin, longest drive, putting contest
-const toMenuHome = () => { go('menu'); preview = null; challenge = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; setScreen('home'); renderMenu(); };
+const toMenuHome = () => { endLesson(); go('menu'); preview = null; challenge = null; $('card').style.display = 'none'; $('menu').style.display = 'flex'; setScreen('home'); renderMenu(); };
 function startChallenge(id) {
+  endLesson();
   const c = courseById(menuCourse); if (!R.courseOpen(profile, c.id)) return;
   sound.init(); preview = null; driveNote = '';
   playing = who; applyLook();
@@ -557,6 +560,101 @@ $('challengesBtn').onclick = () => setScreen('challenges');
 $('profileBtn').onclick = () => setScreen('profile');
 for (const id of ['chBackHome', 'profBackHome']) $(id).onclick = () => setScreen('home');
 
+// ------------------------------------------------------------ Learn to play (src/lesson.js): hands-on steps on a practice hole
+// Its round has its own seed, no wind and no scatter; nothing here goes to the records, the season, a replay or a share link.
+const LESSONS_KEY = 'golf-lessons';
+const lessonsDone = () => { try { const a = JSON.parse(localStorage.getItem(LESSONS_KEY) || '[]'); return new Set(Array.isArray(a) ? a : []); } catch { return new Set(); } };
+const markLesson = (id) => { try { localStorage.setItem(LESSONS_KEY, JSON.stringify([...lessonsDone().add(id)])); } catch { /* storage may be off */ } };
+let lesson = null, lessonWait = 0, lessonBar = 0, pinAim = 0, markBar = 0;
+function endLesson() {
+  if (!lesson) return;
+  lesson = null; lessonWait = 0; tipPower = null; round = null; document.body.classList.remove('lesson'); $('lesson').style.display = 'none'; pointOut();
+}
+function startLesson({ start, single = false } = {}) {
+  endLesson(); sound.init(); preview = null; challenge = null; driveNote = '';
+  playing = who; applyLook();
+  course = PRACTICE; session = { kind: 'lesson', seed: 1, course: course.id, diff: 'standard', golfer: playing.id };
+  lesson = new Lesson({ start, single }); round = stepRoundFor(lesson.step); wx = WEATHER.clear;
+  for (const id of ['menu', 'card', 'lessons']) $(id).style.display = 'none';
+  paused = false; last = performance.now(); document.body.classList.add('lesson'); go('aim'); loadHole(0, false); placeStep();
+}
+/** Put the ball, the club, the aim and the camera where the current step starts. */
+function placeStep() {
+  const step = lesson.step; stepRoundFor(step, round);
+  const h = S.holeOf(round), b = round.ball;
+  go('aim'); swung = null; tap = null; charging = false; latched = false; charge = 0; chargeDir = 1; lessonWait = 0; holedAt = -1; ballHide = 0; spot = null;
+  pinAim = S.aimToPin(h, b.x, b.z); club = step.club; aim = pinAim + (step.off || 0);
+  // the gold mark: the step's own, or the caddie's (who then aims too, on the short putt only the power)
+  const c = step.mark === 'caddie' ? S.caddie(round) : null;
+  tipPower = c ? c.power : step.mark ?? null; markBar = tipPower ?? 0; dirty = true; tip = null;
+  camPos.set(b.x - Math.sin(aim) * 9, h.height(b.x, b.z) + 4.2, b.z - Math.cos(aim) * 9); camLook.set(b.x + Math.sin(aim) * 30, h.height(b.x, b.z), b.z + Math.cos(aim) * 30);
+  landCam = null; tracer.clear(); coachShow(null, null); btnKey = ''; updateHud(); showLesson();
+}
+function showLesson() {
+  if (!lesson || lesson.done) return;
+  const s = lesson.step, el = $('lesson');
+  el.style.display = 'block';
+  $('lessonStep').textContent = `Step ${lesson.at + 1} of ${STEPS.length}${s.need > 1 ? ` · ${Math.min(lesson.count, s.need)} of ${s.need}` : ''}`;
+  $('lessonName').textContent = s.name;
+  $('lessonText').textContent = DESK.matches ? s.keys : s.touch;
+  $('lessonSaid').textContent = lesson.said;
+  $('lessonTip').textContent = lesson.misses >= 2 ? `Tip: ${s.tip}` : '';
+  pointOut();
+}
+/** A pulsing ring round the control the step teaches. */
+function pointOut() {
+  const p = lesson && !lesson.done && !lesson.passed ? lesson.step.point : null;
+  const el = !p ? null : p === 'swing' ? $('swing') : p === 'caddie' ? $('caddieBtn') : $('clubs').querySelector(`[data-club="${p}"]`);
+  for (const old of document.querySelectorAll('.teach')) if (old !== el) old.classList.remove('teach');
+  el?.classList.add('teach');
+}
+/** A verdict from the lesson: show it, and after a moment move on or set the shot up again. */
+function judged(v, wait = 2) {
+  if (!v) return;
+  if (v.ok) sound.clap(5, 0.8); else sound.ui();
+  if (lesson.passed) markLesson(lesson.step.id);
+  toast(v.ok ? (lesson.passed ? 'Step done' : 'Good') : 'Try again', v.msg, wait * 900);
+  lessonWait = wait; showLesson();
+}
+function lessonNext() {
+  const single = lesson.single;
+  lesson.advance();
+  if (!lesson.done) { placeStep(); return; }
+  settings.tut = true; saveSettings(); // the lessons have covered what the first-round cards say
+  endLesson(); toMenuHome(); openLessons(single ? '' : 'All the steps are done. Time for a round.');
+}
+/** The shot of a step has come to rest (or found water): judge it. */
+function lessonResult(ev) {
+  const b = round.ball, h = S.holeOf(round), fromPin = Math.hypot(round.last.from[0] - h.pin[0], round.last.from[1] - h.pin[1]);
+  const v = lesson.result({ event: ev, surface: b.surface, toPin: Math.hypot(b.x - h.pin[0], b.z - h.pin[1]), fromPin, mark: round.last.club === 'putter' ? markBar / puttCap : markBar }, { pinAim });
+  swung = null; if (v) judged(v, 2.4); else lessonWait = 1.2;
+  updateHud();
+}
+function lessonTick(dt) {
+  if (!lesson || lessonWait <= 0) return;
+  lessonWait -= dt; if (lessonWait > 0) return;
+  if (lesson.passed) lessonNext(); else { const { count, misses, said } = lesson; placeStep(); Object.assign(lesson, { count, misses, said }); showLesson(); }
+}
+function openLessons(note = '') {
+  const done = lessonsDone(), next = STEPS.find((s) => !done.has(s.id));
+  if (lesson) paused = true;
+  $('lessons').style.display = 'flex';
+  $('lessons').innerHTML = `<h1>Learn to play</h1><div class="hint">${esc(note || 'Hands-on steps on a practice hole. Nothing counts towards your records.')}</div>
+    <div class="row"><button id="lsGo" type="button" class="mode primary">${done.size && next ? 'Carry on' : 'Start from step 1'}</button></div>
+    <div id="lsList">${STEPS.map((s, i) => `<button type="button" data-step="${s.id}"><span>${i + 1}. ${esc(s.name)}</span><i>${done.has(s.id) ? '✓' : ''}</i></button>`).join('')}</div>
+    <div class="row"><button id="lsBack" type="button" class="mode">Back</button></div>`;
+  $('lsGo').onclick = () => startLesson({ start: done.size && next ? next.id : STEPS[0].id });
+  $('lsBack').onclick = closeLessons;
+  for (const b of $('lsList').children) b.onclick = () => startLesson({ start: b.dataset.step, single: true });
+  focusPanel();
+}
+function closeLessons() { $('lessons').style.display = 'none'; paused = false; last = performance.now(); focusPanel(); }
+$('lessonSkip').onclick = () => { if (lesson) { lessonWait = 0; lessonNext(); } };
+$('lessonList').onclick = () => openLessons();
+$('lessonLeave').onclick = () => toMenuHome();
+$('learnBtn').onclick = () => openLessons();
+$('learnFirst').onclick = () => startLesson();
+
 // ------------------------------------------------------------ help, pause, bug report, settings, first-run tutorial (step 6)
 const errorsSeen = [];
 addEventListener('error', (e) => noteError(errorsSeen, e.message || 'error'));
@@ -592,8 +690,8 @@ function openHelp() {
   $('help').innerHTML = `<h1>Help</h1><table>${KEYS.map(([k, t]) => `<tr><td>${esc(k)}</td><td>${esc(t)}</td></tr>`).join('')}</table>
     <h2>Golf words</h2><table>${GOLF_WORDS.map(([k, t]) => `<tr><td>${esc(k)}</td><td>${esc(t)}</td></tr>`).join('')}</table>
     <div class="hint">Timed tap: after the power is set a marker sweeps the bar. Tap as it crosses the zone between the two white marks (the green or blue middle) for a straight shot; early hooks, late slices. Putts are not timed, and neither is anything on Easy. On a phone: drag to aim, tap a club, hold the swing button and let go; slide off it to cancel.</div>
-    <div class="row"><button id="hResume" type="button" class="mode primary">Resume</button><button id="hTut" type="button">Show the tutorial</button><button id="hBug" type="button">Copy bug report</button></div><div class="hint" id="hNote"></div>`;
-  $('hResume').onclick = closeHelp; $('hTut').onclick = () => { closeHelp(); openTutorial(); };
+    <div class="row"><button id="hResume" type="button" class="mode primary">Resume</button><button id="hTut" type="button">Show the tutorial</button>${lesson ? '' : '<button id="hLearn" type="button">Learn to play</button>'}<button id="hBug" type="button">Copy bug report</button></div><div class="hint" id="hNote"></div>`;
+  $('hResume').onclick = closeHelp; if ($('hLearn')) $('hLearn').onclick = () => { closeHelp(); toMenuHome(); openLessons(); }; $('hTut').onclick = () => { closeHelp(); openTutorial(); };
   $('hBug').onclick = async () => { const t = await buildReport(); try { await navigator.clipboard.writeText(t); $('hNote').textContent = 'Copied. Paste it into a message and say what went wrong. Nothing is sent by the game.'; } catch { $('hNote').textContent = t.slice(0, 1500); } };
 }
 function closeHelp() { $('help').style.display = 'none'; paused = false; last = performance.now(); }
@@ -665,7 +763,7 @@ function renderMenu() {
   renderHero();
   renderDiffs(); renderMajorsCard(); renderWho();
   // a newcomer gets one button that goes straight to the first tee
-  { const fresh = !profile.rounds; $('quick').style.display = fresh ? '' : 'none'; $('play').classList.toggle('primary', !fresh); }
+  { const fresh = !profile.rounds; $('first').style.display = fresh ? '' : 'none'; $('learnFirst').style.display = fresh && !lessonsDone().size ? '' : 'none'; $('play').classList.toggle('primary', !fresh); }
   showPreview();
 }
 
@@ -720,7 +818,7 @@ function swingStart() {
   if (charging && latched) { swingRelease(); return; }
   if (skipIntro()) return;
   if (state === 'aim' && tap) { resolveTap(); return; }
-  if (state !== 'aim' || charging || (swung && !swung.struck)) return; sound.init(); charging = true; charge = 0; chargeDir = 1; cancelArmed = false; latched = false;
+  if (state !== 'aim' || charging || (swung && !swung.struck) || lessonWait > 0) return; sound.init(); charging = true; charge = 0; chargeDir = 1; cancelArmed = false; latched = false;
 }
 /** The second tap (or the marker reaching the end): fix the timing and start the downswing. */
 function resolveTap() {
@@ -734,15 +832,16 @@ function letGo() { if (charging && !latched && isTapPress(charge, chargeDir)) { 
 function swingRelease() {
   if (!charging) return; charging = false; latched = false;
   const mark = helping() && tipPower !== null ? barOf(tipPower) : null, bar = snapPower(charge, mark), power = powerOf(bar);
+  lessonBar = bar;
   if (mark !== null && bar === mark) toast('Great timing!', '', 900);
   if (state === 'aim') {
-    if (timed && club !== 'putter' && round.rules.id !== 'easy') tap = { t: 0, power }; // putts are not timed, nor is anything on Easy
+    if (lesson ? lesson.step.tap : timed && club !== 'putter' && round.rules.id !== 'easy') tap = { t: 0, power }; // putts are not timed, nor is anything on Easy
     else swung = { t: 0, struck: false, putter: club === 'putter', from: backswing(power, club === 'putter'), shot: { club, power, aim } };
   }
   charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tipPower = null; coachShow(null, null); updateHud();
 }
 /** Back out of a swing before the power is set (Esc, or the thumb slid off the button): nothing is struck. */
-function cancelCharge() { charging = false; latched = false; charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tap = null; dirty = true; updateHud(); }
+function cancelCharge() { if (lesson && (charging || tap) && !lessonWait) judged(lesson.event('cancel'), 1.6); charging = false; latched = false; charge = 0; chargeDir = 1; cancelArmed = false; swingPtr = null; tap = null; dirty = true; updateHud(); }
 function nextAfterHole() {
   if (state !== 'holed') return;
   S.nextHole(round);
@@ -753,18 +852,19 @@ function nextAfterHole() {
 const committed = () => (!!swung && !swung.struck) || !!tap || !!intro;
 const clubStep = (d) => { if (committed() || onlyClub()) return; const i = S.CLUBS.findIndex((c) => c.id === club); club = S.CLUBS[(i + d + S.CLUBS.length) % S.CLUBS.length].id; sound.ui(); tipPower = null; dirty = true; updateHud(); };
 function askCaddie() {
-  if (state !== 'aim' || !round || committed()) return;
+  if (state !== 'aim' || !round || committed() || lessonWait > 0) return;
   const c = S.caddie(round); if (!c) return;
   if (!guideFull()) { // Pro: the club only, no aim and no power mark
     club = c.club; tipPower = null; dirty = true;
     toast(`Caddie: ${S.CLUBS.find((x) => x.id === c.club).label}`, 'Club only: aim and power are yours', 2200); updateHud(); return;
   }
-  club = c.club; aim = c.aim; tipPower = c.power; dirty = true;
+  club = c.club; aim = c.aim; tipPower = c.power; markBar = c.power; dirty = true;
   toast(`Caddie: ${S.CLUBS.find((x) => x.id === c.club).label}`, `Aim marked, power about ${Math.round(c.power * 100)}% (the gold mark on the bar)`, 2200);
   updateHud();
+  if (lesson) judged(lesson.event('caddie'), 3.2);
 }
 // Panels by keyboard: arrows move between the buttons, Enter or Space presses one, Esc goes back. On a laptop the main button has the focus when a panel opens.
-const PANELS = ['tut', 'help', 'season', 'card', 'menu'];
+const PANELS = ['tut', 'help', 'lessons', 'season', 'card', 'menu'];
 const openPanel = () => PANELS.map($).find((el) => el.style.display === 'flex') || null;
 const DIRS = { arrowleft: 'left', arrowright: 'right', arrowup: 'up', arrowdown: 'down' };
 const panelButtons = (el) => [...el.querySelectorAll('button:not(:disabled),input,summary')].filter((b) => b.offsetParent !== null);
@@ -773,7 +873,7 @@ const mainButton = (all) => all[startIndex(all.map((b) => b.classList.contains('
 function focusPanel() { if (!DESK.matches) return; setTimeout(() => { const el = openPanel(); if (el && !panelButtons(el).includes(document.activeElement)) mainButton(panelButtons(el))?.focus({ preventScroll: true }); }, 0); }
 function panelKey(e, k, el) {
   if (k === 'escape') {
-    if (el.id === 'tut') endTutorial(); else if (el.id === 'help') closeHelp();
+    if (el.id === 'tut') endTutorial(); else if (el.id === 'help') closeHelp(); else if (el.id === 'lessons') closeLessons();
     else panelButtons(el).find((b) => /Back(Home)?$|^sMenu$/.test(b.id))?.click();
   } else if (k === 'h' && el.id === 'help') closeHelp();
   else if (DIRS[k]) {
@@ -896,7 +996,7 @@ function simStep() {
     swung.t += S.STEP;
     if (!swung.struck && swung.t >= DOWNSWING_S) {
       swung.struck = true;
-      if (state === 'aim' && S.takeShot(round, swung.shot)) { tracer.clear(); sound.strike(swung.shot.power, swung.shot.club); buzz(Math.round(10 + 22 * swung.shot.power)); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
+      if (state === 'aim' && S.takeShot(round, swung.shot)) { lesson?.strike({ club: swung.shot.club, bar: lessonBar, aim: swung.shot.aim, timing: swung.shot.timing }); tracer.clear(); sound.strike(swung.shot.power, swung.shot.club); buzz(Math.round(10 + 22 * swung.shot.power)); if (swung.shot.timing !== undefined) toast(timingWords(swung.shot.timing), '', 1100); go('flight'); return; }
     }
   }
   if (state === 'aim' && !committed()) {
@@ -904,6 +1004,7 @@ function simStep() {
     if (turn) { const d = aimStep(turnHeld, S.STEP, keys.has('shift')); turnHeld += S.STEP; if (d) { aim += Math.sign(turn) * d; dirty = true; } } else turnHeld = 0;
   }
   if (state === 'flight' && challenge && challenge.wait > 0) { challenge.wait -= S.STEP; if (challenge.wait <= 0) nextAttempt(); return; }
+  if (state === 'flight' && lessonWait > 0) return; // the verdict is up; lessonTick moves on
   if (state === 'flight') {
     const b = round.ball, wasBounces = b.bounces, wasTrees = b.treeHits, px = b.x, py = b.y, pz = b.z, hh = S.holeOf(round);
     const ev = S.stepRound(round);
@@ -913,6 +1014,7 @@ function simStep() {
     if (ev === 'holed') { holedAt = performance.now(); fx.burst('cup', hh.pin[0], hh.height(hh.pin[0], hh.pin[1]) + 0.15, hh.pin[1], 1); if (!settings.reduce) crowd()?.cheer(holedAt, S.strokesOn(round) < hh.par ? 1.5 : 1); } // R2: the gallery at the last green cheers (a roar for a birdie or better)
     if (b.treeHits > wasTrees) { sound.thud(1); toast('Tree!', '', 900); }
     else if (b.bounces > wasBounces) sound.thud(Math.min(1, 0.3 + (b.bounces < 2 ? 0.7 : 0.2)));
+    if (lesson) { if (ev === 'holed') { sound.cup(); buzz([30, 40, 70]); } else if (ev === 'water') sound.splash(); if (ev === 'holed' || ev === 'rest' || ev === 'water' || ev === 'oob' || round.phase === 'holed') lessonResult(ev === 'tree' || !ev ? 'rest' : ev); return; }
     if (challenge) { if (ev === 'holed' || ev === 'rest' || ev === 'water' || ev === 'oob' || round.phase === 'holed') attemptDone(ev); return; }
     if (ev === 'holed' || round.phase === 'holed') { sound.cup(); buzz([30, 40, 70]); finishHole(); }
     else if (ev === 'water' || ev === 'oob') { swung = null; sound.splash(); coachShow(null, null); toast(ev === 'water' ? 'Splash! +1 stroke' : 'Out of bounds! +1 stroke', 'Replay from the same spot', 1800); go('aim'); club = S.recommendClub(round); tipPower = null; dirty = true; updateHud(); }
@@ -987,6 +1089,7 @@ function syncButtons() {
   if (key === btnKey) return; btnKey = key;
   for (const b of $('clubs').children) { const off = locked || (only && b.dataset.club !== only); b.disabled = !!off; b.classList.toggle('dim', !!off); }
   $('caddieBtn').disabled = locked; $('caddieBtn').classList.toggle('dim', locked);
+  if (lesson) pointOut();
 }
 let miniT = 0;
 const frames = []; let paused = false;
@@ -999,6 +1102,7 @@ function render(now) {
   if (!guard.blocked) while (acc >= S.STEP) { if (round) simStep(); acc -= S.STEP; }
   const inMenu = state === 'menu' || !round;
   if (!inMenu) setUpShot();
+  if (lesson) lessonTick(dt);
   rig.group.visible = !inMenu; if (inMenu) { golfer.setVisible(false); $('at').style.display = 'none'; }
   if (inMenu) previewFrame(dt, now);
   if (!inMenu) {
@@ -1101,5 +1205,5 @@ if (linked) {
   note.textContent = homeNote(); $('play').querySelector('b').textContent = 'Play shared round';
   $('play').onclick = () => { sound.init(); startRound({ ...linked, course: c.id, golfer: linkGolfer }); };
 }
-window.__golf = { coachShow, loadHole, crowd, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
+window.__golf = { startLesson, get lesson() { return lesson; }, coachShow, loadHole, crowd, hudStats, fx, life, camera, get liveTier() { return liveTier; }, tierChanges, get round() { return round; }, get challenge() { return challenge; }, get state() { return state; }, S, COURSES, finishHole, setMood: (m) => { mood = m; } };
 requestAnimationFrame(render);

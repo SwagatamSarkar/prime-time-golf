@@ -1,4 +1,6 @@
-# Handoff: Prime Time Golf v0.31.0 (golf is paused)
+# Handoff: Prime Time Golf v0.32.0 (golf is paused)
+
+> **Jan 1, 2027: v0.32.0.** Engine v0.27.0. Learn to play (`src/lesson.js`, ten hands-on steps on a practice hole) and the lead arm at the top of the swing. Read `CHANGELOG.md`. **Owed:** a real phone play test of the lessons.
 
 > **Jan 1, 2027: v0.31.0, a polish pass, on `feature/polish-pass`. Not pushed, merged or published.** Engine v0.26.0. Intro over the live flyover, 150 m longest-drive toast, 44px tap targets, short-shot camera, Meridian Links scenery (waiting for Sego's approval before any other course), top-of-swing and finish. Read `CHANGELOG.md` for the details and what is not verified.
 
