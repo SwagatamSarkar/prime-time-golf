@@ -107,7 +107,7 @@ test('the glove is on the lead hand, for a left-hander too', async () => {
 test('at the top the hands are high over the trail side and the shoulders turn further than the hips; address and impact stay square', () => {
   const at = (a, putter = false) => { const p = g.newPose(); g.swingPose(p, a, putter); return p; };
   const top = at(g.backswing(1)), address = at(0), end = at(g.swingAngle(2, g.backswing(1))), putt = at(g.backswing(1, true), true);
-  assert.ok(top.handL.y > 1.8 && top.handL.x < -0.45 && top.handL.z < -0.08);
+  assert.ok(top.handL.y > 1.8 && top.handL.x < -0.45);
   assert.ok(Math.abs(top.yaw + top.hipTurn) > 1.2 && Math.abs(top.hipTurn) < 0.7);
   assert.ok(address.hipTurn === 0 && address.yaw === 0 && putt.hipTurn === 0);
   assert.ok(end.kneeR.x > 0.8 && end.footR.y === 0, 'the trail knee turns to the target with the toe down');
@@ -119,4 +119,14 @@ test('at the top the lead arm stays long', async () => {
   golfer.place(0, 0, 0, 0); golfer.swing(g.backswing(1), false, 0); scene.updateMatrixWorld(true);
   const j = golfer.figure.joints.armL, bend = Math.PI - j.a.clone().sub(j.b).angleTo(j.c.clone().sub(j.b));
   assert.ok(bend < 0.45, `lead elbow bent ${Math.round(bend * 180 / Math.PI)} degrees`);
+});
+
+test('at the top the lead arm passes clear of the head', async () => {
+  const THREE = await import('three'), scene = new THREE.Scene(), golfer = g.createGolfer(scene);
+  golfer.place(0, 0, 0, 0); golfer.swing(g.backswing(1), false, 0); scene.updateMatrixWorld(true);
+  const head = golfer.figure.head.getWorldPosition(new THREE.Vector3()), j = golfer.figure.joints.armL;
+  for (const [a, b] of [[j.a, j.b], [j.b, j.c]]) {
+    const near = new THREE.Line3(a, b).closestPointToPoint(head, true, new THREE.Vector3());
+    assert.ok(near.distanceTo(head) > 0.18, `arm ${near.distanceTo(head).toFixed(2)} m from the head`);
+  }
 });

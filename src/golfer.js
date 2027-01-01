@@ -13,7 +13,7 @@ const PUTT = 0.45;                 // putting swing size as a share of those
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PIVOT = V(0, 1.38, 0.2), BALL = V(0, 0.08, STAND), GRIP0 = V(0, 0.8, 0.44), BACK = V(-1, 0, 0);
-const LIFT = V(-0.17, 0.08, -0.15);   // at the top the hands go on up, out and back, over the trail shoulder, so the lead arm stays long
+const LIFT = V(-0.35, 0.1, 0.2);   // at the top the hands go on up and out over the trail shoulder, far enough in front that the long lead arm passes the chin, not the head
 const ARM = GRIP0.distanceTo(PIVOT), DOWN = GRIP0.clone().sub(PIVOT).normalize(), SHAFT = BALL.clone().sub(GRIP0);
 const SHAFT_LEN = SHAFT.length(); SHAFT.normalize();
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
