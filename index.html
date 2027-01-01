@@ -157,6 +157,8 @@
     button.mode{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:170px;padding:12px 18px}
     button.mode small{font-weight:400;font-size:12px;opacity:.85}
     button.mode.primary{background:#f6d84e;color:#3a2c00}
+    /* the intro's logo scene shows the course behind it: no second title, no menu, no graphics */
+    body.ptg-live #splash,body.ptg-live #menu,body.ptg-live .hud{visibility:hidden}
     body.inmenu .hud,body.inmenu #caddieBtn,body.inmenu #quitBtn,body.inmenu #helpBtn,body.inmenu #swing{display:none !important}
     body.holed #bar,body.holed #clubs,body.holed #caddieBtn{visibility:hidden} /* nothing to choose while the golfer celebrates */
     details.how{max-width:520px;font-size:13px;opacity:.9;text-shadow:0 1px 4px #000a}

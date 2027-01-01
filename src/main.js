@@ -686,8 +686,12 @@ function buildPreviewHole(c, i) {
   applyTheme(c.theme, daylight(4, 9));
   holeView = buildHole(h, { step: tier === 'low' ? 2.5 : 1.5 }); scene.add(holeView.group); bdY = holeView.baseY - 2;
 }
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let venueDrawn = false;
 function previewFrame(dt, now) {
   if (!preview || !holeView) return;
+  // behind the intro's logo the flight drifts at half pace, and holds still under reduced motion
+  if (document.body.classList.contains('ptg-live')) dt *= calm.matches || settings.reduce ? 0 : 0.5;
   preview.t += dt;
   if (preview.t >= FLY_S) { preview.t = 0; preview.hole = (preview.hole + 1) % course.holes.length; preview.fresh = true; buildPreviewHole(course, preview.hole); }
   const h = course.hole(preview.hole), u = preview.t / FLY_S, e = u * u * (3 - 2 * u) * 0.6 + u * 0.4; // gentle ease
@@ -1063,6 +1067,7 @@ function render(now) {
   if (sky) { sky.update(now); SKY_FOLLOW(); }
   life.update(dt, camera, { calm: !(wx.rain > 0) && !settings.reduce });
   if (postNow) post.render(dt); else renderer.render(scene, camera);
+  if (!venueDrawn && holeView) { venueDrawn = true; document.body.classList.add('ptg-venue'); } // the intro may now show the course behind its logo
   requestAnimationFrame(render);
 }
 document.body.classList.add('inmenu');
