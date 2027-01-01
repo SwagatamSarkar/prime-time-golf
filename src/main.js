@@ -386,6 +386,7 @@ $('golferBtn').onclick = () => setScreen('golfers');
 for (const id of ['golferDone', 'golferBack']) $(id).onclick = () => setScreen('home');
 let driveNote = '';
 const DRIVE_NEWS = 150; // metres: a longest drive is announced only from here
+const HOLD_OFF = 10, BALL_FULL = 24; // metres from the camera
 /** A driver shot that came to rest: how far it went from where it was hit. Putts, chips and penalty drops do not count. */
 function noteDrive(b) {
   const l = round && round.last; if (!l || l.club !== 'driver') return;
@@ -1002,8 +1003,8 @@ function render(now) {
   if (inMenu) previewFrame(dt, now);
   if (!inMenu) {
     const b = round.ball, h = S.holeOf(round), gy = (x, z) => h.height(x, z);
-    // a smaller ball beside the golfer, the usual size in flight so it can still be followed
-    const size = state === 'aim' ? 0.35 : 1; rig.ball.scale.setScalar(size); rig.shadow.visible = state !== 'aim';
+    // a smaller ball beside the golfer; in flight it grows to the usual size only as the camera gets far from it, so a short shot never shows a big blank ball
+    const size = state === 'aim' ? 0.35 : Math.max(0.35, Math.min(1, camera.position.distanceTo(rig.ball.position) / BALL_FULL)); rig.ball.scale.setScalar(size); rig.shadow.visible = state !== 'aim';
     const sink = state === 'holed' || b.state === 'holed' ? sinkAmount((now - holedAt) / 1000) : 0, embed = b.surface === 'sand' && b.state === 'rest' ? 0.1 : 0;
     rig.ball.position.set(b.x, 0.28 * size + b.y - sink * 0.5 - embed, b.z); ballHide = Math.max(0, ballHide - dt); rig.ball.visible = ballHide <= 0; rig.shadow.position.set(b.x, gy(b.x, b.z) + 0.04, b.z); rig.shadow.scale.setScalar(Math.max(0.4, 1.2 - (b.y - gy(b.x, b.z)) * 0.04));
     const aiming = state === 'aim';
@@ -1020,6 +1021,7 @@ function render(now) {
       const nudge = putting ? 1.4 * Math.max(0, Math.min(1, (pd - 3) / 6)) : 0;
       const wx = b.x - dx * back + dz * nudge, wz = b.z - dz * back - dx * nudge;
       const want = new THREE.Vector3(wx, Math.max(gb, gy(wx, wz)) + up, wz), look = new THREE.Vector3(b.x + dx * ahead, gy(b.x + dx * ahead, b.z + dz * ahead), b.z + dz * ahead);
+      if (landCam) { camPos.copy(want); camLook.copy(look); } // back from the landing camera: cut, a glide would pass right over the ball
       camPos.lerp(want, damp(0.08, dt)); camLook.lerp(look, damp(0.08, dt));
     } else if (state === 'flight' && swung && swung.t < 0.9) {
       // hold the camera through the follow-through, watching the ball leave
@@ -1048,6 +1050,8 @@ function render(now) {
       camPos.set(...f.pos); camLook.set(...f.look);
       if (intro.t >= intro.dur) skipIntro();
     }
+    // never closer to a moving ball than HOLD_OFF (a putt is watched from its own low view, closer in)
+    if (state === 'flight' && !swung?.putter) { const d = camPos.distanceTo(rig.ball.position); if (d > 0.01 && d < HOLD_OFF) camPos.sub(rig.ball.position).multiplyScalar(HOLD_OFF / d).add(rig.ball.position); }
     const floor = gy(camPos.x, camPos.z) + 1.2; if (camPos.y < floor) camPos.y = floor;
     camera.position.copy(camPos); camera.lookAt(camLook);
     // keep the golfer, the ball and the next stretch of the line in sight
