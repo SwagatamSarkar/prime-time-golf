@@ -385,11 +385,12 @@ $('golferCards').addEventListener('click', (e) => { const b = e.target.closest('
 $('golferBtn').onclick = () => setScreen('golfers');
 for (const id of ['golferDone', 'golferBack']) $(id).onclick = () => setScreen('home');
 let driveNote = '';
+const DRIVE_NEWS = 150; // metres: a longest drive is announced only from here
 /** A driver shot that came to rest: how far it went from where it was hit. Putts, chips and penalty drops do not count. */
 function noteDrive(b) {
   const l = round && round.last; if (!l || l.club !== 'driver') return;
   const m = Math.round(Math.hypot(b.x - l.from[0], b.z - l.from[1]));
-  if (m > book().drive) { book().drive = m; saveProfile(); driveNote = `New longest drive: ${dist(m)}`; if (!challenge) toast('Longest drive', dist(m), 1800); }
+  if (m > book().drive) { book().drive = m; saveProfile(); if (m >= DRIVE_NEWS) { driveNote = `New longest drive: ${dist(m)}`; if (!challenge) toast('Longest drive', dist(m), 1800); } } // a first 8 m top is recorded, not announced
 }
 let linkNote = null; // set when the page was opened from a shared link
 const homeNote = () => (linkNote ? linkNote() : recordsLine());
