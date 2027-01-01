@@ -308,7 +308,15 @@
       #golferBtn{min-height:46px}
       #golferBtn img{width:30px;height:40px}
     }
-  </style>
+      /* touch screens: every tap target at least 44px. Last, so it wins over the compact phone layouts above. */
+    @media (pointer:coarse),(max-width:600px){
+      .panel button,.panel summary,.panel select,.panel input[type=range],#menu .strip button{min-height:44px;min-width:44px}
+      .panel summary{display:flex;align-items:center;justify-content:center;gap:6px}
+      .panel label:has(input[type=checkbox]){min-height:44px}
+      #clubs button{min-height:44px;min-width:min(44px,calc((100vw - 44px) / 8))}
+      #clubs button,#helpBtn,#quitBtn,#caddieBtn,#swing{min-height:44px}
+    }
+</style>
 </head>
 <body>
   <canvas id="c"></canvas>
